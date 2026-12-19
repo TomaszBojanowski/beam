@@ -23,6 +23,18 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
 
 - Nie używamy nazwy „LocalSend” w nazwie aplikacji; w opisie „zgodne z protokołem LocalSend”.
 
+## Zasady wyglądu
+
+- Z LocalSend bierzemy tylko protokół. Wygląd i zachowanie wzorujemy na aplikacjach GNOME
+  (wzory: Warp, Packet), zgodnie z GNOME HIG.
+- Jedno okno, bez zakładek: na środku lista urządzeń.
+- Wysyłanie: kliknięcie urządzenia otwiera wybór plików; można też przeciągnąć pliki
+  na wiersz urządzenia.
+- Odbiór: powiadomienie systemowe z „Przyjmij” / „Odrzuć”; przy otwartym oknie AdwAlertDialog.
+- Postęp przesyłania pokazujemy w wierszu urządzenia, bez osobnych ekranów.
+- Ustawienia tylko: nazwa urządzenia i folder zapisu, w AdwPreferencesDialog.
+- Żadnych własnych kolorów, motywów ani stylów CSS — tylko styl libadwaita.
+
 ## Przeniesione z etapu 1 do etapu 2
 
 - **Odpowiedź na ogłoszenie przez HTTP.** Specyfikacja (3.1) każe najpierw wysłać
