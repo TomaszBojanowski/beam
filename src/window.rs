@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, io};
 
 use adw::prelude::*;
 use async_channel::Receiver;
@@ -57,10 +57,15 @@ pub fn show(app: &adw::Application, events: Receiver<Event>) {
                 Event::Failed(error) => {
                     status.set_icon_name(Some("network-error-symbolic"));
                     status.set_title("Nie można szukać urządzeń");
+                    let hint = match error.kind() {
+                        io::ErrorKind::AddrInUse => {
+                            "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend"
+                        }
+                        _ => "Sprawdź połączenie z siecią",
+                    };
                     let error = glib::markup_escape_text(&error.to_string());
-                    status.set_description(Some(&format!(
-                        "Sprawdź połączenie z siecią i uruchom Beam ponownie\n{error}"
-                    )));
+                    status
+                        .set_description(Some(&format!("{hint} i uruchom Beam ponownie\n{error}")));
                     stack.set_visible_child(&status);
                 }
             }

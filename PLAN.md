@@ -35,13 +35,22 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
 - Ustawienia tylko: nazwa urządzenia i folder zapisu, w AdwPreferencesDialog.
 - Żadnych własnych kolorów, motywów ani stylów CSS — tylko styl libadwaita.
 
-## Przeniesione z etapu 1 do etapu 2
+## Wykrywanie: co działa, a co zostało na etap 2
+
+Oficjalna aplikacja (od 1.18) dodaje urządzenie do listy dopiero po udanym
+`POST /api/localsend/v2/register` przez HTTPS, z certyfikatem zgodnym z ogłoszonym odciskiem.
+Samo ogłoszenie UDP nie wystarcza i nigdy nie odpowiada ona przez UDP.
+
+Dlatego do etapu 1 przeszła z etapu 2 część potrzebna do wykrywania:
+
+- certyfikat self-signed w `~/.config/beam/` (`cert.pem`, `key.pem`), odcisk = SHA-256 certyfikatu,
+- serwer HTTPS na porcie 53317 z `POST /register` i `GET /info`,
+- ogłoszenie wysyłane 3 razy po starcie (po 100, 500 i 2000 ms), jak w oficjalnej aplikacji.
+
+Na etap 2 zostaje:
 
 - **Odpowiedź na ogłoszenie przez HTTP.** Specyfikacja (3.1) każe najpierw wysłać
-  `POST /api/localsend/v2/register` do nadawcy, a UDP traktuje jako rozwiązanie zapasowe.
-  Na razie odpowiadamy tylko przez UDP (`announce: false`).
-- **Obsługa `POST /api/localsend/v2/register` po naszej stronie.** Ogłaszamy
-  `https` i port 53317, ale nic tam jeszcze nie nasłuchuje. Inne urządzenia dostają odmowę
-  połączenia i powinny odpowiedzieć zapasowo przez UDP.
-- **Odcisk urządzenia.** Przy HTTPS ma to być SHA-256 certyfikatu (specyfikacja, rozdz. 2).
-  Na razie jest losowy, w `~/.config/beam/fingerprint`.
+  `POST /register` do nadawcy, a UDP traktuje jako rozwiązanie zapasowe. Na razie odpowiadamy
+  tylko przez UDP (`announce: false`); oficjalna aplikacja łączy się wtedy z nami sama.
+- **Odcisk z `/register` nie jest sprawdzany** (podaje go nadawca). Przed wysyłaniem plików trzeba
+  go porównać z certyfikatem urządzenia.

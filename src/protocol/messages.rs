@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-/// How a device describes itself to others.
+/// How a device describes itself to others. Also the body of `POST /register`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
@@ -13,6 +13,31 @@ pub struct DeviceInfo {
     pub protocol: Scheme,
     #[serde(default)]
     pub download: bool,
+}
+
+/// Response to `POST /register` and `GET /info`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InfoResponse {
+    pub alias: String,
+    pub version: String,
+    pub device_model: Option<String>,
+    pub device_type: Option<DeviceType>,
+    pub fingerprint: String,
+    pub download: bool,
+}
+
+impl From<&DeviceInfo> for InfoResponse {
+    fn from(info: &DeviceInfo) -> Self {
+        Self {
+            alias: info.alias.clone(),
+            version: info.version.clone(),
+            device_model: info.device_model.clone(),
+            device_type: info.device_type,
+            fingerprint: info.fingerprint.clone(),
+            download: info.download,
+        }
+    }
 }
 
 /// UDP multicast message: an announcement, or a response to one if `announce` is false.
@@ -66,6 +91,32 @@ mod tests {
 
         assert_eq!(parsed.info.device_type, Some(DeviceType::Mobile));
         assert_eq!(serde_json::to_value(parsed).unwrap(), message);
+    }
+
+    #[test]
+    fn info_response_matches_spec() {
+        let info = DeviceInfo {
+            alias: "Nice Orange".into(),
+            version: "2.0".into(),
+            device_model: Some("Samsung".into()),
+            device_type: Some(DeviceType::Mobile),
+            fingerprint: "random string".into(),
+            port: 53317,
+            protocol: Scheme::Https,
+            download: true,
+        };
+
+        assert_eq!(
+            serde_json::to_value(InfoResponse::from(&info)).unwrap(),
+            json!({
+                "alias": "Nice Orange",
+                "version": "2.0",
+                "deviceModel": "Samsung",
+                "deviceType": "mobile",
+                "fingerprint": "random string",
+                "download": true
+            })
+        );
     }
 
     #[test]
