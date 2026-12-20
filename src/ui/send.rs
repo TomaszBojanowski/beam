@@ -285,7 +285,8 @@ impl Send {
     }
 
     async fn choose_device(&self, payload: Payload) {
-        self.list_status.set_description(Some(&payload.describe()));
+        self.list_status
+            .set_description(Some(&glib::markup_escape_text(&payload.describe())));
         self.payload.replace(payload);
         self.pages.push(&self.devices).await;
     }

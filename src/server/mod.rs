@@ -18,7 +18,11 @@ use axum::{
     extract::{ConnectInfo, State},
     routing::{get, post},
 };
-use axum_server::{tls::TlsInfo, tls_rustls::RustlsConfig};
+use axum_server::{
+    accept::NoDelayAcceptor,
+    tls::TlsInfo,
+    tls_rustls::{RustlsAcceptor, RustlsConfig},
+};
 use tokio::sync::watch;
 
 use crate::{
@@ -57,7 +61,10 @@ pub async fn run(
         })
         .merge(receive::routes(events, folder, client.clone()));
 
-    axum_server::from_tcp_rustls(listener, tls)?
+    // Otherwise the first response on every connection waits 40 ms for more data.
+    let acceptor = RustlsAcceptor::new(tls).acceptor(NoDelayAcceptor::new());
+    axum_server::from_tcp(listener)?
+        .acceptor(acceptor)
         .accept_error_handler(|peer, error| {
             log::debug!("HTTPS connection from {peer:?} failed: {error}");
         })

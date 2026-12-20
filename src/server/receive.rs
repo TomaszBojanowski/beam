@@ -256,7 +256,7 @@ async fn upload(
     let stop = upload.stop.clone();
     let saved = tokio::select! {
         saved = upload.save(body) => saved,
-        () = stop.cancelled() => Err(io::Error::other("cancelled by the user")),
+        () = stop.cancelled() => Err(io::Error::other("cancelled")),
     };
     match saved {
         Ok(()) => {
@@ -320,9 +320,10 @@ impl Receiver {
         let _ = self.events.try_send(event);
     }
 
-    /// Ends the active transfer and frees the session.
+    /// Ends the active transfer and frees the session. Files that are still coming are dropped.
     fn end(&self, session: &mut Option<Session>) {
         if let Some(Session::Active(transfer)) = session.take() {
+            transfer.stop.cancel();
             let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
                 folder: transfer.destination.path(),

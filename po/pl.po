@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 09:34+0100\n"
+"POT-Creation-Date: 2026-12-20 16:09+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -53,8 +53,8 @@ msgid ""
 msgstr ""
 "Wystarczy wybrać pliki albo przeciągnąć je do okna, a potem wybrać "
 "urządzenie. Beam wyświetla, co chce wysłać inne urządzenie, i odbiera to "
-"dopiero po przyjęciu. Foldery docierają jako foldery, istniejące pliki "
-"nigdy nie są zastępowane, a plik, który nie dotarł w całości, jest usuwany."
+"dopiero po przyjęciu. Foldery docierają jako foldery, istniejące pliki nigdy "
+"nie są zastępowane, a plik, który nie dotarł w całości, jest usuwany."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:12
 msgid ""
@@ -145,7 +145,7 @@ msgstr ""
 "Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora otworzy go to "
 "polecenie:"
 
-#: src/ui/help.rs:63 src/ui/send.rs:115
+#: src/ui/help.rs:63 src/ui/send.rs:118
 msgid "Don’t See Your Devices?"
 msgstr "Nie widzisz urządzeń?"
 
@@ -161,22 +161,22 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:136
+#: src/ui/mod.rs:138
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:143
+#: src/ui/mod.rs:145
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:146
+#: src/ui/mod.rs:148
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:200
+#: src/ui/mod.rs:202
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -187,11 +187,11 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:207
+#: src/ui/mod.rs:209
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:368
+#: src/ui/mod.rs:363
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -199,7 +199,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:372
+#: src/ui/mod.rs:367
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"
@@ -207,32 +207,36 @@ msgstr[0] "{n} plik"
 msgstr[1] "{n} pliki"
 msgstr[2] "{n} plików"
 
-#: src/ui/notifications.rs:19 src/ui/receive.rs:200
+#: src/ui/notifications.rs:19 src/ui/receive.rs:156
 msgid "Receive Files?"
 msgstr "Czy odebrać pliki?"
 
-#: src/ui/notifications.rs:23 src/ui/receive.rs:185
+#: src/ui/notifications.rs:23 src/ui/receive.rs:150
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: src/ui/notifications.rs:23 src/ui/receive.rs:184
+#: src/ui/notifications.rs:23 src/ui/receive.rs:149
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:40 src/ui/receive.rs:308
+#: src/ui/notifications.rs:42 src/ui/receive.rs:382
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
-#: src/ui/notifications.rs:49 src/ui/receive.rs:302
+#: src/ui/notifications.rs:53 src/ui/receive.rs:376
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:51 src/ui/receive.rs:303
+#: src/ui/notifications.rs:55 src/ui/receive.rs:377
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/receive.rs:53
+#: src/ui/pages.rs:76
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/ui/receive.rs:59
 #, rust-format
 msgid "Received {n} File"
 msgid_plural "Received {n} Files"
@@ -240,7 +244,7 @@ msgstr[0] "Odebrano {n} plik"
 msgstr[1] "Odebrano {n} pliki"
 msgstr[2] "Odebrano {n} plików"
 
-#: src/ui/receive.rs:60
+#: src/ui/receive.rs:66
 #, rust-format
 msgid "Receiving Interrupted — {saved} of {n} File Received"
 msgid_plural "Receiving Interrupted — {saved} of {n} Files Received"
@@ -248,7 +252,7 @@ msgstr[0] "Przerwano odbieranie – odebrano {saved} z {n} pliku"
 msgstr[1] "Przerwano odbieranie – odebrano {saved} z {n} plików"
 msgstr[2] "Przerwano odbieranie – odebrano {saved} z {n} plików"
 
-#: src/ui/receive.rs:74
+#: src/ui/receive.rs:80
 #, rust-format
 msgid "{n} File Not Received — Transfer Interrupted"
 msgid_plural "{n} Files Not Received — Transfer Interrupted"
@@ -256,7 +260,7 @@ msgstr[0] "Nie odebrano {n} pliku – przesyłanie przerwane"
 msgstr[1] "Nie odebrano {n} plików – przesyłanie przerwane"
 msgstr[2] "Nie odebrano {n} plików – przesyłanie przerwane"
 
-#: src/ui/receive.rs:90
+#: src/ui/receive.rs:96
 #, rust-format
 msgid "Received {n} file and saved it in {path}"
 msgid_plural "Received {n} files and saved them in {path}"
@@ -264,130 +268,127 @@ msgstr[0] "Odebrano {n} plik i zapisano w {path}"
 msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
 msgstr[2] "Odebrano {n} plików i zapisano w {path}"
 
-#: src/ui/receive.rs:96
+#: src/ui/receive.rs:102
 #, rust-format
 msgid "Saved in {path}"
 msgstr "Zapisano w {path}"
 
-#: src/ui/receive.rs:127
+#: src/ui/receive.rs:145
 msgid "Ready to Receive"
 msgstr "Gotowy do odbioru"
 
-#: src/ui/receive.rs:129 src/ui/window.rs:39
+#: src/ui/receive.rs:146 src/ui/window.rs:39
 msgid "Receive"
 msgstr "Odbierz"
 
 #. / How other devices see us.
-#: src/ui/receive.rs:154
+#: src/ui/receive.rs:197
 #, rust-format
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
 #. Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:192
+#: src/ui/receive.rs:255
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
-#: src/ui/receive.rs:221 src/ui/send.rs:317
-msgid "Cancel"
-msgstr "Anuluj"
-
-#: src/ui/receive.rs:233
+#: src/ui/receive.rs:285
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
-#: src/ui/receive.rs:236
+#. Translators: {what} is “3 files”.
+#: src/ui/receive.rs:287
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
-#. / Shows a page over the visible one. It goes back to `back`.
-#: src/ui/receive.rs:282 src/ui/send.rs:391
+#. / Shows a page over the visible one.
+#: src/ui/receive.rs:355 src/ui/send.rs:140
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:297
+#: src/ui/receive.rs:371
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/send.rs:61
+#: src/ui/send.rs:65
 msgid "Text"
 msgstr "Tekst"
 
-#: src/ui/send.rs:88 src/ui/send.rs:190
+#: src/ui/send.rs:90 src/ui/send.rs:208
 msgid "Choose Files"
 msgstr "Wybierz pliki"
 
-#: src/ui/send.rs:89 src/ui/send.rs:202
+#: src/ui/send.rs:91 src/ui/send.rs:220
 msgid "Choose Folder"
 msgstr "Wybierz folder"
 
-#: src/ui/send.rs:90 src/ui/send.rs:257 src/ui/send.rs:262
+#: src/ui/send.rs:92 src/ui/send.rs:278 src/ui/send.rs:282
 msgid "Send Text"
 msgstr "Wyślij tekst"
 
-#: src/ui/send.rs:94
+#: src/ui/send.rs:97
 msgid "Send Files"
 msgstr "Wyślij pliki"
 
-#: src/ui/send.rs:95
+#: src/ui/send.rs:98
 msgid "Drag files or folders here, or choose them"
 msgstr "Przeciągnij pliki lub foldery tutaj albo wybierz je"
 
-#: src/ui/send.rs:102 src/ui/send.rs:239 src/ui/window.rs:33
+#: src/ui/send.rs:105 src/ui/send.rs:258 src/ui/window.rs:33
 msgid "Send"
 msgstr "Wyślij"
 
-#: src/ui/send.rs:111 src/ui/send.rs:134
+#: src/ui/send.rs:114 src/ui/send.rs:137
 msgid "Choose a Device"
 msgstr "Wybierz urządzenie"
 
-#: src/ui/send.rs:126
+#: src/ui/send.rs:129
 msgid "Searching for Devices…"
 msgstr "Wyszukiwanie urządzeń…"
 
-#: src/ui/send.rs:127
+#: src/ui/send.rs:130
 msgid "Open LocalSend on the other device, in the same network"
 msgstr "Otwórz aplikację LocalSend na drugim urządzeniu w tej samej sieci"
 
-#: src/ui/send.rs:224
+#: src/ui/send.rs:242
 msgid "Wait until sending ends"
 msgstr "Poczekaj na koniec wysyłania"
 
-#: src/ui/send.rs:232
+#: src/ui/send.rs:251
 msgid "There are no files in this folder"
 msgstr "W tym folderze nie ma plików"
 
-#: src/ui/send.rs:233
+#: src/ui/send.rs:252
 msgid "Cannot read these files"
 msgstr "Nie można odczytać tych plików"
 
-#: src/ui/send.rs:322
+#: src/ui/send.rs:338
 msgid "Waiting for Acceptance…"
 msgstr "Czekanie na akceptację…"
 
-#: src/ui/send.rs:331
+#: src/ui/send.rs:345
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:355
+#: src/ui/send.rs:370
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:362
+#: src/ui/send.rs:377
 msgid "Sending canceled"
 msgstr "Wysyłanie anulowane"
 
-#: src/ui/send.rs:366 src/ui/send.rs:461
+#: src/ui/send.rs:381 src/ui/send.rs:472
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
-#: src/ui/send.rs:367
+#: src/ui/send.rs:382
 msgid "The connection to the device was lost"
 msgstr "Połączenie z urządzeniem zostało przerwane"
 
-#: src/ui/send.rs:372
+#: src/ui/send.rs:387
 #, rust-format
 msgid "Sent {saved} of {n} File"
 msgid_plural "Sent {saved} of {n} Files"
@@ -395,47 +396,47 @@ msgstr[0] "Wysłano {saved} z {n} pliku"
 msgstr[1] "Wysłano {saved} z {n} plików"
 msgstr[2] "Wysłano {saved} z {n} plików"
 
-#: src/ui/send.rs:378
+#: src/ui/send.rs:393
 msgid "The rest could not be sent"
 msgstr "Pozostałych nie udało się wysłać"
 
 #. / "3 files to: iPhone".
 #. Translators: {what} is “Text” or “3 files”.
-#: src/ui/send.rs:420
+#: src/ui/send.rs:431
 #, rust-format
 msgid "{what} to: {device}"
 msgstr "{what} do: {device}"
 
-#: src/ui/send.rs:429
+#: src/ui/send.rs:440
 msgid "Declined"
 msgstr "Odmowa"
 
-#: src/ui/send.rs:430
+#: src/ui/send.rs:441
 #, rust-format
 msgid "{device} does not accept this transfer"
 msgstr "{device} nie przyjmuje tej przesyłki"
 
-#: src/ui/send.rs:433
+#: src/ui/send.rs:444
 msgid "Device Is Busy"
 msgstr "Urządzenie jest zajęte"
 
-#: src/ui/send.rs:434
+#: src/ui/send.rs:445
 msgid "Another transfer is in progress there. Try again in a moment"
 msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
 
-#: src/ui/send.rs:437
+#: src/ui/send.rs:448
 msgid "Too Many Attempts"
 msgstr "Zbyt wiele prób"
 
-#: src/ui/send.rs:438
+#: src/ui/send.rs:449
 msgid "Wait a moment and try again"
 msgstr "Odczekaj chwilę i spróbuj ponownie"
 
-#: src/ui/send.rs:441
+#: src/ui/send.rs:452
 msgid "PIN Required"
 msgstr "Wymagany kod PIN"
 
-#: src/ui/send.rs:443
+#: src/ui/send.rs:454
 msgid ""
 "Beam does not support it. Turn the PIN off in the settings of LocalSend on "
 "the other device"
@@ -443,62 +444,62 @@ msgstr ""
 "Beam go nie obsługuje. Wyłącz kod PIN w ustawieniach aplikacji LocalSend na "
 "drugim urządzeniu"
 
-#: src/ui/send.rs:447
+#: src/ui/send.rs:458
 msgid "Transfer Interrupted"
 msgstr "Przesyłanie przerwane"
 
-#: src/ui/send.rs:448
+#: src/ui/send.rs:459
 #, rust-format
 msgid "{device} canceled the transfer"
 msgstr "{device} anuluje przesyłanie"
 
-#: src/ui/send.rs:451
+#: src/ui/send.rs:462
 msgid "This Is Not the Right Device"
 msgstr "To nie jest to urządzenie"
 
-#: src/ui/send.rs:453
+#: src/ui/send.rs:464
 #, rust-format
 msgid "The certificate does not match {device}, so nothing was sent"
 msgstr ""
 "Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
 "wysłane"
 
-#: src/ui/send.rs:456
+#: src/ui/send.rs:467
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:458
+#: src/ui/send.rs:469
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "{device} odpowiada błędem {code}"
 
-#: src/ui/send.rs:466
+#: src/ui/send.rs:477
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:468
+#: src/ui/send.rs:479
 #, rust-format
 msgid "Check that {device} is in the same network and has LocalSend open"
 msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
 
-#: src/ui/send.rs:489
+#: src/ui/send.rs:500
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:490
+#: src/ui/send.rs:501
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:491
+#: src/ui/send.rs:502
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:492
+#: src/ui/send.rs:503
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:493
+#: src/ui/send.rs:504
 msgid "Server"
 msgstr "Serwer"
 
@@ -534,22 +535,22 @@ msgstr "Uruchamiaj przy logowaniu"
 msgid "The system did not allow this change"
 msgstr "System nie pozwolił na tę zmianę"
 
-#: src/ui/window.rs:165
+#: src/ui/window.rs:173
 msgid "_Preferences"
 msgstr "_Preferencje"
 
-#: src/ui/window.rs:166
+#: src/ui/window.rs:174
 msgid "_About Beam"
 msgstr "_O programie"
 
-#: src/ui/window.rs:167
+#: src/ui/window.rs:175
 msgid "_Quit"
 msgstr "_Zakończ"
 
-#: src/ui/window.rs:170
+#: src/ui/window.rs:178
 msgid "Main Menu"
 msgstr "Menu główne"
 
-#: src/ui/window.rs:180
+#: src/ui/window.rs:188
 msgid "Back"
 msgstr "Wstecz"

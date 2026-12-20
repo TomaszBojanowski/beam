@@ -6,6 +6,7 @@ src/server/files.rs
 src/ui/help.rs
 src/ui/mod.rs
 src/ui/notifications.rs
+src/ui/pages.rs
 src/ui/receive.rs
 src/ui/send.rs
 src/ui/settings.rs

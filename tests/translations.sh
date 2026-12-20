@@ -4,7 +4,9 @@
 # Every translation of po/LINGUAS is valid and complete, without fuzzy or
 # obsolete (#~) entries and without a comment line of a lone "#", which an
 # edit of the flags can leave. After `ninja -C build beam-update-po`,
-# `msgattrib --no-obsolete` removes the obsolete entries.
+# `msgattrib --no-obsolete` removes the obsolete entries. Each source file with
+# texts is in po/POTFILES.in; the texts of another one would disappear from the
+# translations at the next update.
 #
 # Usage: translations.sh PO_FOLDER. Without the gettext tools the check is
 # skipped (77), but not under BEAM_TESTS_STRICT=1, which `meson test`
@@ -19,6 +21,12 @@ for tool in msgfmt msgattrib; do
     fi
 done
 status=0
+for file in $(cd "$po/.." && grep -rlE '\bn?gettext\(' src); do
+    if ! grep -qx "$file" "$po/POTFILES.in"; then
+        echo "$file has texts, but is not in POTFILES.in"
+        status=1
+    fi
+done
 for lang in $(grep -v '^#' "$po/LINGUAS"); do
     file="$po/$lang.po"
     if ! stats=$(LC_ALL=C msgfmt --check --statistics --output-file=/dev/null "$file" 2>&1); then
@@ -41,5 +49,5 @@ for lang in $(grep -v '^#' "$po/LINGUAS"); do
         status=1
     fi
 done
-[ $status = 0 ] && echo "every translation is complete, without fuzzy or obsolete entries"
+[ $status = 0 ] && echo "every translation is complete, without fuzzy or obsolete entries, and every file with texts is listed"
 exit $status

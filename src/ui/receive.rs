@@ -7,6 +7,7 @@ use std::{
     path::PathBuf,
     rc::Rc,
     sync::atomic::{AtomicU32, Ordering},
+    time::Duration,
 };
 
 use adw::prelude::*;
@@ -26,6 +27,8 @@ use crate::{
 };
 
 const ICON: &str = "folder-download-symbolic";
+
+const ANSWER_DELAY: Duration = Duration::from_millis(500);
 
 /// Numbers of transfers do not repeat, as an old notification may still be there.
 static NEXT_TRANSFER: AtomicU32 = AtomicU32::new(1);
@@ -111,6 +114,7 @@ struct Shown {
 struct AskPage {
     page: adw::NavigationPage,
     status: adw::StatusPage,
+    buttons: gtk::Box,
     accept: gtk::Button,
     decline: gtk::Button,
 }
@@ -144,18 +148,23 @@ impl Receive {
 
         let accept = suggested_button(&gettext("Accept"));
         let decline = pill_button(&gettext("Decline"));
+        let buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        buttons.append(&accept);
+        buttons.append(&decline);
         let status = status_page(
             Some(ICON),
             &gettext("Receive Files?"),
             "",
-            &[accept.upcast_ref(), decline.upcast_ref()],
+            &[buttons.upcast_ref()],
         );
         let ask = AskPage {
             page: pages.locked_page(&status),
             status,
+            buttons,
             accept,
             decline,
         };
+        ask.page.set_focusable(true);
         let receiving = TransferPage::new(&pages, ICON);
         let this = Rc::new(Self {
             pages,
@@ -252,7 +261,7 @@ impl Receive {
         self.ask
             .status
             .set_description(Some(&glib::markup_escape_text(&body)));
-        self.pages.nav.push(&self.ask.page);
+        self.show_question(transfer);
         notifications::request(&self.app, transfer, &body);
 
         let accepted = tokio::select! {
@@ -309,6 +318,26 @@ impl Receive {
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
         self.busy.set(false);
+    }
+
+    /// The page comes by itself, so what the user is just typing or clicking must not answer: the
+    /// buttons work after a moment, and none of them has the focus.
+    fn show_question(self: &Rc<Self>, transfer: u32) {
+        self.ask.buttons.set_sensitive(false);
+        self.pages.nav.push(&self.ask.page);
+        self.ask.page.grab_focus();
+        glib::timeout_add_local_once(
+            ANSWER_DELAY,
+            clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    if this.transfer.get() == transfer {
+                        this.ask.buttons.set_sensitive(true);
+                    }
+                }
+            ),
+        );
     }
 
     /// The user accepts or rejects files, in the window or in a notification.
