@@ -88,10 +88,13 @@
     box-sizing: border-box;
 }
 
+/* The width of the page without its scroll bar (cqw), for the steps that
+   reach past the column of the text. */
 body {
     margin: 0;
     background: var(--bg);
     color: var(--text);
+    container-type: inline-size;
 }
 
 a {
@@ -677,7 +680,8 @@ footer p {
     grid-template-rows: auto auto 1fr;
     column-gap: 3rem;
     margin-top: var(--section-gap);
-    margin-inline: calc((100% - min(100vw, var(--shots) + 2 * var(--gutter))) / 2);
+    /* Its rounded corners keep a little off the sides of the screen. */
+    margin-inline: calc((100% - min(100cqw - 1.5rem, var(--shots) + 2 * var(--gutter))) / 2);
     padding: 2.25rem 2.5rem;
     border-radius: 24px;
     background: var(--stage-bg);
