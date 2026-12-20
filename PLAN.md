@@ -25,23 +25,25 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 ### Wydanie 0.2
 
 Najpierw testy i odporność (pakiet 5 z audytu z 2026-12-20), bo PIN i szybki zapis zmieniają te same
-miejsca:
+miejsca. Zrobione 2026-12-21, jeszcze nie wydane:
 
-- **Testy sieci:** serwer i klient Beam rozmawiają ze sobą na jednym komputerze: dobry plik, zły
-  certyfikat, za krótki plik, zły token, anulowanie.
-- **Niepełny plik** zapisujemy jako „film.mov.part”, a nazwę zmieniamy po sprawdzeniu. Dziś po zaniku
-  prądu zostaje pod docelową nazwą i wygląda na cały.
-- **Uszkodzony certyfikat** nie może zatrzymać Beam: zapis w jednym kroku, nieczytelny zastępujemy
-  nowym, a gdy nie da się zapisać, mówimy o tym.
-- **Nazwy plików z urządzeń Apple** ujednolicamy do NFC („ę” jako jeden znak).
+- **Testy sieci** (`src/server/tests.rs`): serwer i klient Beam rozmawiają ze sobą przez pętlę
+  zwrotną, na portach od systemu: dobry plik, zły certyfikat po obu stronach, za krótki plik, zły
+  i powtórzony token, anulowanie przez nadawcę i przez odbiorcę. Wykryły, że plik, który skurczył się
+  w trakcie wysyłania, wstrzymywał wysyłanie na 30 s (poprawione).
+- **Niepełny plik** jest zapisywany jako „film.mov.part”, a nazwę dostaje po sprawdzeniu, w jednym
+  kroku i bez nadpisywania (`renameat2` z `RENAME_NOREPLACE`).
+- **Uszkodzony certyfikat** nie zatrzymuje Beam: każdy plik jest zapisywany w jednym kroku,
+  nieczytelny albo niepasujący do klucza zastępuje nowy, a gdy nowego nie da się zapisać, okno mówi
+  o tym na pasku u góry.
+- **Nazwy plików z urządzeń Apple** są ujednolicane do NFC („ę” jako jeden znak).
 - **Cairo zamiast Vulkana (audyt nr 17).** Ręczna próba Tomasza z `GSK_RENDERER=cairo` (2026-12-20):
   wygląd poprawny i płynnie (przełączanie Wyślij/Odbierz, Preferencje, wysyłanie pliku na telefon).
-  Zostaje pomiar: `build-aux/pomiar-lekkosci.py`, pamięć Beama (PSS) przy otwartym oknie i w tle,
-  z rendererem domyślnym i z Cairo, w izolowanej sesji (`build-aux/sesja.sh`). Jeśli Cairo przy
-  otwartym oknie oszczędza co najmniej 15 MiB, ustawiamy je w manifeście Flatpaka (`finish-args`:
-  `--env=GSK_RENDERER=cairo`; użytkownik może to zmienić przez `flatpak override`) i sprawdzamy, czy
-  rozgrzewka z `src/ui/warm_up.rs` jest jeszcze potrzebna. Jeśli mniej, zostaje renderer domyślny,
-  a nr 17 zamykamy z wynikiem pomiaru.
+  Pomiar `build-aux/pomiar-lekkosci.py`, wydawniczy Flatpak w izolowanej sesji, 2 przebiegi, PSS:
+  okno otwarte 126 MiB z Vulkanem i 51 MiB z Cairo, po zamknięciu okna 89 i 49 MiB, start w tle 41
+  i 41 MiB. Cairo jest więc w obu manifestach (`--env=GSK_RENDERER=cairo`; inny renderer: `flatpak
+  override --user --env=GSK_RENDERER=vulkan me.bojanowski.Beam`), a rozgrzewka z `src/ui/warm_up.rs`
+  działa już tylko z rendererem GPU.
 
 Potem nowe funkcje:
 
@@ -232,6 +234,12 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 - Procesora w spoczynku nie używa praktycznie żadna z nich. Różnica jest w pamięci.
 - Beam 0.1.1 (wydawniczy Flatpak), ten sam pomiar startu w tle, bez okna (2026-12-20): 26,2 MiB PSS,
   0,0 ms CPU i 0 wybudzeń w 5 minut, 6 wątków; tyle samo co 0.1.0. Te liczby są na stronie.
+- **PSS zależy od innych aplikacji na tym samym środowisku Flatpaka** (2026-12-21): sam Beam w tle
+  ma 41,6 MiB PSS, a obok drugiej aplikacji na GNOME 51 26,6 MiB, przy tym samym RSS (około 42 MiB).
+  Pliki środowiska w testowej instalacji są wspólne z instalacją użytkownika, więc izolowana sesja
+  tego nie wyklucza: liczby 26 MiB powyżej i na stronie są z chwili, gdy na komputerze działała taka
+  aplikacja. Do decyzji: zmierzyć Beam i LocalSend w tych samych, opisanych warunkach i poprawić
+  stronę.
 - We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
   z nikim, kto działa obok.
 
