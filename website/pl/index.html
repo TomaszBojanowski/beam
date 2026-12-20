@@ -184,8 +184,9 @@
 <li><a href="#light">Lekkość</a></li>
 <li><a href="#more">Co jeszcze</a></li>
 <li><a href="#install">Instalacja</a></li>
-<li><a href="#limits">Znane ograniczenia</a></li>
+<li><a href="#next">W planach</a></li>
 <li><a href="#untried">Jeszcze niesprawdzone</a></li>
+<li><a href="#know">Warto wiedzieć</a></li>
 </ul>
 </nav>
 
@@ -193,6 +194,7 @@
 <h2 id="localsend-title">Zgodność z LocalSend</h2>
 <p>Beam posługuje się protokołem LocalSend w wersji 2. Na drugim urządzeniu wystarczy aplikacja LocalSend, dostępna na iPhone’a, iPada, Androida, Windows, macOS i Linuksa, albo drugi Beam.</p>
 <p>Każde połączenie jest szyfrowane i nic nie opuszcza sieci: nie ma serwera ani konta.</p>
+<p>Beam łączy się tylko z urządzeniami z włączonym szyfrowaniem (to domyślne ustawienie LocalSend) i sprawdza ich certyfikaty, więc żadne inne urządzenie w sieci nie zajmie miejsca Twojego telefonu.</p>
 <p class="independent">Beam to niezależna aplikacja zgodna z protokołem LocalSend. Nie jest powiązana z projektem LocalSend ani przez niego popierana.</p>
 </section>
 
@@ -236,15 +238,15 @@ ninja -C build
 meson devenv -C build ./src/beam</code></pre>
 </section>
 
-<section id="limits" aria-labelledby="limits-title">
-<h2 id="limits-title">Znane ograniczenia</h2>
+<section id="next" aria-labelledby="next-title">
+<h2 id="next-title">W planach</h2>
+<p>Na wersję 0.2:</p>
 <ul>
-<li>Beam nie wyświetla urządzeń, na których w LocalSend wyłączono szyfrowanie, bo nie mógłby sprawdzić, czy są tym, za co się podają.</li>
-<li>Beam nie wyśle niczego do urządzenia, które wymaga kodu PIN.</li>
-<li>Beam odbiera od jednego urządzenia naraz; inne dostaje odpowiedź, że jest zajęty.</li>
-<li>Puste foldery nie są wysyłane, a odebrane pliki mają datę odebrania. Oryginalne daty są w planach.</li>
-<li>Beam i LocalSend używają tego samego portu, 53317, więc na jednym komputerze może działać tylko jedna z tych aplikacji.</li>
-<li>Po anulowaniu wysyłania na telefon aplikacja LocalSend zostawia tam niedokończony plik. Można go usunąć w aplikacji Pliki.</li>
+<li>Wysyłanie do urządzeń, które wymagają kodu PIN.</li>
+<li>Oryginalne daty odebranych plików.</li>
+<li>Ulubione urządzenia.</li>
+<li>Szybki zapis: odbieranie bez pytania, po włączeniu w Preferencjach.</li>
+<li>Historia odebranych plików.</li>
 </ul>
 </section>
 
@@ -254,6 +256,16 @@ meson devenv -C build ./src/beam</code></pre>
 <ul>
 <li>Android, Windows i macOS.</li>
 <li>Sieci, w których urządzenia mają tylko adresy IPv6.</li>
+</ul>
+</section>
+
+<section id="know" aria-labelledby="know-title">
+<h2 id="know-title">Warto wiedzieć</h2>
+<ul>
+<li>Beam i aplikacja LocalSend używają tego samego portu, 53317, więc na jednym komputerze działa naraz jedna z nich.</li>
+<li>Beam odbiera od jednego urządzenia naraz, tak jak aplikacja LocalSend.</li>
+<li>Puste foldery nie są przesyłane, bo protokół przesyła tylko pliki.</li>
+<li>Po anulowaniu wysyłania aplikacja LocalSend na telefonie może zostawić niepełny plik. Można go usunąć w aplikacji Pliki.</li>
 </ul>
 </section>
 </main>

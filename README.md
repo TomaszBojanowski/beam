@@ -21,9 +21,10 @@ what another device wants to send and receives it only after you accept it.
 Folders arrive as folders, existing files are never overwritten, and a file
 that did not arrive whole is removed.
 
-Every connection is encrypted. Beam knows each device by its certificate and
-checks it every time: a device that pretends to be another is not shown, and
-nothing is sent to it.
+Every connection is encrypted. Beam connects only to devices with encryption
+turned on, which is the default in LocalSend, and checks their certificates
+every time, so no other device on the network can take the place of your phone:
+one that tries is not shown, and nothing is sent to it.
 
 If you turn it on in Preferences, Beam keeps receiving in the background after
 its window is closed, and can start when you log in. Started in the background,
@@ -92,24 +93,30 @@ translations, the metainfo, the manifests and the website.
 `build-aux/pomiar-plynnosci.py` how smoothly its pages change, and
 `build-aux/zrzuty.sh` makes the screenshots.
 
-## Known limits
+## Coming next
 
-- Beam does not show devices on which encryption is turned off in LocalSend,
-  as it could not check who they are.
-- Beam cannot send to a device that requires a PIN.
-- Beam receives from one device at a time; another one is told that it is
-  busy.
-- Empty folders are not sent, and received files get the date they arrived.
-  The original dates are planned.
-- Beam and LocalSend use the same port, 53317, so on one computer only one of
-  them can run.
-- When sending to a phone is canceled, the LocalSend app keeps the unfinished
-  file there ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
+Planned for version 0.2:
+
+- Sending to devices that require a PIN
+- Original dates of received files
+- Favorite devices
+- Quick save: receiving without a question, if you turn it on
+- A history of received files
 
 ## Not yet tried
 
 Beam has been tried with LocalSend on an iPhone, and in tests with the code of
 LocalSend itself. Not yet tried: Android, Windows and macOS.
+
+## Good to know
+
+- Beam and the LocalSend app use the same port, 53317, so only one of them
+  runs on a computer at a time.
+- Beam receives from one device at a time, as the LocalSend app does.
+- Empty folders are not sent, as the protocol carries only files.
+- After you cancel sending to a phone, the LocalSend app there may keep an
+  unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
+  You can delete it in the app Files.
 
 ## How Beam is developed
 

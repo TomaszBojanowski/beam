@@ -24,6 +24,8 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 
 ### Wydanie 0.2
 
+- **Wysyłanie do urządzenia wymagającego PIN-u:** okienko do wpisania PIN-u, ponowienie, czytelny
+  komunikat przy złym PIN-ie.
 - **Oryginalne daty plików przy odbiorze.** Protokół je przesyła: od wersji 2.1 każdy plik
   w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba nieobowiązkowe).
 - **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
@@ -39,7 +41,7 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 
 ### Może kiedyś (bez obietnic)
 
-- PIN wymagany od nadawcy.
+- Wymaganie PIN-u przy odbiorze w Beam.
 - Udostępnianie przez link (pobieranie w przeglądarce bez LocalSend).
 - Integracja z Nautilusem.
 
@@ -76,7 +78,8 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 
 ## Stan
 
-Etapy 1–4, foldery i część A etapu 5 (przygotowanie lokalne) są gotowe. Została publikacja 0.1.0.
+Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
+i beam.bojanowski.me. Następne jest wydanie 0.2.
 
 ### Wykrywanie i tożsamość urządzeń
 
