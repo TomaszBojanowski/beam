@@ -82,7 +82,8 @@ case ${1:-} in
     ip link set lan0 up
     ip route add default via 10.9.0.254
     mkfifo /tmp/root
-    (exec 3<> /tmp/root; while read -r line <&3; do eval "$line"; done) &
+    # A command that fails must not stop the next ones.
+    (exec 3<> /tmp/root; while read -r line <&3; do eval "$line" || echo "failed: $line" >&2; done) &
 
     mkdir -m 700 "$XDG_RUNTIME_DIR"
     mkdir -p /tmp/services "$HOME/.config/glib-2.0/settings"
