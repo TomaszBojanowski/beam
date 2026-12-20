@@ -103,7 +103,8 @@ Przy okazji (pakiet 6 z audytu):
 ## Stan
 
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
-i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest gotowa do prób. Następne jest wydanie 0.2.
+i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20. Następne jest
+wydanie 0.2.
 
 ### Wykrywanie i tożsamość urządzeń
 
