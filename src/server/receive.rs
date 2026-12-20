@@ -1,0 +1,448 @@
+//! Receiving files and text (section 4 of the protocol).
+
+use std::{
+    collections::HashMap,
+    fs, io,
+    net::{IpAddr, SocketAddr},
+    path::PathBuf,
+    sync::{Arc, Mutex, MutexGuard},
+    time::Duration,
+};
+
+use async_channel::Sender;
+use axum::{
+    Json, Router,
+    body::Body,
+    extract::{ConnectInfo, DefaultBodyLimit, Query, State, rejection::JsonRejection},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::post,
+};
+use futures_util::StreamExt;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use tokio::{
+    io::{AsyncWriteExt, BufWriter},
+    sync::oneshot,
+    time,
+};
+use uuid::Uuid;
+
+use super::files;
+use crate::{
+    event::{Device, Event},
+    protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
+};
+
+/// How long the user has to answer before the request gets rejected.
+const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
+/// A sender that is silent for this long is gone.
+const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// How many times a file with a wrong checksum can be sent, as in the official app.
+const MAX_ATTEMPTS: u8 = 3;
+/// The list of files can be long. The same limit as in the official app.
+const PREPARE_UPLOAD_LIMIT: usize = 64 * 1024 * 1024;
+const WRITE_BUFFER: usize = 512 * 1024;
+
+type Error = (StatusCode, &'static str);
+
+const REJECTED: Error = (StatusCode::FORBIDDEN, "Rejected");
+
+pub fn routes(events: Sender<Event>, folder: PathBuf) -> Router {
+    Router::new()
+        .route(
+            "/api/localsend/v2/prepare-upload",
+            post(prepare_upload).layer(DefaultBodyLimit::max(PREPARE_UPLOAD_LIMIT)),
+        )
+        .route("/api/localsend/v2/upload", post(upload))
+        .route("/api/localsend/v2/cancel", post(cancel))
+        .with_state(Receiver {
+            events,
+            folder: folder.into(),
+            session: Arc::default(),
+        })
+}
+
+#[derive(Clone)]
+struct Receiver {
+    events: Sender<Event>,
+    folder: Arc<PathBuf>,
+    /// Only one at a time.
+    session: Arc<Mutex<Option<Session>>>,
+}
+
+enum Session {
+    /// Waiting for the user. `request` is closed as soon as the sender stops waiting.
+    Pending {
+        ip: IpAddr,
+        request: oneshot::Sender<()>,
+    },
+    Active(Transfer),
+}
+
+struct Transfer {
+    id: String,
+    ip: IpAddr,
+    fingerprint: String,
+    /// Accepted files that are not being uploaded yet.
+    waiting: HashMap<String, File>,
+    uploading: usize,
+    files: usize,
+    saved: usize,
+    bytes: u64,
+    received: u64,
+}
+
+#[derive(Clone)]
+struct File {
+    info: FileInfo,
+    token: String,
+    attempts: u8,
+}
+
+async fn prepare_upload(
+    State(receiver): State<Receiver>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    request: Result<Json<PrepareUploadRequest>, JsonRejection>,
+) -> Result<Response, Error> {
+    let request = match request {
+        Ok(Json(request)) if !request.files.is_empty() => request,
+        _ => return Err((StatusCode::BAD_REQUEST, "Invalid body")),
+    };
+    log::debug!(
+        "Received /prepare-upload from {} ({}), files: {}",
+        request.info.alias,
+        peer.ip(),
+        request.files.len()
+    );
+
+    // The text is already here, so there is nothing to accept.
+    if let Some(text) = request.text() {
+        receiver.report(Event::Text {
+            sender: request.info.alias.clone(),
+            text: text.to_owned(),
+        });
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+
+    let (pending, mut cancelled) = oneshot::channel();
+    {
+        let mut session = receiver.session();
+        let free = match &*session {
+            None => true,
+            Some(Session::Pending { request, .. }) => request.is_closed(),
+            Some(Session::Active(_)) => false,
+        };
+        if !free {
+            return Err((StatusCode::CONFLICT, "Blocked by another session"));
+        }
+        *session = Some(Session::Pending {
+            ip: peer.ip(),
+            request: pending,
+        });
+    }
+
+    let fingerprint = request.info.fingerprint.clone();
+    let files = request.files.len();
+    let bytes = request
+        .files
+        .values()
+        .fold(0u64, |sum, file| sum.saturating_add(file.size));
+
+    let (reply, answer) = oneshot::channel();
+    receiver.report(Event::Request {
+        device: Device {
+            info: request.info,
+            ip: peer.ip(),
+        },
+        files,
+        bytes,
+        reply,
+    });
+    let accepted = tokio::select! {
+        answer = time::timeout(REPLY_TIMEOUT, answer) => matches!(answer, Ok(Ok(true))),
+        _ = &mut cancelled => false,
+    };
+    if !accepted {
+        log::debug!("Rejected files from {}", peer.ip());
+        return Err(REJECTED);
+    }
+
+    let id = Uuid::new_v4().to_string();
+    let waiting: HashMap<_, _> = request
+        .files
+        .into_iter()
+        .map(|(file_id, info)| {
+            let file = File {
+                info,
+                token: Uuid::new_v4().to_string(),
+                attempts: 0,
+            };
+            (file_id, file)
+        })
+        .collect();
+    let response = PrepareUploadResponse {
+        session_id: id.clone(),
+        files: waiting
+            .iter()
+            .map(|(file_id, file)| (file_id.clone(), file.token.clone()))
+            .collect(),
+    };
+    *receiver.session() = Some(Session::Active(Transfer {
+        id: id.clone(),
+        ip: peer.ip(),
+        fingerprint,
+        waiting,
+        uploading: 0,
+        files,
+        saved: 0,
+        bytes,
+        received: 0,
+    }));
+    tokio::spawn(receiver.end_when_idle(id));
+
+    Ok(Json(response).into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UploadQuery {
+    session_id: String,
+    file_id: String,
+    token: String,
+}
+
+async fn upload(
+    State(receiver): State<Receiver>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Query(query): Query<UploadQuery>,
+    body: Body,
+) -> Result<(), Error> {
+    let mut upload = receiver
+        .start_upload(query, peer.ip())
+        .ok_or((StatusCode::FORBIDDEN, "Invalid token or IP address"))?;
+
+    match upload.save(body).await {
+        Ok(()) => {
+            log::debug!("Saved {:?}", upload.path);
+            Ok(())
+        }
+        Err(e) => {
+            log::warn!("Could not receive {:?}: {e}", upload.file.info.file_name);
+            Err(match upload.outcome {
+                Outcome::WrongChecksum => (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Checksum mismatch (sha256)",
+                ),
+                _ => (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "Unknown error by receiver",
+                ),
+            })
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CancelQuery {
+    session_id: Option<String>,
+}
+
+async fn cancel(
+    State(receiver): State<Receiver>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Query(query): Query<CancelQuery>,
+) {
+    log::debug!("Received /cancel from {}", peer.ip());
+    let mut session = receiver.session();
+    match &*session {
+        // The sender does not know the session ID before we accept.
+        Some(Session::Pending { ip, .. }) if *ip == peer.ip() && query.session_id.is_none() => {
+            *session = None;
+        }
+        Some(Session::Active(transfer))
+            if transfer.ip == peer.ip() && query.session_id.as_ref() == Some(&transfer.id) =>
+        {
+            receiver.end(&mut session);
+        }
+        _ => {}
+    }
+}
+
+impl Receiver {
+    fn session(&self) -> MutexGuard<'_, Option<Session>> {
+        self.session.lock().unwrap()
+    }
+
+    fn report(&self, event: Event) {
+        // The channel is unbounded, so this fails only when the window is gone.
+        let _ = self.events.try_send(event);
+    }
+
+    /// Ends the active transfer and frees the session.
+    fn end(&self, session: &mut Option<Session>) {
+        if let Some(Session::Active(transfer)) = session.take() {
+            self.report(Event::Received {
+                fingerprint: transfer.fingerprint,
+                saved: transfer.saved,
+                files: transfer.files,
+            });
+        }
+    }
+
+    /// Ends the transfer if the sender disappears between files, as it would block other ones.
+    async fn end_when_idle(self, id: String) {
+        let mut previous = None;
+        loop {
+            time::sleep(IDLE_TIMEOUT).await;
+            let mut session = self.session();
+            let Some(transfer) = active(&mut session, &id) else {
+                return;
+            };
+            let current = Some((transfer.waiting.len(), transfer.received));
+            if transfer.uploading == 0 && current == previous {
+                log::warn!("The sender is gone");
+                self.end(&mut session);
+                return;
+            }
+            previous = current;
+        }
+    }
+
+    /// Takes the file off the waiting list, so each token works only once.
+    fn start_upload(&self, query: UploadQuery, ip: IpAddr) -> Option<Upload> {
+        let mut session = self.session();
+        let transfer = active(&mut session, &query.session_id)?;
+        if transfer.ip != ip || transfer.waiting.get(&query.file_id)?.token != query.token {
+            return None;
+        }
+        let mut file = transfer.waiting.remove(&query.file_id)?;
+        file.attempts += 1;
+        transfer.uploading += 1;
+        Some(Upload {
+            receiver: self.clone(),
+            session_id: query.session_id,
+            file_id: query.file_id,
+            file,
+            path: None,
+            received: 0,
+            outcome: Outcome::Failed,
+        })
+    }
+}
+
+fn active<'a>(session: &'a mut Option<Session>, id: &str) -> Option<&'a mut Transfer> {
+    match session {
+        Some(Session::Active(transfer)) if transfer.id == id => Some(transfer),
+        _ => None,
+    }
+}
+
+/// A file being received. Cleans up when dropped, as this can happen at any point if the sender
+/// disconnects.
+struct Upload {
+    receiver: Receiver,
+    session_id: String,
+    file_id: String,
+    file: File,
+    path: Option<PathBuf>,
+    received: u64,
+    outcome: Outcome,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Outcome {
+    Saved,
+    WrongChecksum,
+    Failed,
+}
+
+impl Upload {
+    async fn save(&mut self, body: Body) -> io::Result<()> {
+        let (path, file) = files::create(&self.receiver.folder, &self.file.info.file_name)?;
+        self.path = Some(path);
+
+        let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));
+        let mut hasher = Sha256::new();
+        let mut body = body.into_data_stream();
+        while let Some(chunk) = time::timeout(IDLE_TIMEOUT, body.next()).await? {
+            let chunk = chunk.map_err(io::Error::other)?;
+            self.received += chunk.len() as u64;
+            if self.received > self.file.info.size {
+                return Err(io::Error::other("more data than announced"));
+            }
+            if self.file.info.sha256.is_some() {
+                hasher.update(&chunk);
+            }
+            file.write_all(&chunk).await?;
+            self.report_progress(chunk.len() as u64);
+        }
+        file.flush().await?;
+
+        if self.received < self.file.info.size {
+            return Err(io::Error::other("less data than announced"));
+        }
+        if let Some(expected) = &self.file.info.sha256 {
+            let actual: String = hasher
+                .finalize()
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            if !actual.eq_ignore_ascii_case(expected) {
+                self.outcome = Outcome::WrongChecksum;
+                return Err(io::Error::other("wrong checksum"));
+            }
+        }
+        self.outcome = Outcome::Saved;
+        Ok(())
+    }
+
+    fn report_progress(&self, bytes: u64) {
+        let mut session = self.receiver.session();
+        let Some(transfer) = active(&mut session, &self.session_id) else {
+            return;
+        };
+        let percent = |received: u64| received as u128 * 100 / transfer.bytes.max(1) as u128;
+        let before = percent(transfer.received);
+        let now = percent(transfer.received + bytes);
+        transfer.received += bytes;
+        // Chunks are small, so do not flood the window.
+        if now != before {
+            self.receiver.report(Event::Progress {
+                fingerprint: transfer.fingerprint.clone(),
+                fraction: now as f64 / 100.0,
+            });
+        }
+    }
+}
+
+impl Drop for Upload {
+    fn drop(&mut self) {
+        if self.outcome != Outcome::Saved
+            && let Some(path) = &self.path
+            && let Err(e) = fs::remove_file(path)
+        {
+            log::warn!("Could not remove incomplete {path:?}: {e}");
+        }
+
+        let mut session = self.receiver.session();
+        let Some(transfer) = active(&mut session, &self.session_id) else {
+            return;
+        };
+        transfer.uploading -= 1;
+        match self.outcome {
+            Outcome::Saved => transfer.saved += 1,
+            Outcome::WrongChecksum if self.file.attempts < MAX_ATTEMPTS => {
+                transfer.received -= self.received;
+                transfer
+                    .waiting
+                    .insert(self.file_id.clone(), self.file.clone());
+            }
+            _ => {}
+        }
+        if transfer.waiting.is_empty() && transfer.uploading == 0 {
+            self.receiver.end(&mut session);
+        }
+    }
+}

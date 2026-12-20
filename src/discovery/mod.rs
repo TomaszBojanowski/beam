@@ -2,7 +2,8 @@
 
 use std::{
     io,
-    net::{IpAddr, Ipv4Addr, SocketAddr},
+    net::{Ipv4Addr, SocketAddr},
+    path::PathBuf,
     thread,
     time::Duration,
 };
@@ -12,6 +13,7 @@ use socket2::{Domain, Socket, Type};
 use tokio::{net::UdpSocket, runtime, time};
 
 use crate::{
+    event::{Device, Event},
     protocol::{Announcement, DeviceInfo, Identity, MULTICAST_ADDR, PORT},
     server,
 };
@@ -24,25 +26,15 @@ const ANNOUNCE_DELAYS: [Duration; 3] = [
     Duration::from_millis(2000),
 ];
 
-pub struct Device {
-    pub info: DeviceInfo,
-    pub ip: IpAddr,
-}
-
-pub enum Event {
-    Found(Device),
-    /// Discovery could not start or has stopped.
-    Failed(io::Error),
-}
-
-/// Announces `own` to the network and reports other devices until the receiver is dropped.
-pub fn start(own: DeviceInfo, identity: Identity) -> Receiver<Event> {
+/// Announces `own` to the network, and reports other devices and what they send until the receiver
+/// is dropped. Received files are saved in `folder`.
+pub fn start(own: DeviceInfo, identity: Identity, folder: PathBuf) -> Receiver<Event> {
     let (events, receiver) = async_channel::unbounded();
     thread::spawn(move || {
         let result = runtime::Builder::new_current_thread()
             .enable_all()
             .build()
-            .and_then(|runtime| runtime.block_on(run(&own, identity, &events)));
+            .and_then(|runtime| runtime.block_on(run(&own, identity, folder, &events)));
         if let Err(e) = result {
             let _ = events.send_blocking(Event::Failed(e));
         }
@@ -50,12 +42,17 @@ pub fn start(own: DeviceInfo, identity: Identity) -> Receiver<Event> {
     receiver
 }
 
-async fn run(own: &DeviceInfo, identity: Identity, events: &Sender<Event>) -> io::Result<()> {
+async fn run(
+    own: &DeviceInfo,
+    identity: Identity,
+    folder: PathBuf,
+    events: &Sender<Event>,
+) -> io::Result<()> {
     // Devices connect back as soon as they hear us, so the server has to be ready first.
     let listener = server::bind()?;
     let socket = bind()?;
     tokio::try_join!(
-        server::run(listener, own, identity, events.clone()),
+        server::run(listener, own, identity, folder, events.clone()),
         listen(&socket, own, events),
         announce(&socket, own),
     )?;
@@ -98,7 +95,7 @@ async fn listen(socket: &UdpSocket, own: &DeviceInfo, events: &Sender<Event>) ->
             message.info.alias,
         );
 
-        // The spec prefers POST /register here, with UDP as the fallback. See PLAN.md, stage 2.
+        // The spec prefers POST /register here, with UDP as the fallback. See PLAN.md, stage 3.
         if message.announce {
             match send(socket, own, false).await {
                 Ok(()) => log::debug!("Sent response to {MULTICAST_ADDR}:{PORT}"),

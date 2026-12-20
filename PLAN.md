@@ -35,22 +35,35 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
 - Ustawienia tylko: nazwa urządzenia i folder zapisu, w AdwPreferencesDialog.
 - Żadnych własnych kolorów, motywów ani stylów CSS — tylko styl libadwaita.
 
-## Wykrywanie: co działa, a co zostało na etap 2
+## Stan
+
+Etapy 1 i 2 są gotowe.
+
+### Wykrywanie
 
 Oficjalna aplikacja (od 1.18) dodaje urządzenie do listy dopiero po udanym
 `POST /api/localsend/v2/register` przez HTTPS, z certyfikatem zgodnym z ogłoszonym odciskiem.
 Samo ogłoszenie UDP nie wystarcza i nigdy nie odpowiada ona przez UDP.
 
-Dlatego do etapu 1 przeszła z etapu 2 część potrzebna do wykrywania:
+- Certyfikat self-signed jest w `~/.config/beam/` (`cert.pem`, `key.pem`), odcisk = SHA-256 certyfikatu.
+- Ogłoszenie wysyłamy 3 razy po starcie (po 100, 500 i 2000 ms), jak oficjalna aplikacja.
 
-- certyfikat self-signed w `~/.config/beam/` (`cert.pem`, `key.pem`), odcisk = SHA-256 certyfikatu,
-- serwer HTTPS na porcie 53317 z `POST /register` i `GET /info`,
-- ogłoszenie wysyłane 3 razy po starcie (po 100, 500 i 2000 ms), jak w oficjalnej aplikacji.
+### Odbieranie
 
-Na etap 2 zostaje:
+Tam, gdzie specyfikacja milczy:
+
+- Sam tekst to jeden plik `text/*` z treścią w `preview`, do 16 KiB (jak w oficjalnej aplikacji).
+  Odpowiadamy od razu 204, dłuższy tekst przychodzi jako plik.
+- Brak odpowiedzi użytkownika przez 60 s to odrzucenie (403).
+- Gdy nadawca zamilknie na 30 s w trakcie pliku, plik przepada. Sesja bez przesyłania kończy się
+  najpóźniej po minucie, żeby nie blokować innych.
+- Z nazwy pliku zostaje tylko ostatni człon, więc foldery przychodzą jako pojedyncze pliki.
+
+### Na etap 3
 
 - **Odpowiedź na ogłoszenie przez HTTP.** Specyfikacja (3.1) każe najpierw wysłać
   `POST /register` do nadawcy, a UDP traktuje jako rozwiązanie zapasowe. Na razie odpowiadamy
   tylko przez UDP (`announce: false`); oficjalna aplikacja łączy się wtedy z nami sama.
-- **Odcisk z `/register` nie jest sprawdzany** (podaje go nadawca). Przed wysyłaniem plików trzeba
-  go porównać z certyfikatem urządzenia.
+  Wymaga klienta HTTPS, który i tak powstanie przy wysyłaniu.
+- **Odcisk nadawcy nie jest sprawdzany** (podaje go sam w `/register` i `/prepare-upload`). Przed
+  wysyłaniem plików trzeba go porównać z certyfikatem urządzenia.

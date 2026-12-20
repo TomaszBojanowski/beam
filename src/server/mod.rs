@@ -1,8 +1,12 @@
-//! HTTPS server for other devices. For now only what discovery needs; receiving files is stage 2.
+//! HTTPS server for other devices.
+
+mod files;
+mod receive;
 
 use std::{
     io,
     net::{Ipv4Addr, SocketAddr, TcpListener},
+    path::PathBuf,
 };
 
 use async_channel::Sender;
@@ -14,7 +18,7 @@ use axum::{
 use axum_server::tls_rustls::RustlsConfig;
 
 use crate::{
-    discovery::{Device, Event},
+    event::{Device, Event},
     protocol::{DeviceInfo, Identity, InfoResponse, PORT},
 };
 
@@ -34,6 +38,7 @@ pub async fn run(
     listener: TcpListener,
     own: &DeviceInfo,
     identity: Identity,
+    folder: PathBuf,
     events: Sender<Event>,
 ) -> io::Result<()> {
     let tls = RustlsConfig::from_pem(identity.cert_pem.into(), identity.key_pem.into()).await?;
@@ -42,8 +47,9 @@ pub async fn run(
         .route("/api/localsend/v2/info", get(info))
         .with_state(Context {
             own: own.into(),
-            events,
-        });
+            events: events.clone(),
+        })
+        .merge(receive::routes(events, folder));
 
     axum_server::from_tcp_rustls(listener, tls)?
         .accept_error_handler(|peer, error| {

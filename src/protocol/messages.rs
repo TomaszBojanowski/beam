@@ -1,4 +1,9 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
+
+/// Longer texts are received as files, as in the official app.
+const MAX_TEXT_LEN: usize = 16 * 1024;
 
 /// How a device describes itself to others. Also the body of `POST /register`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -47,6 +52,47 @@ pub struct Announcement {
     pub info: DeviceInfo,
     #[serde(default)]
     pub announce: bool,
+}
+
+/// Body of `POST /prepare-upload`.
+#[derive(Debug, Deserialize)]
+pub struct PrepareUploadRequest {
+    pub info: DeviceInfo,
+    /// By file ID.
+    pub files: HashMap<String, FileInfo>,
+}
+
+impl PrepareUploadRequest {
+    /// The text, if this is a text and not files. The spec does not define it, so this follows
+    /// the official app: a single text file with the whole content in `preview`.
+    pub fn text(&self) -> Option<&str> {
+        let mut files = self.files.values();
+        let (Some(file), None) = (files.next(), files.next()) else {
+            return None;
+        };
+        file.preview
+            .as_deref()
+            .filter(|text| file.file_type.starts_with("text/") && text.len() <= MAX_TEXT_LEN)
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileInfo {
+    pub file_name: String,
+    /// In bytes.
+    pub size: u64,
+    pub file_type: String,
+    pub sha256: Option<String>,
+    pub preview: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrepareUploadResponse {
+    pub session_id: String,
+    /// Tokens by file ID.
+    pub files: HashMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -117,6 +163,52 @@ mod tests {
                 "download": true
             })
         );
+    }
+
+    #[test]
+    fn prepare_upload_text_and_files() {
+        let request = |files: serde_json::Value| -> PrepareUploadRequest {
+            serde_json::from_value(json!({
+                "info": {
+                    "alias": "Nice Orange",
+                    "version": "2.0",
+                    "deviceModel": "Samsung",
+                    "deviceType": "mobile",
+                    "fingerprint": "random string",
+                    "port": 53317,
+                    "protocol": "https",
+                    "download": true
+                },
+                "files": files
+            }))
+            .unwrap()
+        };
+        let image = json!({
+            "id": "some file id",
+            "fileName": "my image.png",
+            "size": 324242,
+            "fileType": "image/jpeg",
+            "sha256": "*sha256 hash*",
+            "preview": "*preview data*",
+            "metadata": { "modified": "2021-01-01T12:34:56Z", "accessed": null }
+        });
+        let text = |preview: Option<String>| {
+            json!({
+                "id": "t",
+                "fileName": "a.txt",
+                "size": 5,
+                "fileType": "text/plain",
+                "preview": preview
+            })
+        };
+        let hello = || text(Some("hello".into()));
+
+        assert_eq!(request(json!({ "t": hello() })).text(), Some("hello"));
+        assert_eq!(request(json!({ "t": text(None) })).text(), None);
+        let long = text(Some("a".repeat(MAX_TEXT_LEN + 1)));
+        assert_eq!(request(json!({ "t": long })).text(), None);
+        assert_eq!(request(json!({ "i": image })).text(), None);
+        assert_eq!(request(json!({ "t": hello(), "i": image })).text(), None);
     }
 
     #[test]

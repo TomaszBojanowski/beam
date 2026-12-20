@@ -1,4 +1,5 @@
 mod discovery;
+mod event;
 mod protocol;
 mod server;
 mod window;
@@ -20,7 +21,10 @@ fn main() -> glib::ExitCode {
             let identity = Identity::load_or_create(&glib::user_config_dir().join("beam"))
                 .expect("cannot read or save the device certificate");
             let own = own_info(identity.fingerprint.clone());
-            window::show(app, discovery::start(own, identity));
+            let folder = glib::user_special_dir(glib::UserDirectory::Downloads)
+                .unwrap_or_else(glib::home_dir);
+            let events = discovery::start(own, identity, folder.clone());
+            window::show(app, events, folder);
         }
     });
     app.run()

@@ -8,7 +8,10 @@ mod messages;
 use std::net::Ipv4Addr;
 
 pub use identity::Identity;
-pub use messages::{Announcement, DeviceInfo, DeviceType, InfoResponse, Scheme};
+pub use messages::{
+    Announcement, DeviceInfo, DeviceType, FileInfo, InfoResponse, PrepareUploadRequest,
+    PrepareUploadResponse, Scheme,
+};
 
 pub const VERSION: &str = "2.0";
 pub const PORT: u16 = 53317;
