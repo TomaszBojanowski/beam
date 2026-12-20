@@ -356,11 +356,12 @@ async fn a_file_cancelled_by_the_receiver_is_removed() {
     let (sending, _) = sender.send(receiver.device(), &[path], CancellationToken::new());
 
     let (updates, cancel) = accept(request(&events).await);
-    // Some of it has arrived.
+    // Some of it has arrived, under another name until it is complete.
     match time::timeout(WAIT, updates.recv()).await.unwrap().unwrap() {
-        Update::Progress(_) => cancel.cancel(),
+        Update::Progress(_) => assert_eq!(receiver.received_files(), ["film.mov.part"]),
         Update::Done { .. } => panic!("the transfer has ended before it was cancelled"),
     }
+    cancel.cancel();
 
     assert!(matches!(
         finished(sending).await,

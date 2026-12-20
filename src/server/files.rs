@@ -4,16 +4,21 @@
 
 use std::{
     collections::HashMap,
+    ffi::{CString, OsString},
     fs::{self, File, OpenOptions},
     io,
+    os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     sync::Mutex,
 };
 
 use gettextrs::gettext;
 
-/// Keeps some space for " (1)" below the usual limit of 255 bytes.
+/// Keeps some space for " (1)" and ".part" below the usual limit of 255 bytes.
 const MAX_NAME_LEN: usize = 240;
+/// Added to the name of a file until it is complete, so that a file cut short, for example when
+/// the power goes off, does not look whole.
+const PARTIAL: &str = ".part";
 
 /// Where the files of one transfer go. Nothing is ever overwritten: if a name is taken, the file,
 /// or the whole folder, gets " (1)", " (2)"…
@@ -35,8 +40,9 @@ impl Destination {
         }
     }
 
-    /// Creates a new file. The name from the sender may contain folders.
-    pub fn create(&self, name: &str) -> io::Result<(PathBuf, File)> {
+    /// Creates a new file, under its name with ".part" until it is complete. The name from the
+    /// sender may contain folders.
+    pub fn create(&self, name: &str) -> io::Result<(Partial, File)> {
         let mut folders = clean(name);
         let name = folders.pop().unwrap_or_else(|| gettext("file"));
         fs::create_dir_all(&self.root)?;
@@ -53,6 +59,20 @@ impl Destination {
             self.remove_empty(&parent);
         }
         file
+    }
+
+    /// Gives a complete file its name, or the next free one if another file has taken it in the
+    /// meantime. Returns where it is.
+    pub fn finish(&self, file: &Partial) -> io::Result<PathBuf> {
+        match rename_new(&file.path, &file.name) {
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                let (stem, extension) = split(&file.wanted);
+                let folder = file.name.parent().unwrap_or(&self.root);
+                let rename = |path: &Path| rename_new(&file.path, path);
+                with_free_name(folder, stem, extension, rename).map(|(path, ())| path)
+            }
+            result => result.map(|()| file.name.clone()),
+        }
     }
 
     /// Removes an incomplete file, and folders that have nothing else inside.
@@ -110,14 +130,84 @@ pub fn common_folder<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Str
         .then_some(first)
 }
 
-fn create_file(folder: &Path, name: &str) -> io::Result<(PathBuf, File)> {
-    let (stem, extension) = match name.rfind('.') {
+/// A file being received.
+pub struct Partial {
+    /// Where it is until it is complete.
+    pub path: PathBuf,
+    /// Where it goes then.
+    name: PathBuf,
+    /// The name from the sender.
+    wanted: String,
+}
+
+fn create_file(folder: &Path, name: &str) -> io::Result<(Partial, File)> {
+    let (stem, extension) = split(name);
+    let (path, (partial, file)) = with_free_name(folder, stem, extension, |path| {
+        // Both names have to be free.
+        if fs::symlink_metadata(path).is_ok() {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        let partial = with_partial(path);
+        let file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&partial)?;
+        Ok((partial, file))
+    })?;
+    let partial = Partial {
+        path: partial,
+        name: path,
+        wanted: name.to_owned(),
+    };
+    Ok((partial, file))
+}
+
+/// The name and the extension, which the number goes between.
+fn split(name: &str) -> (&str, &str) {
+    match name.rfind('.') {
         Some(dot) if dot > 0 && name.len() - dot <= 20 => name.split_at(dot),
         _ => (name, ""),
+    }
+}
+
+fn with_partial(path: &Path) -> PathBuf {
+    let mut name = OsString::from(path);
+    name.push(PARTIAL);
+    name.into()
+}
+
+/// Renames in one step, and never replaces a file that is there.
+fn rename_new(from: &Path, to: &Path) -> io::Result<()> {
+    let (from_c, to_c) = (c_path(from)?, c_path(to)?);
+    // SAFETY: both strings end with NUL, and the paths are relative to the current folder only if
+    // they are relative, as for rename().
+    let result = unsafe {
+        libc::renameat2(
+            libc::AT_FDCWD,
+            from_c.as_ptr(),
+            libc::AT_FDCWD,
+            to_c.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
     };
-    with_free_name(folder, stem, extension, |path| {
-        OpenOptions::new().write(true).create_new(true).open(path)
-    })
+    if result == 0 {
+        return Ok(());
+    }
+    let error = io::Error::last_os_error();
+    match error.raw_os_error() {
+        // The file system cannot do it in one step.
+        Some(libc::EINVAL | libc::ENOSYS) => {
+            if fs::symlink_metadata(to).is_ok() {
+                return Err(io::ErrorKind::AlreadyExists.into());
+            }
+            fs::rename(from, to)
+        }
+        _ => Err(error),
+    }
+}
+
+fn c_path(path: &Path) -> io::Result<CString> {
+    CString::new(path.as_os_str().as_bytes()).map_err(io::Error::other)
 }
 
 /// Calls `create` with " (1)", " (2)"… in the name until the name is free.
@@ -194,6 +284,12 @@ mod tests {
         }
     }
 
+    /// A file that has arrived whole.
+    fn receive(destination: &Destination, name: &str) -> PathBuf {
+        let (partial, _) = destination.create(name).unwrap();
+        destination.finish(&partial).unwrap()
+    }
+
     #[test]
     fn names_cannot_leave_the_folder() {
         assert_eq!(clean("photo.jpg"), ["photo.jpg"]);
@@ -212,8 +308,7 @@ mod tests {
         let root = Root::new();
         let inner = Destination::new(root.0.join("inner"), None);
         for name in ["../a", "/tmp/b", "x/../../../c", "..", "a/./../d"] {
-            let (path, _) = inner.create(name).unwrap();
-            let real = path.canonicalize().unwrap();
+            let real = receive(&inner, name).canonicalize().unwrap();
             assert!(real.starts_with(root.0.join("inner").canonicalize().unwrap()));
         }
         assert!(root.list().iter().all(|path| path.starts_with("inner")));
@@ -224,7 +319,7 @@ mod tests {
         let root = Root::new();
         let destination = root.destination(&[]);
         let create = |name: &str| {
-            let (path, _) = destination.create(name).unwrap();
+            let path = receive(&destination, name);
             path.file_name().unwrap().to_str().unwrap().to_owned()
         };
 
@@ -263,7 +358,7 @@ mod tests {
         for expected in ["v1.2", "v1.2 (1)"] {
             let destination = root.destination(&names);
             for name in names {
-                destination.create(name).unwrap();
+                receive(&destination, name);
             }
             assert_eq!(destination.path(), root.0.join(expected));
         }
@@ -293,8 +388,8 @@ mod tests {
         fs::write(root.0.join("file"), "").unwrap();
 
         let destination = root.destination(&[]);
-        destination.create("link/a").unwrap();
-        destination.create("file/a").unwrap();
+        receive(&destination, "link/a");
+        receive(&destination, "file/a");
 
         assert!(outside.list().is_empty());
         assert!(root.0.join("link (1)/a").is_file());
@@ -305,20 +400,45 @@ mod tests {
     fn incomplete_files_leave_no_empty_folders() {
         let root = Root::new();
         let destination = root.destination(&[]);
-        let (kept, _) = destination.create("a/kept").unwrap();
+        let kept = receive(&destination, "a/kept");
         let (removed, _) = destination.create("a/b/c/removed").unwrap();
         let (other, _) = destination.create("x/y/removed").unwrap();
 
-        destination.remove(&removed).unwrap();
-        destination.remove(&other).unwrap();
+        destination.remove(&removed.path).unwrap();
+        destination.remove(&other.path).unwrap();
         assert_eq!(root.list(), ["a", "a/kept"]);
 
         // The next attempt goes to the same place.
-        destination.create("x/y/removed").unwrap();
+        receive(&destination, "x/y/removed");
         assert_eq!(root.list(), ["a", "a/kept", "x", "x/y", "x/y/removed"]);
 
         destination.remove(&kept).unwrap();
         assert!(root.0.exists());
+    }
+
+    #[test]
+    fn incomplete_files_have_another_name() {
+        let root = Root::new();
+        let destination = root.destination(&[]);
+        let (first, _) = destination.create("film.mov").unwrap();
+        // Another one with the same name, at the same time.
+        let (second, _) = destination.create("film.mov").unwrap();
+        assert_eq!(root.list(), ["film (1).mov.part", "film.mov.part"]);
+
+        // The second one is ready first, and keeps its name.
+        assert_eq!(
+            destination.finish(&second).unwrap(),
+            root.0.join("film (1).mov")
+        );
+        // Something else has taken the name of the first one in the meantime.
+        fs::write(root.0.join("film.mov"), "other").unwrap();
+        assert_eq!(
+            destination.finish(&first).unwrap(),
+            root.0.join("film (2).mov")
+        );
+
+        assert_eq!(root.list(), ["film (1).mov", "film (2).mov", "film.mov"]);
+        assert_eq!(fs::read(root.0.join("film.mov")).unwrap(), b"other");
     }
 
     #[test]

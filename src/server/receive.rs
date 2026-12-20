@@ -33,7 +33,7 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::{
-    files::{Destination, common_folder},
+    files::{Destination, Partial, common_folder},
     is_genuine,
 };
 use crate::{
@@ -264,8 +264,8 @@ async fn upload(
         () = stop.cancelled() => Err(io::Error::other("cancelled")),
     };
     match saved {
-        Ok(()) => {
-            log::debug!("Saved {:?}", upload.path);
+        Ok(path) => {
+            log::debug!("Saved {path:?}");
             Ok(())
         }
         Err(e) => {
@@ -397,7 +397,7 @@ impl Receiver {
             file,
             destination: transfer.destination.clone(),
             stop: transfer.stop.clone(),
-            path: None,
+            partial: None,
             received: 0,
             outcome: Outcome::Failed,
             problem: None,
@@ -421,7 +421,8 @@ struct Upload {
     file: File,
     destination: Arc<Destination>,
     stop: CancellationToken,
-    path: Option<PathBuf>,
+    /// Until it is complete.
+    partial: Option<Partial>,
     received: u64,
     outcome: Outcome,
     /// If the file could not be saved.
@@ -436,10 +437,11 @@ enum Outcome {
 }
 
 impl Upload {
-    async fn save(&mut self, body: Body) -> io::Result<()> {
+    /// Gives where it is.
+    async fn save(&mut self, body: Body) -> io::Result<PathBuf> {
         let created = self.destination.create(&self.file.info.file_name);
-        let (path, file) = self.disk(created)?;
-        self.path = Some(path);
+        let (partial, file) = self.disk(created)?;
+        self.partial = Some(partial);
 
         let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));
         let mut hasher = Sha256::new();
@@ -474,8 +476,12 @@ impl Upload {
                 return Err(io::Error::other("wrong checksum"));
             }
         }
+        drop(file);
+        let partial = self.partial.as_ref().expect("created above");
+        let finished = self.destination.finish(partial);
+        let path = self.disk(finished)?;
         self.outcome = Outcome::Saved;
-        Ok(())
+        Ok(path)
     }
 
     /// Remembers that it was the disk that has failed, and not the sender.
@@ -505,10 +511,10 @@ impl Upload {
 impl Drop for Upload {
     fn drop(&mut self) {
         if self.outcome != Outcome::Saved
-            && let Some(path) = &self.path
-            && let Err(e) = self.destination.remove(path)
+            && let Some(partial) = &self.partial
+            && let Err(e) = self.destination.remove(&partial.path)
         {
-            log::warn!("Could not remove incomplete {path:?}: {e}");
+            log::warn!("Could not remove incomplete {:?}: {e}", partial.path);
         }
 
         let mut session = self.receiver.session();
