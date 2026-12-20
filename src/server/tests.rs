@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The server and the client of Beam talk to each other on this computer: over the loopback
+//! interface, on ports chosen by the system and without looking for devices, so that nothing else
+//! on the network sees them.
+
+use std::{
+    collections::HashMap,
+    fs,
+    net::{Ipv4Addr, TcpListener},
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+use async_channel::Receiver;
+use reqwest::StatusCode;
+use tokio::{sync::watch, task::JoinHandle, time};
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
+
+use crate::{
+    client::{Client, Content, Error, File, Sent, Sessions},
+    event::{Device, Event, Request, Update},
+    protocol::{
+        DeviceInfo, DeviceType, FileInfo, Identity, PrepareUploadRequest, PrepareUploadResponse,
+        Scheme,
+    },
+    tls,
+};
+
+/// Long enough for a slow computer, short enough for a test that hangs.
+const WAIT: Duration = Duration::from_secs(20);
+/// Long enough to be still on its way when it is cancelled.
+const BIG: u64 = 128 * 1024 * 1024;
+
+/// A device with a folder of its own, for its certificate, its files and what it receives.
+struct Side {
+    dir: PathBuf,
+    own: watch::Sender<DeviceInfo>,
+    client: Client,
+}
+
+impl Side {
+    fn new(alias: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("beam-test-{}", uuid::Uuid::new_v4()));
+        let identity = Identity::load_or_create(&dir.join("config")).unwrap();
+        let (own, own_receiver) = watch::channel(DeviceInfo {
+            alias: alias.into(),
+            version: "2.1".into(),
+            device_model: None,
+            device_type: Some(DeviceType::Desktop),
+            fingerprint: identity.fingerprint.clone(),
+            port: 0,
+            protocol: Scheme::Https,
+            download: false,
+        });
+        let client = Client {
+            own: own_receiver,
+            identity: Arc::new(identity),
+            sessions: Sessions::default(),
+            closing: CancellationToken::new(),
+            transfers: TaskTracker::new(),
+        };
+        Self { dir, own, client }
+    }
+
+    /// Starts its server. The events are what the window would get.
+    fn serve(&self) -> Receiver<Event> {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        self.own.send_modify(|own| own.port = port);
+        let (events, receiver) = async_channel::unbounded();
+        let (folder_sender, folder) = watch::channel(self.received());
+        let client = self.client.clone();
+        tokio::spawn(async move {
+            let _folder_sender = folder_sender;
+            super::run(listener, &client, folder, events).await.unwrap();
+        });
+        receiver
+    }
+
+    fn device(&self) -> Device {
+        Device {
+            info: self.own.borrow().clone(),
+            ip: Ipv4Addr::LOCALHOST.into(),
+            seen: Instant::now(),
+        }
+    }
+
+    fn received(&self) -> PathBuf {
+        self.dir.join("received")
+    }
+
+    /// The files it has received, with the folders they are in.
+    fn received_files(&self) -> Vec<String> {
+        fn visit(root: &Path, folder: &Path, found: &mut Vec<String>) {
+            let Ok(entries) = fs::read_dir(folder) else {
+                return;
+            };
+            for path in entries.map(|entry| entry.unwrap().path()) {
+                if path.is_dir() {
+                    visit(root, &path, found);
+                } else {
+                    found.push(path.strip_prefix(root).unwrap().to_string_lossy().into());
+                }
+            }
+        }
+        let mut found = Vec::new();
+        visit(&self.received(), &self.received(), &mut found);
+        found.sort();
+        found
+    }
+
+    /// A file of `len` bytes to send. A big one takes no space, as it has only zeros.
+    fn file(&self, name: &str, len: u64) -> PathBuf {
+        let path = self.dir.join(name);
+        if len < 1024 * 1024 {
+            let content: Vec<u8> = (0..len).map(|i| (i % 251) as u8).collect();
+            fs::write(&path, content).unwrap();
+        } else {
+            fs::File::create(&path).unwrap().set_len(len).unwrap();
+        }
+        path
+    }
+
+    /// Sends files to `to` in the background. Also gives what it reports as the progress.
+    fn send(
+        &self,
+        to: Device,
+        paths: &[PathBuf],
+        cancel: CancellationToken,
+    ) -> (JoinHandle<Result<Sent, Error>>, Receiver<f64>) {
+        let files: Arc<[File]> = paths
+            .iter()
+            .map(|path| File {
+                name: path.file_name().unwrap().to_string_lossy().into(),
+                mime: "application/octet-stream".into(),
+                content: Content::Path(path.clone()),
+            })
+            .collect();
+        let (progress, fractions) = async_channel::unbounded();
+        let sending = self.client.clone().send(to, files, progress, cancel);
+        (tokio::spawn(sending), fractions)
+    }
+}
+
+impl Drop for Side {
+    fn drop(&mut self) {
+        self.client.closing.cancel();
+        let _ = fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// The next request to receive files, as the window would get it.
+async fn request(events: &Receiver<Event>) -> Request {
+    loop {
+        if let Event::Request(request) = time::timeout(WAIT, events.recv()).await.unwrap().unwrap()
+        {
+            return request;
+        }
+    }
+}
+
+/// Accepts the request. Gives what the window would get about the transfer.
+fn accept(request: Request) -> (Receiver<Update>, CancellationToken) {
+    let watching = (request.updates.clone(), request.cancel.clone());
+    request.reply.send(true).unwrap();
+    watching
+}
+
+/// How the transfer has ended for the receiver: the number of files saved, and whether it was
+/// the fault of this computer.
+async fn done(updates: &Receiver<Update>) -> (usize, bool) {
+    loop {
+        match time::timeout(WAIT, updates.recv()).await.unwrap().unwrap() {
+            Update::Done { saved, problem, .. } => return (saved, problem.is_some()),
+            Update::Progress(_) => {}
+        }
+    }
+}
+
+async fn finished<T>(task: JoinHandle<T>) -> T {
+    time::timeout(WAIT, task).await.unwrap().unwrap()
+}
+
+/// For what happens a moment after the transfer has ended.
+async fn until(check: impl Fn() -> bool) {
+    let waiting = async {
+        while !check() {
+            time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    time::timeout(WAIT, waiting).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_file_arrives_whole() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let path = sender.file("photo.jpg", 300_000);
+    let (sending, _) = sender.send(
+        receiver.device(),
+        std::slice::from_ref(&path),
+        CancellationToken::new(),
+    );
+
+    let request = request(&events).await;
+    assert_eq!(request.device.info.alias, "Sender");
+    assert_eq!((request.files, request.bytes), (1, 300_000));
+    let (updates, _) = accept(request);
+
+    let sent = finished(sending).await.unwrap();
+    assert_eq!((sent.saved, sent.accepted), (1, 1));
+    assert_eq!(done(&updates).await, (1, false));
+    assert_eq!(receiver.received_files(), ["photo.jpg"]);
+    let arrived = fs::read(receiver.received().join("photo.jpg")).unwrap();
+    assert!(arrived == fs::read(&path).unwrap());
+}
+
+#[tokio::test]
+async fn nothing_goes_to_a_device_with_another_certificate() {
+    let (sender, receiver, other) = (
+        Side::new("Sender"),
+        Side::new("Receiver"),
+        Side::new("Other"),
+    );
+    let events = receiver.serve();
+    let mut device = receiver.device();
+    device.info.fingerprint = other.device().info.fingerprint;
+
+    let file = sender.file("a.txt", 10);
+    let (sending, _) = sender.send(device, &[file], CancellationToken::new());
+    assert!(matches!(
+        finished(sending).await,
+        Err(Error::WrongCertificate)
+    ));
+    assert!(events.is_empty());
+    assert!(receiver.received_files().is_empty());
+}
+
+#[tokio::test]
+async fn a_sender_with_another_certificate_is_turned_away() {
+    let (sender, receiver, other) = (
+        Side::new("Sender"),
+        Side::new("Receiver"),
+        Side::new("Other"),
+    );
+    sender
+        .own
+        .send_modify(|own| own.fingerprint = other.device().info.fingerprint);
+    let events = receiver.serve();
+
+    let file = sender.file("a.txt", 10);
+    let (sending, _) = sender.send(receiver.device(), &[file], CancellationToken::new());
+    assert!(matches!(finished(sending).await, Err(Error::Rejected)));
+    // The window does not even ask.
+    assert!(events.is_empty());
+}
+
+#[tokio::test]
+async fn a_file_shorter_than_announced_is_not_kept() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let path = sender.file("film.mov", 900_000);
+    let (sending, _) = sender.send(
+        receiver.device(),
+        std::slice::from_ref(&path),
+        CancellationToken::new(),
+    );
+
+    let request = request(&events).await;
+    // The file shrinks after it has been offered.
+    let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+    file.set_len(1000).unwrap();
+    let (updates, _) = accept(request);
+
+    let sent = finished(sending).await.unwrap();
+    assert_eq!(sent.saved, 0);
+    assert!(sent.problem.is_some());
+    // It is not the fault of the receiver.
+    assert_eq!(done(&updates).await, (0, false));
+    assert!(receiver.received_files().is_empty());
+}
+
+#[tokio::test]
+async fn a_file_needs_its_own_token() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let to = receiver.device();
+    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
+    let http = reqwest::Client::builder()
+        .tls_backend_preconfigured(tls)
+        .no_proxy()
+        .build()
+        .unwrap();
+    let url = |path: &str| format!("https://127.0.0.1:{}/api/localsend/v2/{path}", to.info.port);
+
+    let info = FileInfo {
+        id: "1".into(),
+        file_name: "a.bin".into(),
+        size: 3,
+        file_type: "application/octet-stream".into(),
+        sha256: None,
+        preview: None,
+    };
+    let offer = PrepareUploadRequest {
+        info: sender.device().info,
+        files: HashMap::from([("1".to_owned(), info)]),
+    };
+    let preparing = tokio::spawn(http.post(url("prepare-upload")).json(&offer).send());
+    let (updates, _) = accept(request(&events).await);
+    let session: PrepareUploadResponse = finished(preparing).await.unwrap().json().await.unwrap();
+
+    let upload = async |session: &str, token: &str| {
+        let query = [("sessionId", session), ("fileId", "1"), ("token", token)];
+        let response = http.post(url("upload")).query(&query).body("abc").send();
+        response.await.unwrap().status()
+    };
+    let (id, token) = (session.session_id.as_str(), session.files["1"].as_str());
+    assert_eq!(upload(id, "wrong").await, StatusCode::FORBIDDEN);
+    assert_eq!(upload("other", token).await, StatusCode::FORBIDDEN);
+    assert!(receiver.received_files().is_empty());
+    assert_eq!(upload(id, token).await, StatusCode::OK);
+    // Each token works once.
+    assert_eq!(upload(id, token).await, StatusCode::FORBIDDEN);
+    assert_eq!(done(&updates).await, (1, false));
+    assert_eq!(receiver.received_files(), ["a.bin"]);
+}
+
+#[tokio::test]
+async fn a_file_cancelled_by_the_sender_is_removed() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let path = sender.file("film.mov", BIG);
+    let cancel = CancellationToken::new();
+    let (sending, progress) = sender.send(receiver.device(), &[path], cancel.clone());
+
+    let (updates, _) = accept(request(&events).await);
+    // As soon as it has started.
+    time::timeout(WAIT, progress.recv()).await.unwrap().unwrap();
+    cancel.cancel();
+
+    assert!(matches!(finished(sending).await, Err(Error::CancelledByUs)));
+    assert_eq!(done(&updates).await, (0, false));
+    until(|| receiver.received_files().is_empty()).await;
+}
+
+#[tokio::test]
+async fn a_file_cancelled_by_the_receiver_is_removed() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    // The receiver tells the sender about it.
+    let _ = sender.serve();
+    let events = receiver.serve();
+    let path = sender.file("film.mov", BIG);
+    let (sending, _) = sender.send(receiver.device(), &[path], CancellationToken::new());
+
+    let (updates, cancel) = accept(request(&events).await);
+    // Some of it has arrived.
+    match time::timeout(WAIT, updates.recv()).await.unwrap().unwrap() {
+        Update::Progress(_) => cancel.cancel(),
+        Update::Done { .. } => panic!("the transfer has ended before it was cancelled"),
+    }
+
+    assert!(matches!(
+        finished(sending).await,
+        Err(Error::CancelledByReceiver)
+    ));
+    assert_eq!(done(&updates).await, (0, false));
+    until(|| receiver.received_files().is_empty()).await;
+}

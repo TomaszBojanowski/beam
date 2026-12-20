@@ -4,6 +4,8 @@
 
 mod files;
 mod receive;
+#[cfg(test)]
+mod tests;
 
 use std::{
     io,
