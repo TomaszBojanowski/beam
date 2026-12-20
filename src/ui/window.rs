@@ -70,6 +70,11 @@ impl Window {
             .height_request(200)
             .content(&overlay)
             .build();
+        // Stripes on the header bar, as in other apps of GNOME, so that it is not taken for the
+        // released app.
+        if config::is_devel() {
+            widget.add_css_class("devel");
+        }
 
         let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
             adw::BreakpointConditionLengthType::MaxWidth,

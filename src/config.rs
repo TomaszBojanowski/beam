@@ -18,12 +18,13 @@ const INSTALLED_LOCALEDIR: &str = match option_env!("BEAM_LOCALEDIR") {
     None => "/usr/local/share/locale",
 };
 
+/// The development profile, next to the released app.
+pub fn is_devel() -> bool {
+    APP_ID != BASE_ID
+}
+
 pub fn app_name() -> &'static str {
-    if APP_ID == BASE_ID {
-        "Beam"
-    } else {
-        "Beam (Devel)"
-    }
+    if is_devel() { "Beam (Devel)" } else { "Beam" }
 }
 
 /// The folder with the translations. Debug builds run under `meson devenv` read the ones in the
