@@ -17,13 +17,43 @@ Jedyne źródło prawdy o protokole: <https://github.com/localsend/protocol> (RE
   odebranych plików; wchodzi do 0.1.0
 - **Etap 5:** Flatpak, tłumaczenia, metainfo, ikona
 
-## Poza MVP
+## Po 0.1.0 — plan wydań
 
-PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
+Funkcje oficjalnej aplikacji LocalSend, których Beam jeszcze nie ma. Każde wydanie najpierw
+projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), potem wdrażamy krok po kroku.
+
+### Wydanie 0.2
+
+- **Oryginalne daty plików przy odbiorze.** Protokół je przesyła: od wersji 2.1 każdy plik
+  w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba nieobowiązkowe).
+- **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
+- **Szybki zapis:** automatyczne przyjmowanie bez pytania: wyłączone / tylko od ulubionych / od
+  wszystkich. Domyślnie wyłączone.
+- **Historia odebranych plików:** prosta lista z możliwością otwarcia pliku i folderu oraz
+  wyczyszczenia historii.
+
+### Wydanie 0.3
+
+- Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
+- Wysyłanie do kilku urządzeń naraz.
+
+### Może kiedyś (bez obietnic)
+
+- PIN wymagany od nadawcy.
+- Udostępnianie przez link (pobieranie w przeglądarce bez LocalSend).
+- Integracja z Nautilusem.
+
+### Świadomie NIE robimy
+
+- Wyłączania szyfrowania i trybu HTTP: urządzenia bez szyfrowania nie są weryfikowalne.
+- Zmiany portu.
+- Ikony w zasobniku: w GNOME jej rolę pełni działanie w tle.
 
 ## Zasady
 
 - Nie używamy nazwy „LocalSend” w nazwie aplikacji; w opisie „zgodne z protokołem LocalSend”.
+- Beam ma być lekki dla systemu — działa w tle cały czas, więc w spoczynku nie budzi procesora bez
+  potrzeby i trzyma mało pamięci.
 
 ## Zasady wyglądu
 
@@ -107,7 +137,3 @@ Tam, gdzie specyfikacja milczy:
 - Zapory nie wykrywamy. Jest tylko wskazówka „Nie widzisz urządzeń?” przy pustej liście.
 - Flatpak (etap 5) potrzebuje dostępu do `org.freedesktop.hostname1` na szynie systemowej, żeby
   odczytać nazwę komputera.
-
-## Na później
-
-- Oryginalne daty plików.
