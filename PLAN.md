@@ -68,10 +68,27 @@ Przy okazji (pakiet 6 z audytu):
 - **Porządki w kodzie:** podzielić cztery najdłuższe funkcje, nie używać tych samych nazw po stronie
   wysyłania i odbierania, usunąć drobne resztki (nr 3, 4 i 6 z audytu).
 
+Na koniec 0.2:
+
+- **„Otwórz za pomocą → Beam” w Plikach:** Beam zgłasza się w pliku .desktop do otwierania dowolnych
+  plików (`MimeType`, `%U`). Otwarcie plików przez Beam od razu pokazuje stronę wyboru urządzenia
+  z tymi plikami. Ma działać z Flatpaka bez dodatkowych uprawnień.
+- **Odebrany tekst** trafia od razu do schowka, a powiadomienie mówi „Skopiowano do schowka”. Jeśli
+  tekst to sam link (http lub https), powiadomienie ma przycisk „Otwórz” (przez portal OpenURI).
+- **Powiadomienie o odebranym zdjęciu** pokazuje jego miniaturę i przycisk „Pokaż w folderze”.
+  Miniaturę tworzymy tylko wtedy, gdy przyszło jedno zdjęcie, małą i bez wpływu na pamięć w tle.
+
 ### Wydanie 0.3
 
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
+- **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
+  sprawdzony przy szerokości 360 px.
+
+### Dystrybucja (po ustabilizowaniu 0.2)
+
+- Sprawdzić wymagania Flathuba i GNOME Circle, także zasady dotyczące kodu pisanego z pomocą AI,
+  i przygotować listę braków. Bez zgłaszania.
 
 ### Może kiedyś (bez obietnic)
 
