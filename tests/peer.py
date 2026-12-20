@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # A device of the LocalSend protocol for screenshots and tests: it announces
-# itself, answers /register and, with --send, sends a made up folder. It does
-# not check who it talks to, which a real device does.
+# itself, answers /register, with --accept takes whatever is sent to it and
+# throws it away, and with --send sends a made up folder. It does not check who
+# it talks to, which a real device does.
 #
-# Usage: peer.py ALIAS TYPE MODEL PORT [--send FOLDER FILES BYTES TARGET] [--slow SECONDS]
+# Usage: peer.py ALIAS TYPE MODEL PORT [--accept] [--send FOLDER FILES BYTES TARGET]
+#                [--slow SECONDS]
 #   TYPE is mobile, desktop, web, headless or server. Needs openssl.
 
 import argparse
@@ -35,13 +37,20 @@ def certificate(folder):
     return files, hashlib.sha256(der).hexdigest().upper()
 
 
-def serve(info, files):
+def serve(info, files, accept):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
         def do_POST(self):
-            self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            body = json.dumps(info).encode()
+            request = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if accept and self.path.startswith("/api/localsend/v2/prepare-upload"):
+                offer = json.loads(request)["files"]
+                answer = {"sessionId": "session", "files": {i: f"token-{i}" for i in offer}}
+            elif accept and self.path.startswith("/api/localsend/v2/upload"):
+                answer = None
+            else:
+                answer = info
+            body = b"" if answer is None else json.dumps(answer).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -98,6 +107,7 @@ def main():
     parser.add_argument("type")
     parser.add_argument("model")
     parser.add_argument("port", type=int)
+    parser.add_argument("--accept", action="store_true")
     parser.add_argument("--send", nargs=4, metavar=("FOLDER", "FILES", "BYTES", "TARGET"))
     parser.add_argument("--slow", type=float, default=0)
     args = parser.parse_args()
@@ -106,7 +116,7 @@ def main():
         info = {"alias": args.alias, "version": "2.1", "deviceModel": args.model,
                 "deviceType": args.type, "fingerprint": fingerprint, "port": args.port,
                 "protocol": "https", "download": False}
-        serve(info, files)
+        serve(info, files, args.accept)
         announce(info)
         if args.send:
             send(info, files, args)
