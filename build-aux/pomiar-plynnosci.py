@@ -31,7 +31,11 @@ CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".ca
 LIMIT = 16.7
 BIG, SMALL = 3000, 3
 FIRST = "wysyłanie pliku, pierwsze uruchomienie"
+# Nothing in the private session may reach the sockets of the real one, or what is connected to the
+# computer.
 NETWORK = """
+mount -t tmpfs tmpfs /tmp/.X11-unix
+mount -t tmpfs tmpfs /dev/bus/usb
 ip link set lo up
 ip link add lan0 type dummy && ip addr add 10.9.0.1/24 dev lan0 && ip link set lan0 up
 ip route add default via 10.9.0.254

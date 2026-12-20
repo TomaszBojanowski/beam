@@ -24,6 +24,8 @@ pub fn request(app: &adw::Application, transfer: u32, body: &str) {
         let target = (transfer, accepted).to_variant();
         notification.add_button_with_target_value(&label, "app.answer", Some(&target));
     }
+    // It would stay in front of this one.
+    app.withdraw_notification(RESULT);
     show(app, REQUEST, &notification);
 }
 
@@ -41,6 +43,8 @@ pub fn result(app: &adw::Application, title: &str, folder: Option<&Path>) {
             "app.open-folder",
             Some(&target),
         );
+        // GNOME shows buttons of other notifications only under the pointer.
+        notification.set_priority(NotificationPriority::Urgent);
     }
     show(app, RESULT, &notification);
 }

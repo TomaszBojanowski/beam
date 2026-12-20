@@ -187,8 +187,6 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
   do `beam-frame-stats.txt` w katalogu pamięci podręcznej, a skrypt sam przechodzi wysyłanie
   i odbieranie w prywatnym GNOME Shell (2560×1440, 120 Hz, skala 1,25). Drugim urządzeniem jest
   `build-aux/peer` na bibliotece LocalSend 1.19.1.
-- Prywatne sesje GNOME uruchamiamy z `--no-x11`: `/tmp` jest wspólne i bez tego zabierają numery
-  ekranów X prawdziwej sesji.
 
 Wyniki z 2026-12-20: klatki dłuższe niż 16,7 ms / najdłuższa klatka. „Ucięte” to przejścia przerwane
 w połowie. „Pierwsze” to pierwsze uruchomienie po instalacji, z pustą pamięcią podręczną sterownika.
@@ -220,6 +218,18 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
 - Powiadomienia i portal Background wymagają zainstalowanego pliku `.desktop`, więc do prób służy
   Flatpak w profilu Devel.
 - Zapory nie wykrywamy. Jest tylko wskazówka „Nie widzisz urządzeń?” przy pustej liście.
+- „Odebrano N plików” ma przycisk „Otwórz folder” (przy folderze otwiera odebrany folder), a kliknięcie
+  powiadomienia otwiera okno na stronie wyniku. Powiadomienie jest pilne, bo GNOME tylko w takich
+  pokazuje przyciski od razu, a nie dopiero pod kursorem. Dlatego zostaje na ekranie, aż ktoś je
+  zamknie; nowa prośba o odbiór je zastępuje.
+
+### Testy a sesja użytkownika
+
+Testy nigdy nie dotykają prawdziwej sesji: żadnych zmian w `/tmp/.X11-unix`, gniazdach Wayland ani
+usługach katalogu domowego. Każda sesja testowa ma własny katalog domowy, własne `XDG_RUNTIME_DIR`
+i własne gniazda. W praktyce (`build-aux/zrzuty.sh`, `build-aux/pomiar-plynnosci.py`): osobne
+przestrzenie nazw, własna szyna D-Bus, GNOME Shell z `--no-x11`, a `/tmp/.X11-unix` i `/dev/bus/usb`
+przykryte pustym systemem plików. Test sprawdza to, co widać od razu: nie rozwija sam powiadomień.
 
 ### Budowanie, Flatpak i strona
 

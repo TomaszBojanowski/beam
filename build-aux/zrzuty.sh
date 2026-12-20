@@ -40,6 +40,9 @@ fi
 
 # The network: this computer and three devices, each with its own address.
 if [ "$1" = network ]; then
+    # Nothing here may reach the sockets of the real session or what is connected to the computer.
+    mount -t tmpfs tmpfs /tmp/.X11-unix
+    mount -t tmpfs tmpfs /dev/bus/usb
     ip link set lo up
     ip link add lan type bridge mcast_snooping 0
     ip addr add 192.168.1.10/24 dev lan
