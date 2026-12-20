@@ -4,8 +4,8 @@
 
 Usage: build-aux/pomiar-plynnosci.py [--beam PROGRAM] [--renderer NAME] [--hz N] [--keep DIR]
 
-Beam runs with BEAM_FRAME_STATS=1 in a private GNOME Shell without a screen, with its own
-network, home and buses. The other device is build-aux/peer, on the library of the LocalSend app.
+Beam runs with BEAM_FRAME_STATS=1 in the private session of sesja.sh. The other device is
+build-aux/peer, on the library of the LocalSend app.
 The script goes through sending (files, a big folder, a film, and a device that accepts at once)
 and receiving, with Beam going to "Receive" by itself. It presses the buttons of Beam through
 AT-SPI, and uses the keyboard in the file dialog of the portal.
@@ -23,7 +23,6 @@ import pathlib
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -31,80 +30,29 @@ CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME", pathlib.Path.home() / ".ca
 LIMIT = 16.7
 BIG, SMALL = 3000, 3
 FIRST = "wysyłanie pliku, pierwsze uruchomienie"
-# Nothing in the private session may reach the sockets of the real one, or what is connected to the
-# computer.
-NETWORK = """
-mount -t tmpfs tmpfs /tmp/.X11-unix
-mount -t tmpfs tmpfs /dev/bus/usb
-ip link set lo up
-ip link add lan0 type dummy && ip addr add 10.9.0.1/24 dev lan0 && ip link set lan0 up
-ip route add default via 10.9.0.254
-exec setpriv --inh-caps=-all --ambient-caps=-all dbus-run-session -- "$@"
-"""
-
 
 def outside(args):
     peer = ["cargo", "build", "--quiet", "--manifest-path", HERE / "peer/Cargo.toml"]
     subprocess.run(peer, check=True, env={**os.environ, "CARGO_TARGET_DIR": CACHE / "peer"})
-    work = pathlib.Path(tempfile.mkdtemp(prefix="beam-plynnosc-"))
-    try:
-        for name in ("home", "run", "config/beam", "config/glib-2.0/settings", "data", "cache"):
-            (work / name).mkdir(parents=True)
-        (work / "run").chmod(0o700)
-        (work / "config/glib-2.0/settings/keyfile").write_text(
-            "[org/gnome/shell]\nwelcome-dialog-last-shown-version='999'\n"
-            "[org/gnome/desktop/interface]\nenable-hot-corners=false\ntoolkit-accessibility=true\n"
-        )
-        files = work / "home/files"
-        for i in range(BIG):
-            path = files / f"big/{i // 100}/IMG_{i}.HEIC"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(bytes(50_000))
-        (files / "photo.jpg").write_bytes(bytes(2_000_000))
-        with open(files / "film.mov", "wb") as film:
-            film.truncate(1_500_000_000)
-
-        environment = {
-            **os.environ, "HOME": work / "home", "XDG_RUNTIME_DIR": work / "run",
-            "XDG_CONFIG_HOME": work / "config", "XDG_DATA_HOME": work / "data",
-            "XDG_CACHE_HOME": work / "cache", "GSETTINGS_BACKEND": "keyfile",
-            "XDG_CURRENT_DESKTOP": "GNOME", "LANG": "en_US.UTF-8", "BEAM_FRAME_STATS": "1",
-        }
-        for name in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XDG_SESSION_ID"):
-            environment.pop(name, None)
-        command = ["unshare", "--user", "--map-current-user", "--keep-caps", "--net", "--pid",
-                   "--fork", "--mount-proc", "--kill-child", "sh", "-c", NETWORK, "sh",
-                   sys.executable, "-I", __file__, "--inside", work, "--beam", args.beam,
-                   "--hz", str(args.hz), "--renderer", args.renderer, "--only", args.only, "--peer", args.peer]
-        with open(work / "log", "w") as log:
-            result = subprocess.run(command, env=environment, stderr=log, timeout=240)
-        if args.keep:
-            keep = pathlib.Path(args.keep)
-            keep.mkdir(parents=True, exist_ok=True)
-            for path in [work / "log", *(work / "cache").glob("*.txt")]:
-                shutil.copy(path, keep)
-        return result.returncode
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+    command = [HERE / "sesja.sh", "--size", f"2560x1440@{args.hz}"]
+    args.beam = os.path.realpath(args.beam)
+    if args.keep:
+        args.keep = os.path.realpath(args.keep)
+        command += ["--write", args.keep]
+    options = [f"--{name}={value}" for name, value in vars(args).items() if value and name != "inside"]
+    return subprocess.run([*command, "env", "LANG=en_US.UTF-8", "BEAM_FRAME_STATS=1",
+                           sys.executable, "-I", __file__, "--inside", *options]).returncode
 
 
 class Session:
     """The private GNOME session."""
 
-    def __init__(self, work, args):
-        self.work, self.args = work, args
-        bus = ["dbus-daemon", "--session", "--fork", "--print-address"]
-        address = subprocess.run(bus, check=True, capture_output=True, text=True).stdout.strip()
-        os.environ["DBUS_SYSTEM_BUS_ADDRESS"] = address
+    def __init__(self, args):
+        self.args = args
         subprocess.Popen(["/usr/libexec/at-spi-bus-launcher", "--launch-immediately"])
         # Here the bus cannot start it by itself.
         time.sleep(0.5)
         subprocess.Popen(["/usr/libexec/at-spi2-registryd"])
-        # X would take the displays of the real session, as they are in the same /tmp.
-        subprocess.Popen(
-            ["gnome-shell", "--headless", "--no-x11", "--unsafe-mode",
-             "--wayland-display", "beam-test", "--virtual-monitor", f"2560x1440@{args.hz}"], stdout=subprocess.DEVNULL)
-        self.until(lambda: self.shell("Main.layoutManager._startingUp === false") == "true", "shell")
         subprocess.run(["gdctl", "set", "--logical-monitor", "--primary", "--scale", "1.25",
                         "--monitor", "Meta-0"], stdout=subprocess.DEVNULL)
         self.shell("""Main.overview.hide(); Main.messageTray.bannerBlocked = true;
@@ -112,12 +60,6 @@ class Session:
             const type = imports.gi.Clutter.InputDeviceType;
             globalThis.keys = seat.create_virtual_device(type.KEYBOARD_DEVICE);
             globalThis.pointer = seat.create_virtual_device(type.POINTER_DEVICE); true""")
-        os.environ["WAYLAND_DISPLAY"] = "beam-test"
-        subprocess.run(["dbus-update-activation-environment", "WAYLAND_DISPLAY",
-                        "DBUS_SYSTEM_BUS_ADDRESS", "XDG_CURRENT_DESKTOP"])
-        # It has started before the shell was ready, so it has no dialogs.
-        subprocess.run(["pkill", "-f", "xdg-desktop-portal"])
-
         import gi
         gi.require_version("Atspi", "2.0")
         from gi.repository import Atspi
@@ -209,12 +151,13 @@ class Beam:
 
     def __init__(self, session):
         self.session = session
-        self.stats = session.work / "cache/beam-frame-stats.txt"
+        self.stats = pathlib.Path.home() / ".cache/beam-frame-stats.txt"
         self.stats.unlink(missing_ok=True)
         environment = dict(os.environ)
         if session.args.renderer != "default":
             environment["GSK_RENDERER"] = session.args.renderer
-        self.process = subprocess.Popen([session.args.beam], env=environment)
+        with open("/tmp/beam.log", "a") as log:
+            self.process = subprocess.Popen([session.args.beam], env=environment, stderr=log)
         session.until(lambda: self.stats.exists() and self.stats.read_text().count("frame") > 3,
                       "window")
         time.sleep(1)
@@ -274,9 +217,20 @@ NAMES = {
 }
 
 
+def make_files(files):
+    for i in range(BIG):
+        path = files / f"big/{i // 100}/IMG_{i}.HEIC"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(bytes(30_000))
+    (files / "photo.jpg").write_bytes(bytes(2_000_000))
+    with open(files / "film.mov", "wb") as film:
+        film.truncate(1_500_000_000)
+
+
 def inside(args):
-    session = Session(pathlib.Path(args.inside), args)
-    files = session.work / "home/files"
+    files = pathlib.Path.home() / "files"
+    make_files(files)
+    session = Session(args)
     peer = CACHE_PEER
     scenarios = {
         # The first one starts with empty caches, as after installing Beam.
@@ -324,7 +278,7 @@ def inside(args):
             beam.close()
 
     for scenario, count, size in (("odbieranie, 3 pliki", SMALL, 3_000_000),
-                                  (f"odbieranie folderu, {BIG} plików", BIG, 300_000_000)):
+                                  (f"odbieranie folderu, {BIG} plików", BIG, 90_000_000)):
         if args.only not in scenario:
             continue
         beam = Beam(session)
@@ -341,6 +295,10 @@ def inside(args):
         finally:
             beam.close()
 
+    if args.keep:
+        for path in ["/tmp/beam.log", "/tmp/shell.log", pathlib.Path.home() / ".cache/beam-frame-stats.txt"]:
+            shutil.copy(path, args.keep)
+
     print(f"\n== razem (moduł: {args.renderer}, {args.hz} Hz)")
     print("| Przejście | Klatek | > 16,7 ms | Najdłuższa | Ucięte |\n| --- | --- | --- | --- | --- |")
     for name, (frames, slow, longest, cut) in total.items():
@@ -356,10 +314,10 @@ def main():
     parser.add_argument("--beam", default=str(HERE.parent / "build/cargo/debug/beam"))
     parser.add_argument("--renderer", default="default", help="the value of GSK_RENDERER")
     parser.add_argument("--hz", type=int, default=120)
-    parser.add_argument("--keep", help="where to copy the raw times and the log")
+    parser.add_argument("--keep", help="where to copy the raw times and the logs")
     parser.add_argument("--only", default="", help="scenarios with this in the name")
     parser.add_argument("--peer", default=str(CACHE / "peer/debug/peer"))
-    parser.add_argument("--inside", help=argparse.SUPPRESS)
+    parser.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     CACHE_PEER = args.peer
     return inside(args) if args.inside else outside(args)

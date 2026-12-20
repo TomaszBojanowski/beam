@@ -230,9 +230,18 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
 
 Testy nigdy nie dotykają prawdziwej sesji: żadnych zmian w `/tmp/.X11-unix`, gniazdach Wayland ani
 usługach katalogu domowego. Każda sesja testowa ma własny katalog domowy, własne `XDG_RUNTIME_DIR`
-i własne gniazda. W praktyce (`build-aux/zrzuty.sh`, `build-aux/pomiar-plynnosci.py`): osobne
-przestrzenie nazw, własna szyna D-Bus, GNOME Shell z `--no-x11`, a `/tmp/.X11-unix` i `/dev/bus/usb`
-przykryte pustym systemem plików. Test sprawdza to, co widać od razu: nie rozwija sam powiadomień.
+i własne gniazda. Wszystkie skrypty i próby uruchamiają Beam tylko przez `build-aux/sesja.sh`.
+Ta sesja:
+
+- zasłania całe `/tmp`, `/run/user` i `/dev/shm` własnymi, z limitem rozmiaru, a prawdziwy katalog domowy
+  pozwala tylko czytać;
+- ma własne szyny D-Bus, sieć, procesy i GNOME Shell bez X, a urządzeń USB nie widzi;
+- ma niski limit inotify (48 z 128 obserwatorów, które system daje użytkownikowi), żeby nie zabrakło ich
+  innym programom;
+- uruchamia tylko wymienione w niej usługi: bez indeksowania plików, synchronizacji i rozszerzeń Nautilusa;
+- znika razem z poleceniem, najpóźniej po 10 minutach.
+
+Test sprawdza to, co widać od razu: nie rozwija sam powiadomień.
 
 ### Budowanie, Flatpak i strona
 

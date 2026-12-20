@@ -91,7 +91,8 @@ so are notifications, the background and the start at login.
 translations, the metainfo, the manifests and the website.
 `build-aux/pomiar-lekkosci.py` measures how light a running Beam is,
 `build-aux/pomiar-plynnosci.py` how smoothly its pages change, and
-`build-aux/zrzuty.sh` makes the screenshots.
+`build-aux/zrzuty.sh` makes the screenshots. The last two run Beam in a private
+session, `build-aux/sesja.sh`, which cannot touch yours.
 
 ## Coming next
 

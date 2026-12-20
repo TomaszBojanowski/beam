@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # The screenshots of a release, for the metainfo and the website: the real app
-# in a private GNOME Shell without a screen, with three made up devices
-# (tests/peer.py) on a private network. Nothing of the user is used: the home,
-# the settings, the buses and the network are made for the run.
+# in the private session of sesja.sh, with three made up devices
+# (tests/peer.py) on its network. Nothing of the user is used.
 #
 # In OUT, for each of send, devices, request and received:
 #   NAME.png                the window with its shadow, English and light, for
@@ -19,31 +18,10 @@
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
 
-if [ -z "${BEAM_SHOTS:-}" ]; then
-    export BEAM_OUT=$(mkdir -p "$1" && cd "$1" && pwd)
-    build=${BUILD:-${XDG_CACHE_HOME:-$HOME/.cache}/beam/build-zrzuty}
-    [ -d "$build/meson-info" ] || meson setup "$build" "$repo" -Dprofile=default > /dev/null
-    meson compile -C "$build" > /dev/null
-    export BEAM_BIN=$build/src/beam BEAM_LOCALEDIR=$build/po BEAM_SHOTS=$(mktemp -d)
-    trap 'rm -rf "$BEAM_SHOTS"' EXIT
-    cd "$BEAM_SHOTS"
-    mkdir -p home run config data cache; chmod 700 run
-    # Set before the bus starts, as the services started by it inherit it.
-    env -u WAYLAND_DISPLAY -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u XDG_SESSION_ID \
-        HOME="$PWD/home" XDG_RUNTIME_DIR="$PWD/run" XDG_CONFIG_HOME="$PWD/config" \
-        XDG_DATA_HOME="$PWD/data" XDG_CACHE_HOME="$PWD/cache" GSETTINGS_BACKEND=keyfile \
-        XDG_CURRENT_DESKTOP=GNOME \
-        unshare --user --map-current-user --keep-caps --net --kill-child --pid --fork --mount-proc \
-        bash "$repo/build-aux/zrzuty.sh" network
-    exit
-fi
-
+case $1 in
 # The network: this computer and three devices, each with its own address.
-if [ "$1" = network ]; then
-    # Nothing here may reach the sockets of the real session or what is connected to the computer.
-    mount -t tmpfs tmpfs /tmp/.X11-unix
-    mount -t tmpfs tmpfs /dev/bus/usb
-    ip link set lo up
+network)
+    ip link del lan0
     ip link add lan type bridge mcast_snooping 0
     ip addr add 192.168.1.10/24 dev lan
     ip link set lan up
@@ -57,32 +35,34 @@ if [ "$1" = network ]; then
         ip link add "port$n" type veth peer name eth0 netns "$holder"
         ip link set "port$n" master lan up
         nsenter -t "$holder" -n sh -c "ip addr add 192.168.1.$address/24 dev eth0; ip link set eth0 up; ip route add default via 192.168.1.1"
-        echo "$holder" > "$BEAM_SHOTS/device$n"
+        echo "$holder" > "/tmp/device$n"
     done
-    # Commands for a device go through a pipe, as this part alone may enter its network.
-    mkfifo "$BEAM_SHOTS/devices"
-    (exec 3<> "$BEAM_SHOTS/devices"
-     while IFS='|' read -r number rest <&3; do
-         pkill -f "tests/peer.py .* --send" || true
-         eval "nsenter -t $(cat "$BEAM_SHOTS/device$number") -n python3 -I '$repo/tests/peer.py' $rest" > /dev/null 2>&1 &
-     done) &
-    # GNOME Shell does not start without a system bus.
-    export DBUS_SYSTEM_BUS_ADDRESS=$(setpriv --inh-caps=-all --ambient-caps=-all \
-        dbus-daemon --session --fork --print-address)
-    setpriv --inh-caps=-all --ambient-caps=-all \
-        dbus-run-session -- bash "$repo/build-aux/zrzuty.sh" session 2> "$BEAM_SHOTS/log" ||
-        { tail -20 "$BEAM_SHOTS/log"; exit 1; }
     exit
-fi
+    ;;
+session) ;;
+*)
+    out=$(mkdir -p "$1" && cd "$1" && pwd)
+    build=${BUILD:-${XDG_CACHE_HOME:-$HOME/.cache}/beam/build-zrzuty}
+    [ -d "$build/meson-info" ] || meson setup "$build" "$repo" -Dprofile=default > /dev/null
+    meson compile -C "$build" > /dev/null
+    exec "$repo/build-aux/sesja.sh" --size 2400x2000 --write "$out" \
+        env BEAM_OUT="$out" BEAM_BIN="$build/src/beam" BEAM_LOCALEDIR="$build/po" \
+        bash "$repo/build-aux/zrzuty.sh" session
+    ;;
+esac
 
-mkdir -p config/glib-2.0/settings config/beam
-printf "[org/gnome/shell]\nwelcome-dialog-last-shown-version='999'\n" > config/glib-2.0/settings/keyfile
-gnome-shell --headless --no-x11 --virtual-monitor 2400x2000 --unsafe-mode --wayland-display beam-shots > shell.log 2>&1 &
+device() { # NUMBER ARGUMENT...: one of the devices becomes visible
+    local number=$1
+    shift
+    echo "nsenter -t $(cat "/tmp/device$number") -n python3 -I '$repo/tests/peer.py' $(printf '%q ' "$@") > /dev/null 2>&1 &" > /tmp/root
+}
+
+echo "bash '$repo/build-aux/zrzuty.sh' network" > /tmp/root
+until [ -s /tmp/device3 ]; do sleep 0.1; done
 shell() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "$1" 2> /dev/null; }
-until shell 'Main.layoutManager._startingUp === false' | grep -q "'true'"; do sleep 0.2; done
 gdctl set --logical-monitor --primary --scale 2 --monitor Meta-0 > /dev/null
 shell 'Main.overview.hide(); Main.messageTray.bannerBlocked = true; true' > /dev/null
-export WAYLAND_DISPLAY=beam-shots
+mkdir -p .config/beam
 
 rounded() { # SHOT OUT: transparent corners of 15 px at scale 2, drawn four times as large
     # The window is where the picture is opaque; around it is its shadow.
@@ -118,27 +98,27 @@ for ui in en pl; do
     else
         export LANG=pl_PL.UTF-8; folder=Góry downloads=Pobrane pc="Komputer z Windows"
     fi
-    echo "XDG_DOWNLOAD_DIR=\"\$HOME/$downloads\"" > config/user-dirs.dirs
-    echo '{ "name": "Laptop" }' > config/beam/settings.json
-    mkdir -p "home/$folder"
-    for i in $(seq 24); do head -c 1000 /dev/zero > "home/$folder/IMG_$((1200 + i)).HEIC"; done
+    echo "XDG_DOWNLOAD_DIR=\"\$HOME/$downloads\"" > .config/user-dirs.dirs
+    echo '{ "name": "Laptop" }' > .config/beam/settings.json
+    mkdir -p "$folder"
+    for i in $(seq 24); do head -c 1000 /dev/zero > "$folder/IMG_$((1200 + i)).HEIC"; done
     for style in light dark; do
         suffix=; export ADW_DEBUG_COLOR_SCHEME=prefer-light
         [ $style = light ] || { suffix=-dark; export ADW_DEBUG_COLOR_SCHEME=prefer-dark; }
         [ $ui = en ] || suffix=$suffix-pl
-        rm -rf "home/$downloads"
+        rm -rf "${HOME:?}/$downloads"
 
         start; shot send; stop
 
-        start BEAM_DEBUG_OFFER="$PWD/home/$folder"
+        start BEAM_DEBUG_OFFER="$PWD/$folder"
         sleep 0.5
-        echo "1|iPhone mobile iPhone 53317" > devices; sleep 0.8
-        echo "2|'$pc' desktop Windows 53317" > devices; sleep 0.8
-        echo "3|MacBook desktop macOS 53317" > devices; sleep 1
+        device 1 iPhone mobile iPhone 53317; sleep 0.8
+        device 2 "$pc" desktop Windows 53317; sleep 0.8
+        device 3 MacBook desktop macOS 53317; sleep 1
         shot devices; stop; pkill -f tests/peer.py || true
 
         start; sleep 0.5
-        echo "1|iPhone mobile iPhone 53317 --send '$folder' 24 58300000 192.168.1.10" > devices; sleep 1.5
+        device 1 iPhone mobile iPhone 53317 --send "$folder" 24 58300000 192.168.1.10; sleep 1.5
         shot request
         gdbus call --session -d me.bojanowski.Beam -o /me/bojanowski/Beam -m org.gtk.Actions.Activate \
             answer '[<(uint32 1, true)>]' '{}' > /dev/null
