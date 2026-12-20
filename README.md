@@ -119,12 +119,6 @@ LocalSend itself. Not yet tried: Android, Windows and macOS.
   unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
   You can delete it in the app Files.
 
-## How Beam is developed
-
-Beam is developed with the help of an AI assistant (Claude Code). The
-direction, the design decisions, the review of changes and the tests on the
-hardware are by Tomasz Bojanowski.
-
 ## License
 
 The program is licensed under the GNU General Public License, version 3 or
@@ -133,3 +127,5 @@ under the Creative Commons Attribution-ShareAlike 4.0 International license
 (CC-BY-SA-4.0). The crates Beam is built with are listed with their licenses in
 `THIRD-PARTY-LICENSES.md`; the Flatpak also has the full texts of their
 licenses.
+
+Beam is made by Tomasz Bojanowski with the help of an AI assistant.
