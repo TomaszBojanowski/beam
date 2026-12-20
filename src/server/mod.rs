@@ -10,6 +10,7 @@ use std::{
     net::{Ipv4Addr, SocketAddr, TcpListener},
     path::PathBuf,
     sync::Arc,
+    time::Instant,
 };
 
 use async_channel::Sender;
@@ -99,6 +100,7 @@ async fn register(
         let device = Device {
             info,
             ip: peer.ip(),
+            seen: Instant::now(),
         };
         let _ = context.events.send(Event::Found(device)).await;
     }

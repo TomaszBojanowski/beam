@@ -134,8 +134,14 @@ impl Ui {
         while let Ok(event) = events.recv().await {
             match event {
                 Event::Found(device) => self.add_device(device),
+                Event::Lost(device) => self.remove_device(&device),
                 Event::Online(online) => {
                     self.set_problem((!online).then(|| gettext("No network connection")));
+                    // Those from the previous network may be out of reach now.
+                    self.network.check(&self.devices.borrow());
+                    if let Some(window) = &*self.window.borrow() {
+                        window.send.wait_for_devices();
+                    }
                 }
                 Event::Failed(error) => {
                     log::error!("Network failed: {error}");
@@ -182,6 +188,17 @@ impl Ui {
         {
             Some(known) => *known = device,
             None => devices.push(device),
+        }
+    }
+
+    fn remove_device(&self, lost: &Device) {
+        let fingerprint = &lost.info.fingerprint;
+        // It may have answered an announcement in the meantime.
+        self.devices
+            .borrow_mut()
+            .retain(|known| known.info.fingerprint != *fingerprint || known.seen > lost.seen);
+        if let Some(window) = &*self.window.borrow() {
+            window.send.remove_lost_devices();
         }
     }
 

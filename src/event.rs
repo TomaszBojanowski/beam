@@ -2,7 +2,7 @@
 
 //! What the network thread reports to the window.
 
-use std::{io, net::IpAddr, path::PathBuf};
+use std::{io, net::IpAddr, path::PathBuf, time::Instant};
 
 use async_channel::Receiver;
 use tokio::sync::oneshot;
@@ -14,12 +14,16 @@ use crate::protocol::DeviceInfo;
 pub struct Device {
     pub info: DeviceInfo,
     pub ip: IpAddr,
+    /// When it has last proven that it is there.
+    pub seen: Instant,
 }
 
 pub enum Event {
     /// The fingerprint of the device has been verified.
     Found(Device),
-    /// Whether there is a network to look for devices in.
+    /// The device does not answer any more.
+    Lost(Device),
+    /// The networks of the computer have changed. Whether there is any to look for devices in.
     Online(bool),
     /// The network thread could not start or has stopped.
     Failed(io::Error),

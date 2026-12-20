@@ -7,6 +7,7 @@ use std::{
     collections::HashMap,
     rc::Rc,
     sync::Arc,
+    time::Duration,
 };
 
 use adw::prelude::*;
@@ -28,18 +29,25 @@ use crate::{
 };
 
 const ICON: &str = "send-to-symbolic";
+/// Devices that hear us answer sooner. The last announcement is after less than three seconds.
+const SEARCH_TIME: Duration = Duration::from_secs(10);
 
 pub struct Send {
     pub pages: Pages,
     start: adw::NavigationPage,
     devices: adw::NavigationPage,
-    /// Shows `list_status`, or a spinner if there are no devices.
+    /// Shows one of the three below.
     devices_stack: gtk::Stack,
+    searching: adw::StatusPage,
+    not_found: adw::StatusPage,
     list_status: adw::StatusPage,
     list: gtk::ListBox,
     transfer: TransferPage,
     result: ResultPage,
     found: Devices,
+    /// The number of the search that is going on, if there is any.
+    search: Cell<Option<u32>>,
+    searches: Cell<u32>,
     /// By fingerprint.
     rows: RefCell<HashMap<String, adw::ActionRow>>,
     payload: RefCell<Payload>,
@@ -115,25 +123,25 @@ impl Send {
             "",
             &[list.upcast_ref()],
         );
-        let no_devices = pill_button(&gettext("Don’t See Your Devices?"));
-        no_devices.connect_clicked(clone!(
-            #[weak]
-            toasts,
-            move |button| {
-                let button = button.clone();
-                glib::spawn_future_local(async move { help::show(&button, &toasts).await });
-            }
-        ));
+        let advice = gettext("Open LocalSend on the other device, in the same network");
         let searching = status_page(
             None,
             &gettext("Searching for Devices…"),
-            &gettext("Open LocalSend on the other device, in the same network"),
-            &[no_devices.upcast_ref()],
+            &advice,
+            &[help_button(&toasts).upcast_ref()],
         );
         searching.set_paintable(Some(&adw::SpinnerPaintable::new(Some(&searching))));
+        let search_again = suggested_button(&gettext("Search Again"));
+        let not_found = status_page(
+            Some("system-search-symbolic"),
+            &gettext("No Devices Found"),
+            &advice,
+            &[search_again.upcast_ref(), help_button(&toasts).upcast_ref()],
+        );
         let devices_stack = gtk::Stack::new();
-        devices_stack.add_child(&searching);
-        devices_stack.add_child(&list_status);
+        for child in [&searching, &not_found, &list_status] {
+            devices_stack.add_child(child);
+        }
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
         let transfer = TransferPage::new(&pages, ICON);
@@ -149,11 +157,15 @@ impl Send {
             start,
             devices,
             devices_stack,
+            searching,
+            not_found,
             list_status,
             list,
             transfer,
             result,
             found,
+            search: Cell::default(),
+            searches: Cell::default(),
             rows: RefCell::default(),
             payload: RefCell::new(Payload::Text(String::new())),
             sending: Cell::default(),
@@ -186,6 +198,11 @@ impl Send {
             move |_| {
                 this.pages.nav.pop_to_page(&this.start);
             }
+        ));
+        search_again.connect_clicked(clone!(
+            #[weak]
+            this,
+            move |_| this.search()
         ));
         for device in &*this.found.borrow() {
             this.show_device(device);
@@ -284,11 +301,51 @@ impl Send {
         view.grab_focus();
     }
 
-    async fn choose_device(&self, payload: Payload) {
+    async fn choose_device(self: &Rc<Self>, payload: Payload) {
         self.list_status
             .set_description(Some(&glib::markup_escape_text(&payload.describe())));
         self.payload.replace(payload);
+        self.search();
         self.pages.push(&self.devices).await;
+    }
+
+    /// Finds devices that have not heard us yet, and forgets those that are gone.
+    fn search(self: &Rc<Self>) {
+        self.network.announce();
+        self.network.check(&self.found.borrow());
+        self.wait_for_devices();
+    }
+
+    /// Gives devices some time to answer. The spinner costs power, so it does not stay for ever.
+    pub fn wait_for_devices(self: &Rc<Self>) {
+        let number = self.searches.get() + 1;
+        self.searches.set(number);
+        self.search.set(Some(number));
+        self.update_devices_stack();
+        glib::timeout_add_local_once(
+            SEARCH_TIME,
+            clone!(
+                #[weak(rename_to = this)]
+                self,
+                move || {
+                    if this.search.get() == Some(number) {
+                        this.search.set(None);
+                        this.update_devices_stack();
+                    }
+                }
+            ),
+        );
+    }
+
+    fn update_devices_stack(&self) {
+        let child = if !self.rows.borrow().is_empty() {
+            &self.list_status
+        } else if self.search.get().is_some() {
+            &self.searching
+        } else {
+            &self.not_found
+        };
+        self.devices_stack.set_visible_child(child);
     }
 
     /// Adds a device to the list, or updates it.
@@ -314,7 +371,23 @@ impl Send {
         });
         row.set_title(&device.info.alias);
         row.set_subtitle(&describe(device));
-        self.devices_stack.set_visible_child(&self.list_status);
+        drop(rows);
+        self.update_devices_stack();
+    }
+
+    /// Leaves only devices that are still in `found`.
+    pub fn remove_lost_devices(&self) {
+        let found = self.found.borrow();
+        self.rows.borrow_mut().retain(|fingerprint, row| {
+            let is_found = found
+                .iter()
+                .any(|device| device.info.fingerprint == *fingerprint);
+            if !is_found {
+                self.list.remove(row);
+            }
+            is_found
+        });
+        self.update_devices_stack();
     }
 
     fn send_to(self: &Rc<Self>, fingerprint: &str) {
@@ -393,8 +466,11 @@ impl Send {
                 gettext("The rest could not be sent"),
             ),
             Err(error) => {
-                if matches!(error, Error::WrongCertificate) {
-                    self.remove_device(&device.info.fingerprint);
+                if matches!(error, Error::WrongCertificate | Error::Unreachable) {
+                    self.found
+                        .borrow_mut()
+                        .retain(|known| known.info.fingerprint != device.info.fingerprint);
+                    self.remove_lost_devices();
                 }
                 explain(&error, name)
             }
@@ -411,18 +487,22 @@ impl Send {
         self.pages.nav.push(page);
     }
 
-    fn remove_device(&self, fingerprint: &str) {
-        self.found
-            .borrow_mut()
-            .retain(|device| device.info.fingerprint != fingerprint);
-        if let Some(row) = self.rows.borrow_mut().remove(fingerprint) {
-            self.list.remove(&row);
-        }
-    }
-
     fn toast(&self, message: &str) {
         self.toasts.add_toast(adw::Toast::new(message));
     }
+}
+
+fn help_button(toasts: &adw::ToastOverlay) -> gtk::Button {
+    let button = pill_button(&gettext("Don’t See Your Devices?"));
+    button.connect_clicked(clone!(
+        #[weak]
+        toasts,
+        move |button| {
+            let button = button.clone();
+            glib::spawn_future_local(async move { help::show(&button, &toasts).await });
+        }
+    ));
+    button
 }
 
 /// "3 files to: iPhone".

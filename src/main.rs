@@ -20,7 +20,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
-use gtk::{gio, glib, glib::clone};
+use gtk::{glib, glib::clone};
 
 use network::Network;
 use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
@@ -77,11 +77,6 @@ fn start(app: &adw::Application) -> Rc<Ui> {
 
     let (network, events) = Network::start(own, identity, settings.folder());
     let network = Rc::new(network);
-    gio::NetworkMonitor::default().connect_network_changed(clone!(
-        #[strong]
-        network,
-        move |_, _| network.rediscover()
-    ));
     app.connect_shutdown(clone!(
         #[strong]
         network,

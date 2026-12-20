@@ -105,6 +105,7 @@ GTK, libadwaita, GLib and the other libraries come from the GNOME runtime.
 | icu_provider | 2.4.0 | Unicode-3.0 |
 | idna | 1.1.0 | MIT OR Apache-2.0 |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT |
+| if-addrs | 0.15.0 | MIT OR BSD-3-Clause |
 | indexmap | 2.15.0 | Apache-2.0 OR MIT |
 | ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 |

@@ -91,7 +91,15 @@ i beam.bojanowski.me. Następne jest wydanie 0.2.
 - Na ogłoszenie odpowiadamy `POST /register`, sprawdzając przy tym certyfikat. Dopiero wtedy
   urządzenie trafia na listę. Gdy nie da się połączyć, odpowiadamy przez UDP.
 - Urządzeń z wyłączonym szyfrowaniem (`http`) nie pokazujemy, bo nie da się ich sprawdzić.
-- Ogłoszenie wysyłamy 3 razy po starcie (po 100, 500 i 2000 ms), jak oficjalna aplikacja.
+- Ogłoszenie wysyłamy 3 razy (po 100, 500 i 2000 ms), jak oficjalna aplikacja: po starcie, po zmianie
+  nazwy lub adresów komputera, przy wejściu na „Wybierz urządzenie” i po „Szukaj ponownie”.
+- Słuchamy i ogłaszamy się we wszystkich sieciach IPv4 komputera naraz, także bez dostępu do
+  Internetu. O zmianie adresów mówi jądro (netlink, `src/discovery/addresses.rs`), bez cyklicznego
+  sprawdzania. `GNetworkMonitor` nie wystarczał: milczał po wyjęciu kabla, gdy działało Wi-Fi.
+- Przy szukaniu i po zmianie adresów pytamy znane urządzenia przez `POST /register`. To, które dwa
+  razy nie odpowie, znika z listy; tak samo to, z którym nie udało się połączyć.
+- Po 10 s bez urządzeń „Wyszukiwanie urządzeń…” zmienia się w „Nie znaleziono urządzeń”: kręcące się
+  kółko budziło procesor 7200 razy na minutę, a ta strona ani razu.
 
 ### Wysyłanie i odbieranie
 
@@ -213,8 +221,7 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
 ### Ustawienia, działanie w tle i powiadomienia
 
 - Ustawienia są w `~/.config/beam/settings.json`. Puste pola oznaczają wartości domyślne.
-- Zmiana nazwy lub sieci uruchamia wykrywanie od nowa, razem z ogłoszeniem. Dzięki temu Beam
-  może wystartować przed połączeniem z Wi-Fi.
+- Beam może wystartować przed połączeniem z Wi-Fi: zacznie szukać, gdy komputer dostanie adres.
 - Zmiana folderu działa od następnej przesyłki. Trwająca kończy się w poprzednim.
 - Autostart uruchamia `beam --gapplication-service`: to wbudowana opcja GApplication, start bez
   pokazywania okna.
@@ -256,7 +263,6 @@ Wzór: Harvest. Meson woła cargo (`build/cargo`), profil `development` to osobn
 - **Flatpak** (`build-aux/flatpak/`): uprawnienia to sieć, folder „Pobrane” i odczyt nazwy komputera
   (`org.freedesktop.hostname1`). Inne foldery, powiadomienia, tło i autostart idą przez portale.
   Folder wybrany przez portal program widzi pod inną ścieżką; prawdziwą czyta z atrybutu pliku.
-  Zmiany sieci zgłasza portal NetworkMonitor.
 - **Certyfikat i ustawienia** są w `~/.var/app/<ID>/config/beam/`, więc Flatpak jest dla innych
   urządzeń nowym urządzeniem.
 - Po zmianie `Cargo.lock`: `build-aux/flatpak/cargo-sources.py` i `build-aux/third-party-licenses.py`.

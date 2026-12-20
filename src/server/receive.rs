@@ -8,7 +8,7 @@ use std::{
     net::{IpAddr, SocketAddr},
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use async_channel::Sender;
@@ -178,6 +178,7 @@ async fn prepare_upload(
     let device = Device {
         info: request.info,
         ip: peer.ip(),
+        seen: Instant::now(),
     };
     receiver.report(Event::Request(Request {
         device: device.clone(),
