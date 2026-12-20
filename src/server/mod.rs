@@ -7,19 +7,22 @@ use std::{
     io,
     net::{Ipv4Addr, SocketAddr, TcpListener},
     path::PathBuf,
+    sync::Arc,
 };
 
 use async_channel::Sender;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{ConnectInfo, State},
     routing::{get, post},
 };
-use axum_server::tls_rustls::RustlsConfig;
+use axum_server::{tls::TlsInfo, tls_rustls::RustlsConfig};
 
 use crate::{
+    client::Client,
     event::{Device, Event},
-    protocol::{DeviceInfo, Identity, InfoResponse, PORT},
+    protocol::{DeviceInfo, InfoResponse, PORT, Scheme, fingerprint},
+    tls,
 };
 
 #[derive(Clone)]
@@ -36,20 +39,20 @@ pub fn bind() -> io::Result<TcpListener> {
 
 pub async fn run(
     listener: TcpListener,
-    own: &DeviceInfo,
-    identity: Identity,
+    client: &Client,
     folder: PathBuf,
     events: Sender<Event>,
 ) -> io::Result<()> {
-    let tls = RustlsConfig::from_pem(identity.cert_pem.into(), identity.key_pem.into()).await?;
+    let tls = tls::server_config(&client.identity).map_err(io::Error::other)?;
+    let tls = RustlsConfig::from_config(Arc::new(tls));
     let app = Router::new()
         .route("/api/localsend/v2/register", post(register))
         .route("/api/localsend/v2/info", get(info))
         .with_state(Context {
-            own: own.into(),
+            own: (&*client.own).into(),
             events: events.clone(),
         })
-        .merge(receive::routes(events, folder));
+        .merge(receive::routes(events, folder, client.sessions.clone()));
 
     axum_server::from_tcp_rustls(listener, tls)?
         .accept_error_handler(|peer, error| {
@@ -59,18 +62,30 @@ pub async fn run(
         .await
 }
 
+/// Whether the client has proven, with its certificate, that the fingerprint is its own.
+fn is_genuine(tls: &TlsInfo, claimed: &str) -> bool {
+    tls.peer_certificates
+        .first()
+        .is_some_and(|cert| fingerprint(cert).eq_ignore_ascii_case(claimed))
+}
+
 /// Another device answers our announcement, or scans the network.
 async fn register(
     State(context): State<Context>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Extension(tls): Extension<Arc<TlsInfo>>,
     Json(info): Json<DeviceInfo>,
 ) -> Json<InfoResponse> {
     log::debug!("Received /register from {} ({})", info.alias, peer.ip());
-    let device = Device {
-        info,
-        ip: peer.ip(),
-    };
-    let _ = context.events.send(Event::Found(device)).await;
+    if !is_genuine(&tls, &info.fingerprint) {
+        log::warn!("Ignored {} ({}): wrong certificate", info.alias, peer.ip());
+    } else if info.protocol == Scheme::Https {
+        let device = Device {
+            info,
+            ip: peer.ip(),
+        };
+        let _ = context.events.send(Event::Found(device)).await;
+    }
     Json(context.own)
 }
 

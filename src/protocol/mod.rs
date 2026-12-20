@@ -7,10 +7,10 @@ mod messages;
 
 use std::net::Ipv4Addr;
 
-pub use identity::Identity;
+pub use identity::{Identity, fingerprint};
 pub use messages::{
-    Announcement, DeviceInfo, DeviceType, FileInfo, InfoResponse, PrepareUploadRequest,
-    PrepareUploadResponse, Scheme,
+    Announcement, DeviceInfo, DeviceType, FileInfo, InfoResponse, MAX_TEXT_LEN,
+    PrepareUploadRequest, PrepareUploadResponse, Scheme,
 };
 
 pub const VERSION: &str = "2.0";

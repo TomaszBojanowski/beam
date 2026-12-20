@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-/// Longer texts are received as files, as in the official app.
-const MAX_TEXT_LEN: usize = 16 * 1024;
+/// Longer texts are sent as files, as in the official app.
+pub const MAX_TEXT_LEN: usize = 16 * 1024;
 
 /// How a device describes itself to others. Also the body of `POST /register`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -55,7 +55,7 @@ pub struct Announcement {
 }
 
 /// Body of `POST /prepare-upload`.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct PrepareUploadRequest {
     pub info: DeviceInfo,
     /// By file ID.
@@ -76,9 +76,10 @@ impl PrepareUploadRequest {
     }
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileInfo {
+    pub id: String,
     pub file_name: String,
     /// In bytes.
     pub size: u64,
@@ -87,7 +88,8 @@ pub struct FileInfo {
     pub preview: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+/// Response to `POST /prepare-upload`.
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PrepareUploadResponse {
     pub session_id: String,

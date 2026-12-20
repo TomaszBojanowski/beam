@@ -2,16 +2,19 @@
 
 use std::{io, net::IpAddr};
 
+use async_channel::Receiver;
 use tokio::sync::oneshot;
 
 use crate::protocol::DeviceInfo;
 
+#[derive(Clone)]
 pub struct Device {
     pub info: DeviceInfo,
     pub ip: IpAddr,
 }
 
 pub enum Event {
+    /// The fingerprint of the device has been verified.
     Found(Device),
     /// The network thread could not start or has stopped.
     Failed(io::Error),
@@ -19,22 +22,23 @@ pub enum Event {
         sender: String,
         text: String,
     },
-    /// A device wants to send files. `reply` gets closed when the answer is no longer needed.
-    Request {
-        device: Device,
-        files: usize,
-        bytes: u64,
-        reply: oneshot::Sender<bool>,
-    },
-    /// Part of the files received so far, from 0 to 1.
-    Progress {
-        fingerprint: String,
-        fraction: f64,
-    },
-    /// The transfer has ended. `saved` is less than `files` if it was interrupted.
-    Received {
-        fingerprint: String,
-        saved: usize,
-        files: usize,
-    },
+    Request(Request),
+}
+
+/// A device wants to send files.
+pub struct Request {
+    pub device: Device,
+    pub files: usize,
+    pub bytes: u64,
+    /// Gets closed when the answer is no longer needed.
+    pub reply: oneshot::Sender<bool>,
+    /// Gets closed when the transfer ends for any reason.
+    pub updates: Receiver<Update>,
+}
+
+pub enum Update {
+    /// From 0 to 1.
+    Progress(f64),
+    /// `saved` is less than the number of files if the transfer was interrupted.
+    Done { saved: usize },
 }

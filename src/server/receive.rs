@@ -11,13 +11,14 @@ use std::{
 
 use async_channel::Sender;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     body::Body,
     extract::{ConnectInfo, DefaultBodyLimit, Query, State, rejection::JsonRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::post,
 };
+use axum_server::tls::TlsInfo;
 use futures_util::StreamExt;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -28,9 +29,10 @@ use tokio::{
 };
 use uuid::Uuid;
 
-use super::files;
+use super::{files, is_genuine};
 use crate::{
-    event::{Device, Event},
+    client::Sessions,
+    event::{Device, Event, Request, Update},
     protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
 };
 
@@ -48,7 +50,7 @@ type Error = (StatusCode, &'static str);
 
 const REJECTED: Error = (StatusCode::FORBIDDEN, "Rejected");
 
-pub fn routes(events: Sender<Event>, folder: PathBuf) -> Router {
+pub fn routes(events: Sender<Event>, folder: PathBuf, outgoing: Sessions) -> Router {
     Router::new()
         .route(
             "/api/localsend/v2/prepare-upload",
@@ -60,6 +62,7 @@ pub fn routes(events: Sender<Event>, folder: PathBuf) -> Router {
             events,
             folder: folder.into(),
             session: Arc::default(),
+            outgoing,
         })
 }
 
@@ -69,6 +72,8 @@ struct Receiver {
     folder: Arc<PathBuf>,
     /// Only one at a time.
     session: Arc<Mutex<Option<Session>>>,
+    /// What we are sending, as `/cancel` works in both directions.
+    outgoing: Sessions,
 }
 
 enum Session {
@@ -83,11 +88,10 @@ enum Session {
 struct Transfer {
     id: String,
     ip: IpAddr,
-    fingerprint: String,
+    updates: Sender<Update>,
     /// Accepted files that are not being uploaded yet.
     waiting: HashMap<String, File>,
     uploading: usize,
-    files: usize,
     saved: usize,
     bytes: u64,
     received: u64,
@@ -103,6 +107,7 @@ struct File {
 async fn prepare_upload(
     State(receiver): State<Receiver>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    Extension(tls): Extension<Arc<TlsInfo>>,
     request: Result<Json<PrepareUploadRequest>, JsonRejection>,
 ) -> Result<Response, Error> {
     let request = match request {
@@ -115,6 +120,11 @@ async fn prepare_upload(
         peer.ip(),
         request.files.len()
     );
+
+    if !is_genuine(&tls, &request.info.fingerprint) {
+        log::warn!("Rejected files from {}: wrong certificate", peer.ip());
+        return Err(REJECTED);
+    }
 
     // The text is already here, so there is nothing to accept.
     if let Some(text) = request.text() {
@@ -142,7 +152,6 @@ async fn prepare_upload(
         });
     }
 
-    let fingerprint = request.info.fingerprint.clone();
     let files = request.files.len();
     let bytes = request
         .files
@@ -150,7 +159,8 @@ async fn prepare_upload(
         .fold(0u64, |sum, file| sum.saturating_add(file.size));
 
     let (reply, answer) = oneshot::channel();
-    receiver.report(Event::Request {
+    let (updates, update_receiver) = async_channel::unbounded();
+    receiver.report(Event::Request(Request {
         device: Device {
             info: request.info,
             ip: peer.ip(),
@@ -158,7 +168,8 @@ async fn prepare_upload(
         files,
         bytes,
         reply,
-    });
+        updates: update_receiver,
+    }));
     let accepted = tokio::select! {
         answer = time::timeout(REPLY_TIMEOUT, answer) => matches!(answer, Ok(Ok(true))),
         _ = &mut cancelled => false,
@@ -191,10 +202,9 @@ async fn prepare_upload(
     *receiver.session() = Some(Session::Active(Transfer {
         id: id.clone(),
         ip: peer.ip(),
-        fingerprint,
+        updates,
         waiting,
         uploading: 0,
-        files,
         saved: 0,
         bytes,
         received: 0,
@@ -266,7 +276,11 @@ async fn cancel(
         {
             receiver.end(&mut session);
         }
-        _ => {}
+        _ => {
+            if let Some(id) = &query.session_id {
+                receiver.outgoing.cancel(id, peer.ip());
+            }
+        }
     }
 }
 
@@ -283,10 +297,8 @@ impl Receiver {
     /// Ends the active transfer and frees the session.
     fn end(&self, session: &mut Option<Session>) {
         if let Some(Session::Active(transfer)) = session.take() {
-            self.report(Event::Received {
-                fingerprint: transfer.fingerprint,
+            let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
-                files: transfer.files,
             });
         }
     }
@@ -409,10 +421,9 @@ impl Upload {
         transfer.received += bytes;
         // Chunks are small, so do not flood the window.
         if now != before {
-            self.receiver.report(Event::Progress {
-                fingerprint: transfer.fingerprint.clone(),
-                fraction: now as f64 / 100.0,
-            });
+            let _ = transfer
+                .updates
+                .try_send(Update::Progress(now as f64 / 100.0));
         }
     }
 }

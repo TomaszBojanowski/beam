@@ -43,18 +43,20 @@ impl Identity {
         };
 
         let cert = CertificateDer::from_pem_slice(cert_pem.as_bytes()).map_err(io::Error::other)?;
-        // Upper case, as in the official app.
-        let fingerprint = Sha256::digest(&cert)
-            .iter()
-            .map(|byte| format!("{byte:02X}"))
-            .collect();
-
         Ok(Self {
             cert_pem,
             key_pem,
-            fingerprint,
+            fingerprint: fingerprint(&cert),
         })
     }
+}
+
+/// The fingerprint of a certificate in the DER format. Upper case, as in the official app.
+pub fn fingerprint(cert: &[u8]) -> String {
+    Sha256::digest(cert)
+        .iter()
+        .map(|byte| format!("{byte:02X}"))
+        .collect()
 }
 
 fn generate() -> Result<(String, String), rcgen::Error> {

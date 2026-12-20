@@ -3,19 +3,18 @@
 use std::{
     io,
     net::{Ipv4Addr, SocketAddr},
-    path::PathBuf,
-    thread,
+    sync::Arc,
     time::Duration,
 };
 
-use async_channel::{Receiver, Sender};
+use async_channel::Sender;
 use socket2::{Domain, Socket, Type};
-use tokio::{net::UdpSocket, runtime, time};
+use tokio::{net::UdpSocket, time};
 
 use crate::{
+    client::{Client, Error},
     event::{Device, Event},
-    protocol::{Announcement, DeviceInfo, Identity, MULTICAST_ADDR, PORT},
-    server,
+    protocol::{Announcement, DeviceInfo, MULTICAST_ADDR, PORT, Scheme},
 };
 
 /// Delays before each announcement, the same as in the official app: a single datagram is
@@ -26,35 +25,12 @@ const ANNOUNCE_DELAYS: [Duration; 3] = [
     Duration::from_millis(2000),
 ];
 
-/// Announces `own` to the network, and reports other devices and what they send until the receiver
-/// is dropped. Received files are saved in `folder`.
-pub fn start(own: DeviceInfo, identity: Identity, folder: PathBuf) -> Receiver<Event> {
-    let (events, receiver) = async_channel::unbounded();
-    thread::spawn(move || {
-        let result = runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .and_then(|runtime| runtime.block_on(run(&own, identity, folder, &events)));
-        if let Err(e) = result {
-            let _ = events.send_blocking(Event::Failed(e));
-        }
-    });
-    receiver
-}
-
-async fn run(
-    own: &DeviceInfo,
-    identity: Identity,
-    folder: PathBuf,
-    events: &Sender<Event>,
-) -> io::Result<()> {
-    // Devices connect back as soon as they hear us, so the server has to be ready first.
-    let listener = server::bind()?;
-    let socket = bind()?;
+/// Announces this device to the network and reports other ones.
+pub async fn run(client: &Client, events: &Sender<Event>) -> io::Result<()> {
+    let socket = Arc::new(bind()?);
     tokio::try_join!(
-        server::run(listener, own, identity, folder, events.clone()),
-        listen(&socket, own, events),
-        announce(&socket, own),
+        listen(&socket, client, events),
+        announce(&socket, &client.own),
     )?;
     Ok(())
 }
@@ -70,7 +46,11 @@ async fn announce(socket: &UdpSocket, own: &DeviceInfo) -> io::Result<()> {
     Ok(())
 }
 
-async fn listen(socket: &UdpSocket, own: &DeviceInfo, events: &Sender<Event>) -> io::Result<()> {
+async fn listen(
+    socket: &Arc<UdpSocket>,
+    client: &Client,
+    events: &Sender<Event>,
+) -> io::Result<()> {
     let mut buffer = [0; 4096];
     loop {
         let (len, sender) = socket.recv_from(&mut buffer).await?;
@@ -81,7 +61,7 @@ async fn listen(socket: &UdpSocket, own: &DeviceInfo, events: &Sender<Event>) ->
                 continue;
             }
         };
-        if message.info.fingerprint == own.fingerprint {
+        if message.info.fingerprint == client.own.fingerprint {
             continue;
         }
 
@@ -94,21 +74,53 @@ async fn listen(socket: &UdpSocket, own: &DeviceInfo, events: &Sender<Event>) ->
             },
             message.info.alias,
         );
-
-        // The spec prefers POST /register here, with UDP as the fallback. See PLAN.md, stage 3.
-        if message.announce {
-            match send(socket, own, false).await {
-                Ok(()) => log::debug!("Sent response to {MULTICAST_ADDR}:{PORT}"),
-                Err(e) => log::warn!("Could not send response: {e}"),
-            }
+        if message.info.protocol != Scheme::Https {
+            log::debug!("Ignored {sender}: cannot verify a device without encryption");
+            continue;
         }
 
         let device = Device {
             info: message.info,
             ip: sender.ip(),
         };
-        if events.send(Event::Found(device)).await.is_err() {
-            return Ok(());
+        // Connecting may take a while, and other devices may be answering too.
+        tokio::spawn(introduce(
+            client.clone(),
+            socket.clone(),
+            events.clone(),
+            device,
+            message.announce,
+        ));
+    }
+}
+
+/// Introduces us to a device that we have heard. It is reported only if it really has the
+/// certificate that it claims, as anyone can send an announcement.
+async fn introduce(
+    client: Client,
+    socket: Arc<UdpSocket>,
+    events: Sender<Event>,
+    device: Device,
+    announced: bool,
+) {
+    let (alias, ip) = (&device.info.alias, device.ip);
+    match client.register(&device).await {
+        Ok(()) => {
+            log::debug!("Sent /register to {alias} ({ip})");
+            let _ = events.send(Event::Found(device)).await;
+        }
+        Err(Error::WrongCertificate) => {
+            log::warn!("Ignored {alias} ({ip}): wrong certificate");
+        }
+        Err(e) => {
+            log::debug!("Could not send /register to {alias} ({ip}): {e:?}");
+            // Only announcements expect a response.
+            if announced {
+                match send(&socket, &client.own, false).await {
+                    Ok(()) => log::debug!("Sent response to {MULTICAST_ADDR}:{PORT}"),
+                    Err(e) => log::warn!("Could not send response: {e}"),
+                }
+            }
         }
     }
 }

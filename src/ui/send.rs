@@ -1,0 +1,400 @@
+//! The "Wyślij" tab.
+
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    path::PathBuf,
+    rc::Rc,
+};
+
+use adw::prelude::*;
+use gtk::{gio, glib, glib::clone};
+
+use super::{
+    count_files, locked_page, pill_button, progress_bar, status_page, suggested_button, text_area,
+};
+use crate::{
+    client::{Content, Error, File, Sent},
+    event::Device,
+    network::Network,
+    protocol::DeviceType,
+};
+
+const ICON: &str = "send-to-symbolic";
+
+pub struct Send {
+    pub nav: adw::NavigationView,
+    start: adw::NavigationPage,
+    devices: adw::NavigationPage,
+    /// Shows `list_status`, or a spinner if there are no devices.
+    devices_stack: gtk::Stack,
+    list_status: adw::StatusPage,
+    list: gtk::ListBox,
+    /// By fingerprint.
+    rows: RefCell<HashMap<String, (adw::ActionRow, Device)>>,
+    payload: RefCell<Payload>,
+    sending: Cell<bool>,
+    network: Rc<Network>,
+    toasts: adw::ToastOverlay,
+}
+
+#[derive(Clone)]
+enum Payload {
+    Files(Vec<PathBuf>),
+    Text(String),
+}
+
+impl Payload {
+    fn describe(&self) -> String {
+        match self {
+            Self::Files(files) => count_files(files.len()),
+            Self::Text(_) => "Tekst".to_owned(),
+        }
+    }
+
+    fn files(&self) -> Vec<File> {
+        match self {
+            Self::Files(paths) => paths
+                .iter()
+                .map(|path| File {
+                    name: path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                    // On Linux, content types are MIME types.
+                    mime: gio::content_type_guess(Some(path), None::<&[u8]>).0.into(),
+                    content: Content::Path(path.clone()),
+                })
+                .collect(),
+            // The same name as in the official app.
+            Self::Text(text) => vec![File {
+                name: format!("{}.txt", uuid::Uuid::new_v4()),
+                mime: "text/plain".to_owned(),
+                content: Content::Text(text.clone()),
+            }],
+        }
+    }
+}
+
+impl Send {
+    pub fn new(network: Rc<Network>, toasts: adw::ToastOverlay) -> Rc<Self> {
+        let choose = suggested_button("Wybierz pliki");
+        let write = pill_button("Wyślij tekst");
+        let start = adw::NavigationPage::new(
+            &status_page(
+                Some(ICON),
+                "Wyślij pliki",
+                "Przeciągnij pliki tutaj lub wybierz je",
+                &[choose.upcast_ref(), write.upcast_ref()],
+            ),
+            "Wyślij",
+        );
+
+        let list = gtk::ListBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .css_classes(["boxed-list"])
+            .build();
+        let list_status = status_page(Some(ICON), "Wybierz urządzenie", "", &[list.upcast_ref()]);
+        let searching = status_page(
+            None,
+            "Szukanie urządzeń…",
+            "Otwórz LocalSend na drugim urządzeniu w tej samej sieci",
+            &[],
+        );
+        searching.set_paintable(Some(&adw::SpinnerPaintable::new(Some(&searching))));
+        let devices_stack = gtk::Stack::new();
+        devices_stack.add_child(&searching);
+        devices_stack.add_child(&list_status);
+        let devices = adw::NavigationPage::new(&devices_stack, "Wybierz urządzenie");
+
+        let nav = adw::NavigationView::new();
+        nav.add(&start);
+        let this = Rc::new(Self {
+            nav,
+            start,
+            devices,
+            devices_stack,
+            list_status,
+            list,
+            rows: RefCell::default(),
+            payload: RefCell::new(Payload::Files(Vec::new())),
+            sending: Cell::default(),
+            network,
+            toasts,
+        });
+
+        choose.connect_clicked(clone!(
+            #[strong]
+            this,
+            move |_| {
+                glib::spawn_future_local(this.clone().choose_files());
+            }
+        ));
+        write.connect_clicked(clone!(
+            #[strong]
+            this,
+            move |_| this.write_text()
+        ));
+        this
+    }
+
+    async fn choose_files(self: Rc<Self>) {
+        let window = self.nav.root().and_downcast::<gtk::Window>();
+        let dialog = gtk::FileDialog::builder().title("Wybierz pliki").build();
+        // An error means that the user has closed the dialog.
+        if let Ok(files) = dialog.open_multiple_future(window.as_ref()).await {
+            self.offer_files(files.iter::<gio::File>().flatten().collect());
+        }
+    }
+
+    /// Goes to choosing a device for `files`.
+    pub fn offer_files(self: &Rc<Self>, files: Vec<gio::File>) {
+        if self.sending.get() {
+            self.toast("Poczekaj na koniec wysyłania");
+            return;
+        }
+        let (folders, files): (Vec<_>, Vec<_>) = files
+            .iter()
+            .filter_map(|file| file.path())
+            .partition(|path| path.is_dir());
+        if !folders.is_empty() {
+            self.toast("Beam nie wysyła jeszcze folderów");
+        } else if files.is_empty() {
+            self.toast("Nie można odczytać tych plików");
+        }
+        if !files.is_empty() {
+            self.nav.pop_to_page(&self.start);
+            self.choose_device(Payload::Files(files));
+        }
+    }
+
+    fn write_text(self: &Rc<Self>) {
+        let (frame, view) = text_area();
+        let next = suggested_button("Wyślij");
+        next.set_sensitive(false);
+        let buffer = view.buffer();
+        buffer.connect_changed(clone!(
+            #[weak]
+            next,
+            move |buffer| next.set_sensitive(buffer.char_count() > 0)
+        ));
+        next.connect_clicked(clone!(
+            #[strong(rename_to = this)]
+            self,
+            move |_| {
+                let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
+                this.choose_device(Payload::Text(text.into()));
+            }
+        ));
+        let status = status_page(
+            None,
+            "Wyślij tekst",
+            "",
+            &[frame.upcast_ref(), next.upcast_ref()],
+        );
+        self.nav
+            .push(&adw::NavigationPage::new(&status, "Wyślij tekst"));
+        view.grab_focus();
+    }
+
+    fn choose_device(&self, payload: Payload) {
+        self.list_status.set_description(Some(&payload.describe()));
+        self.payload.replace(payload);
+        self.nav.push(&self.devices);
+    }
+
+    pub fn add_device(self: &Rc<Self>, device: Device) {
+        let mut rows = self.rows.borrow_mut();
+        let fingerprint = device.info.fingerprint.clone();
+        let (row, known) = rows.entry(fingerprint.clone()).or_insert_with(|| {
+            // Names come from the network, so they must not be parsed as markup.
+            let row = adw::ActionRow::builder()
+                .use_markup(false)
+                .title_lines(1)
+                .activatable(true)
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name(icon(&device)));
+            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+            row.connect_activated(clone!(
+                #[strong(rename_to = this)]
+                self,
+                move |_| this.send_to(&fingerprint)
+            ));
+            self.list.append(&row);
+            (row, device.clone())
+        });
+        row.set_title(&device.info.alias);
+        row.set_subtitle(&describe(&device));
+        *known = device;
+        self.devices_stack.set_visible_child(&self.list_status);
+    }
+
+    fn send_to(self: &Rc<Self>, fingerprint: &str) {
+        let device = self.rows.borrow().get(fingerprint).map(|row| row.1.clone());
+        let Some(device) = device else { return };
+        if self.sending.replace(true) {
+            return;
+        }
+
+        let what = self.payload.borrow().describe();
+        let transfer = self
+            .network
+            .send(device.clone(), self.payload.borrow().files());
+
+        let bar = progress_bar();
+        bar.set_visible(false);
+        let cancel = pill_button("Anuluj");
+        let token = transfer.cancel.clone();
+        cancel.connect_clicked(move |_| token.cancel());
+        let status = status_page(
+            Some(ICON),
+            "Czekanie na akceptację…",
+            &format!("{what} do: {}", device.info.alias),
+            &[bar.upcast_ref(), cancel.upcast_ref()],
+        );
+        self.nav.push(&locked_page(&status));
+
+        let this = self.clone();
+        glib::spawn_future_local(async move {
+            while let Ok(fraction) = transfer.progress.recv().await {
+                status.set_title("Wysyłanie…");
+                bar.set_visible(true);
+                bar.set_fraction(fraction);
+            }
+            // The task fails only when the network has stopped.
+            let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
+            this.sending.set(false);
+            this.finish(&device, &what, result);
+        });
+    }
+
+    fn finish(self: &Rc<Self>, device: &Device, what: &str, result: Result<Sent, Error>) {
+        let name = &device.info.alias;
+        let (title, description) = match result {
+            Ok(Sent { saved, accepted }) if saved == accepted => {
+                // The receiver may have accepted only some files.
+                let what = match &*self.payload.borrow() {
+                    Payload::Files(_) => count_files(saved),
+                    Payload::Text(_) => what.to_owned(),
+                };
+                self.show_result(
+                    "object-select-symbolic",
+                    "Wysłano",
+                    &format!("{what} do: {name}"),
+                );
+                return;
+            }
+            Err(Error::CancelledByUs) => {
+                self.nav.pop_to_page(&self.start);
+                self.toast("Wysyłanie anulowane");
+                return;
+            }
+            Ok(Sent { saved: 0, .. }) => (
+                "Nie udało się wysłać".to_owned(),
+                "Połączenie z urządzeniem zostało przerwane".to_owned(),
+            ),
+            Ok(Sent { saved, accepted }) => (
+                format!("Wysłano {saved} z {accepted} plików"),
+                "Pozostałych nie udało się wysłać".to_owned(),
+            ),
+            Err(error) => {
+                if matches!(error, Error::WrongCertificate) {
+                    self.remove_device(&device.info.fingerprint);
+                }
+                explain(&error, name)
+            }
+        };
+        self.show_result("dialog-error-symbolic", &title, &description);
+    }
+
+    fn show_result(self: &Rc<Self>, icon: &str, title: &str, description: &str) {
+        let done = suggested_button("Gotowe");
+        done.connect_clicked(clone!(
+            #[strong(rename_to = this)]
+            self,
+            move |_| {
+                this.nav.pop_to_page(&this.start);
+            }
+        ));
+        let status = status_page(Some(icon), title, description, &[done.upcast_ref()]);
+        self.nav.push(&locked_page(&status));
+    }
+
+    fn remove_device(&self, fingerprint: &str) {
+        if let Some((row, _)) = self.rows.borrow_mut().remove(fingerprint) {
+            self.list.remove(&row);
+        }
+    }
+
+    fn toast(&self, message: &str) {
+        self.toasts.add_toast(adw::Toast::new(message));
+    }
+}
+
+/// Title and description for the user.
+fn explain(error: &Error, name: &str) -> (String, String) {
+    let (title, description) = match error {
+        Error::Rejected => ("Odmowa", format!("{name} nie przyjmuje tej przesyłki")),
+        Error::Busy => (
+            "Urządzenie jest zajęte",
+            "Trwa na nim inne przesyłanie. Spróbuj za chwilę".to_owned(),
+        ),
+        Error::TooManyRequests => (
+            "Zbyt wiele prób",
+            "Odczekaj chwilę i spróbuj ponownie".to_owned(),
+        ),
+        Error::PinRequired => (
+            "Wymagany kod PIN",
+            "Beam go nie obsługuje. Wyłącz PIN w ustawieniach LocalSend na drugim urządzeniu"
+                .to_owned(),
+        ),
+        Error::CancelledByReceiver => (
+            "Przesyłanie przerwane",
+            format!("{name} anuluje przesyłanie"),
+        ),
+        Error::WrongCertificate => (
+            "To nie jest to urządzenie",
+            format!("Certyfikat nie zgadza się z urządzeniem {name}, więc nic nie zostało wysłane"),
+        ),
+        Error::File(e) => ("Nie można odczytać pliku", e.to_string()),
+        Error::Unexpected(status) => (
+            "Nie udało się wysłać",
+            format!("{name} odpowiada błędem {}", status.as_u16()),
+        ),
+        Error::Unreachable | Error::CancelledByUs => (
+            "Nie można się połączyć",
+            format!("Sprawdź, czy {name} jest w tej samej sieci i ma otwartą aplikację LocalSend"),
+        ),
+    };
+    (title.to_owned(), description)
+}
+
+fn icon(device: &Device) -> &'static str {
+    match device.info.device_type {
+        Some(DeviceType::Mobile) => "phone-symbolic",
+        Some(DeviceType::Web) => "web-browser-symbolic",
+        Some(DeviceType::Headless) => "utilities-terminal-symbolic",
+        Some(DeviceType::Server) => "network-server-symbolic",
+        Some(DeviceType::Desktop) | None => "computer-symbolic",
+    }
+}
+
+fn describe(device: &Device) -> String {
+    let type_name = device
+        .info
+        .device_type
+        .map(|device_type| match device_type {
+            DeviceType::Mobile => "Urządzenie mobilne",
+            DeviceType::Desktop => "Komputer",
+            DeviceType::Web => "Przeglądarka",
+            DeviceType::Headless => "Terminal",
+            DeviceType::Server => "Serwer",
+        });
+    let ip = device.ip.to_string();
+    [device.info.device_model.as_deref(), type_name, Some(&ip)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
+}

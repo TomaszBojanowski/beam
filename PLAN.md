@@ -25,45 +25,50 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
 
 ## Zasady wyglądu
 
-- Z LocalSend bierzemy tylko protokół. Wygląd i zachowanie wzorujemy na aplikacjach GNOME
-  (wzory: Warp, Packet), zgodnie z GNOME HIG.
-- Jedno okno, bez zakładek: na środku lista urządzeń.
-- Wysyłanie: kliknięcie urządzenia otwiera wybór plików; można też przeciągnąć pliki
-  na wiersz urządzenia.
-- Odbiór: powiadomienie systemowe z „Przyjmij” / „Odrzuć”; przy otwartym oknie AdwAlertDialog.
-- Postęp przesyłania pokazujemy w wierszu urządzenia, bez osobnych ekranów.
-- Ustawienia tylko: nazwa urządzenia i folder zapisu, w AdwPreferencesDialog.
-- Żadnych własnych kolorów, motywów ani stylów CSS — tylko styl libadwaita.
+- Wzór: Warp. Z LocalSend bierzemy tylko protokół. GNOME HIG, tylko styl libadwaita, bez własnego CSS.
+- Dwie karty w nagłówku (AdwViewSwitcher): „Wyślij” i „Odbierz”.
+- Każdy krok to osobna, wyśrodkowana strona (AdwStatusPage) z dużymi przyciskami (styl pill),
+  przejścia przez AdwNavigationView.
+- Wyślij: start („Wyślij pliki”, „Przeciągnij pliki tutaj lub wybierz je”, przyciski „Wybierz pliki”
+  i „Wyślij tekst”; upuszczenie plików w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
+  urządzeń) → przesyłanie („Czekanie na akceptację…”, potem pasek postępu, „Anuluj”) → koniec
+  („Wysłano”, „Gotowe”).
+- Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
+  wysłać N plików (rozmiar)”, „Odrzuć” / „Przyjmij”; aplikacja sama przełącza się na tę kartę) →
+  postęp → koniec („Odebrano N plików”, „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
+  „Kopiuj” i „Gotowe”.
+- Powiadomienia systemowe i działanie w tle: etap 4.
 
 ## Stan
 
-Etapy 1 i 2 są gotowe.
+Etapy 1–3 są gotowe.
 
-### Wykrywanie
+### Wykrywanie i tożsamość urządzeń
 
-Oficjalna aplikacja (od 1.18) dodaje urządzenie do listy dopiero po udanym
-`POST /api/localsend/v2/register` przez HTTPS, z certyfikatem zgodnym z ogłoszonym odciskiem.
-Samo ogłoszenie UDP nie wystarcza i nigdy nie odpowiada ona przez UDP.
-
-- Certyfikat self-signed jest w `~/.config/beam/` (`cert.pem`, `key.pem`), odcisk = SHA-256 certyfikatu.
+- Urządzenie rozpoznajemy po odcisku: SHA-256 jego certyfikatu self-signed. Nasz certyfikat jest
+  w `~/.config/beam/` (`cert.pem`, `key.pem`).
+- Oficjalna aplikacja przedstawia certyfikat przy każdym połączeniu i wymaga go od innych. My też:
+  bez certyfikatu nie ma połączenia, a przy niezgodnym odcisku `/register` jest pomijane,
+  a `/prepare-upload` odrzucane (403).
+- Na ogłoszenie odpowiadamy `POST /register`, sprawdzając przy tym certyfikat. Dopiero wtedy
+  urządzenie trafia na listę. Gdy nie da się połączyć, odpowiadamy przez UDP.
+- Urządzeń z wyłączonym szyfrowaniem (`http`) nie pokazujemy, bo nie da się ich sprawdzić.
 - Ogłoszenie wysyłamy 3 razy po starcie (po 100, 500 i 2000 ms), jak oficjalna aplikacja.
 
-### Odbieranie
+### Wysyłanie i odbieranie
 
 Tam, gdzie specyfikacja milczy:
 
-- Sam tekst to jeden plik `text/*` z treścią w `preview`, do 16 KiB (jak w oficjalnej aplikacji).
-  Odpowiadamy od razu 204, dłuższy tekst przychodzi jako plik.
+- Sam tekst to jeden plik `text/plain` z treścią w `preview`, do 16 KiB (jak w oficjalnej
+  aplikacji). Odbiorca odpowiada 204. Dłuższy tekst idzie jako plik `.txt`.
 - Brak odpowiedzi użytkownika przez 60 s to odrzucenie (403).
 - Gdy nadawca zamilknie na 30 s w trakcie pliku, plik przepada. Sesja bez przesyłania kończy się
   najpóźniej po minucie, żeby nie blokować innych.
-- Z nazwy pliku zostaje tylko ostatni człon, więc foldery przychodzą jako pojedyncze pliki.
+- `POST /cancel` działa w obie strony: odbiorca też może nim przerwać nasze wysyłanie.
+- Zamknięcie Beam w trakcie odbierania usuwa niepełne pliki.
 
-### Na etap 3
+## Na później
 
-- **Odpowiedź na ogłoszenie przez HTTP.** Specyfikacja (3.1) każe najpierw wysłać
-  `POST /register` do nadawcy, a UDP traktuje jako rozwiązanie zapasowe. Na razie odpowiadamy
-  tylko przez UDP (`announce: false`); oficjalna aplikacja łączy się wtedy z nami sama.
-  Wymaga klienta HTTPS, który i tak powstanie przy wysyłaniu.
-- **Odcisk nadawcy nie jest sprawdzany** (podaje go sam w `/register` i `/prepare-upload`). Przed
-  wysyłaniem plików trzeba go porównać z certyfikatem urządzenia.
+- Foldery z podkatalogami. Na razie Beam ich nie wysyła, a przychodzące pliki zapisuje bez
+  podkatalogów.
+- Oryginalne daty plików.

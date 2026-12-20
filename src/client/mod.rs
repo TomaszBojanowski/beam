@@ -1,0 +1,391 @@
+//! Requests to other devices: introducing ourselves and sending files (section 4 of the protocol).
+
+use std::{
+    collections::HashMap,
+    io,
+    net::IpAddr,
+    path::PathBuf,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
+
+use async_channel::Sender;
+use futures_util::StreamExt;
+use reqwest::{
+    Body, StatusCode,
+    header::{CONTENT_LENGTH, CONTENT_TYPE},
+};
+use tokio::io::AsyncReadExt;
+use tokio_util::{io::ReaderStream, sync::CancellationToken};
+use uuid::Uuid;
+
+use crate::{
+    event::Device,
+    protocol::{
+        DeviceInfo, FileInfo, Identity, MAX_TEXT_LEN, PrepareUploadRequest, PrepareUploadResponse,
+    },
+    tls,
+};
+
+/// Devices on the local network answer quickly or not at all.
+const REGISTER_TIMEOUT: Duration = Duration::from_secs(2);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+/// A device that does not confirm receiving data for this long is gone.
+const SILENCE_TIMEOUT: Duration = Duration::from_secs(30);
+const READ_BUFFER: usize = 256 * 1024;
+
+#[derive(Clone)]
+pub struct Client {
+    pub own: Arc<DeviceInfo>,
+    pub identity: Arc<Identity>,
+    pub sessions: Sessions,
+}
+
+pub struct File {
+    pub name: String,
+    pub mime: String,
+    pub content: Content,
+}
+
+pub enum Content {
+    Path(PathBuf),
+    Text(String),
+}
+
+/// Result of a transfer. `accepted` can be less than what was offered.
+#[derive(Debug)]
+pub struct Sent {
+    pub saved: usize,
+    pub accepted: usize,
+}
+
+#[derive(Debug)]
+pub enum Error {
+    /// It is not the device that we know.
+    WrongCertificate,
+    Unreachable,
+    Rejected,
+    Busy,
+    TooManyRequests,
+    PinRequired,
+    Unexpected(StatusCode),
+    CancelledByUs,
+    CancelledByReceiver,
+    File(io::Error),
+}
+
+impl From<reqwest::Error> for Error {
+    fn from(error: reqwest::Error) -> Self {
+        log::debug!("Request failed: {error:?}");
+        match find_tls_error(&error) {
+            Some(rustls::Error::InvalidCertificate(_)) => Self::WrongCertificate,
+            _ => Self::Unreachable,
+        }
+    }
+}
+
+fn find_tls_error<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'a rustls::Error> {
+    if let Some(error) = error.downcast_ref() {
+        return Some(error);
+    }
+    let cause = match error.downcast_ref::<io::Error>() {
+        // Its `source` would skip the wrapped error.
+        Some(error) => error.get_ref()? as &(dyn std::error::Error + 'static),
+        None => error.source()?,
+    };
+    find_tls_error(cause)
+}
+
+impl Client {
+    /// Tells `device` about us. Success also proves that its fingerprint is genuine.
+    pub async fn register(&self, device: &Device) -> Result<(), Error> {
+        let response = self
+            .connect(device)?
+            .post(url(device, "register"))
+            .timeout(REGISTER_TIMEOUT)
+            .json(&*self.own)
+            .send()
+            .await?;
+        match response.status() {
+            StatusCode::OK => Ok(()),
+            status => Err(Error::Unexpected(status)),
+        }
+    }
+
+    /// Offers files and sends the accepted ones. `progress` goes from 0 to 1, and starts when the
+    /// receiver accepts them.
+    pub async fn send(
+        self,
+        device: Device,
+        files: Vec<File>,
+        progress: Sender<f64>,
+        cancel: CancellationToken,
+    ) -> Result<Sent, Error> {
+        let offer = Offer::new(files).await.map_err(Error::File)?;
+        let http = self.connect(&device)?;
+
+        let request = http
+            .post(url(&device, "prepare-upload"))
+            .json(&PrepareUploadRequest {
+                info: (*self.own).clone(),
+                files: offer.infos.clone(),
+            })
+            .send();
+        let response = tokio::select! {
+            biased;
+            response = request => response?,
+            // The receiver notices the closed connection. It has not given us a session to cancel.
+            () = cancel.cancelled() => return Err(Error::CancelledByUs),
+        };
+        let session: PrepareUploadResponse = match response.status() {
+            StatusCode::OK => response.json().await?,
+            // The receiver has read the text from the request.
+            StatusCode::NO_CONTENT if offer.is_text() => {
+                return Ok(Sent {
+                    saved: 1,
+                    accepted: 1,
+                });
+            }
+            StatusCode::NO_CONTENT | StatusCode::FORBIDDEN => return Err(Error::Rejected),
+            StatusCode::UNAUTHORIZED => return Err(Error::PinRequired),
+            StatusCode::CONFLICT => return Err(Error::Busy),
+            StatusCode::TOO_MANY_REQUESTS => return Err(Error::TooManyRequests),
+            status => return Err(Error::Unexpected(status)),
+        };
+        if session.files.is_empty() {
+            return Err(Error::Rejected);
+        }
+
+        let id = &session.session_id;
+        let receiver_cancel = self.sessions.add(id, device.ip);
+        let result = tokio::select! {
+            biased;
+            sent = upload(&http, &device, &session, &offer, progress) => Ok(sent),
+            () = cancel.cancelled() => Err(Error::CancelledByUs),
+            () = receiver_cancel.cancelled() => Err(Error::CancelledByReceiver),
+        };
+        self.sessions.remove(id);
+
+        let finished = matches!(&result, Ok(sent) if sent.saved == sent.accepted);
+        if !finished && !receiver_cancel.is_cancelled() {
+            // Otherwise the receiver would wait for the remaining files.
+            let request = http
+                .post(url(&device, "cancel"))
+                .query(&[("sessionId", id)]);
+            if let Err(e) = request.timeout(CONNECT_TIMEOUT).send().await {
+                log::warn!("Could not cancel: {e}");
+            }
+        }
+        result
+    }
+
+    /// The client works only with this device, as it checks the certificate.
+    fn connect(&self, device: &Device) -> Result<reqwest::Client, Error> {
+        let tls = tls::client_config(&self.identity, &device.info.fingerprint)
+            .map_err(|e| Error::File(io::Error::other(e)))?;
+        Ok(reqwest::Client::builder()
+            .tls_backend_preconfigured(tls)
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(CONNECT_TIMEOUT)
+            .tcp_user_timeout(SILENCE_TIMEOUT)
+            .build()?)
+    }
+}
+
+fn url(device: &Device, path: &str) -> String {
+    let (ip, port) = (device.ip, device.info.port);
+    format!("https://{ip}:{port}/api/localsend/v2/{path}")
+}
+
+/// What we offer to the receiver, by file ID.
+struct Offer {
+    infos: HashMap<String, FileInfo>,
+    /// In the order chosen by the user.
+    contents: Vec<(String, Content)>,
+}
+
+impl Offer {
+    async fn new(files: Vec<File>) -> io::Result<Self> {
+        let mut infos = HashMap::new();
+        let mut contents = Vec::new();
+        for file in files {
+            let id = Uuid::new_v4().to_string();
+            let (size, preview) = match &file.content {
+                Content::Path(path) => (tokio::fs::metadata(path).await?.len(), None),
+                // The receiver shows a short text without downloading anything.
+                Content::Text(text) => (
+                    text.len() as u64,
+                    (text.len() <= MAX_TEXT_LEN).then(|| text.clone()),
+                ),
+            };
+            let info = FileInfo {
+                id: id.clone(),
+                file_name: file.name,
+                size,
+                file_type: file.mime,
+                sha256: None,
+                preview,
+            };
+            infos.insert(id.clone(), info);
+            contents.push((id, file.content));
+        }
+        Ok(Self { infos, contents })
+    }
+
+    fn is_text(&self) -> bool {
+        self.infos.values().all(|info| info.preview.is_some())
+    }
+}
+
+async fn upload(
+    http: &reqwest::Client,
+    device: &Device,
+    session: &PrepareUploadResponse,
+    offer: &Offer,
+    progress: Sender<f64>,
+) -> Sent {
+    let accepted: Vec<_> = offer
+        .contents
+        .iter()
+        .filter_map(|(id, content)| Some((&offer.infos[id], content, session.files.get(id)?)))
+        .collect();
+    let progress = Arc::new(Progress {
+        sent: AtomicU64::new(0),
+        total: accepted.iter().map(|(info, ..)| info.size).sum(),
+        fraction: progress,
+    });
+    progress.report(0.0);
+
+    let mut saved = 0;
+    for (info, content, token) in &accepted {
+        let request = async {
+            let body = body(content, info.size, progress.clone()).await?;
+            let response = http
+                .post(url(device, "upload"))
+                .query(&[
+                    ("sessionId", &session.session_id),
+                    ("fileId", &info.id),
+                    ("token", token),
+                ])
+                .header(CONTENT_TYPE, &info.file_type)
+                .header(CONTENT_LENGTH, info.size)
+                .body(body)
+                .send()
+                .await?;
+            match response.status() {
+                StatusCode::OK => Ok(()),
+                status => Err(Error::Unexpected(status)),
+            }
+        };
+        match request.await {
+            Ok(()) => {
+                log::debug!("Sent {:?}", info.file_name);
+                saved += 1;
+            }
+            Err(e) => {
+                log::warn!("Could not send {:?}: {e:?}", info.file_name);
+                // Trying the other files would only take more time.
+                if matches!(e, Error::Unreachable | Error::WrongCertificate) {
+                    break;
+                }
+            }
+        }
+    }
+    Sent {
+        saved,
+        accepted: accepted.len(),
+    }
+}
+
+async fn body(content: &Content, size: u64, progress: Arc<Progress>) -> Result<Body, Error> {
+    let path = match content {
+        Content::Path(path) => path,
+        Content::Text(text) => {
+            progress.add(size);
+            return Ok(text.clone().into());
+        }
+    };
+    let file = tokio::fs::File::open(path).await.map_err(Error::File)?;
+    // The file may have grown since we announced its size.
+    let chunks = ReaderStream::with_capacity(file.take(size), READ_BUFFER).inspect(move |chunk| {
+        if let Ok(chunk) = chunk {
+            progress.add(chunk.len() as u64);
+        }
+    });
+    Ok(Body::wrap_stream(chunks))
+}
+
+struct Progress {
+    sent: AtomicU64,
+    total: u64,
+    fraction: Sender<f64>,
+}
+
+impl Progress {
+    fn add(&self, bytes: u64) {
+        let sent = self.sent.fetch_add(bytes, Ordering::Relaxed) + bytes;
+        self.report(sent as f64 / self.total.max(1) as f64);
+    }
+
+    fn report(&self, fraction: f64) {
+        // The channel is unbounded, so this fails only when the window is gone.
+        let _ = self.fraction.try_send(fraction);
+    }
+}
+
+/// Transfers that a receiver can cancel with `POST /cancel` to our server.
+#[derive(Clone, Default)]
+pub struct Sessions(Arc<Mutex<HashMap<String, (IpAddr, CancellationToken)>>>);
+
+impl Sessions {
+    fn add(&self, id: &str, receiver: IpAddr) -> CancellationToken {
+        let cancel = CancellationToken::new();
+        self.0
+            .lock()
+            .unwrap()
+            .insert(id.to_owned(), (receiver, cancel.clone()));
+        cancel
+    }
+
+    fn remove(&self, id: &str) {
+        self.0.lock().unwrap().remove(id);
+    }
+
+    pub fn cancel(&self, id: &str, ip: IpAddr) {
+        match self.0.lock().unwrap().get(id) {
+            Some((receiver, cancel)) if *receiver == ip => cancel.cancel(),
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn offer_text(len: usize) -> Offer {
+        let file = File {
+            name: "a.txt".into(),
+            mime: "text/plain".into(),
+            content: Content::Text("a".repeat(len)),
+        };
+        Offer::new(vec![file]).await.unwrap()
+    }
+
+    #[tokio::test]
+    async fn long_text_is_sent_as_a_file() {
+        let short = offer_text(MAX_TEXT_LEN).await;
+        assert!(short.is_text());
+
+        let long = offer_text(MAX_TEXT_LEN + 1).await;
+        assert!(!long.is_text());
+        assert_eq!(
+            long.infos.values().next().unwrap().size,
+            MAX_TEXT_LEN as u64 + 1
+        );
+    }
+}
