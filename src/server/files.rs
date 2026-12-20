@@ -1,68 +1,221 @@
-//! Safe file names for received files.
+//! Safe places for received files.
 
 use std::{
+    collections::HashMap,
     fs::{self, File, OpenOptions},
     io,
     path::{Path, PathBuf},
+    sync::Mutex,
 };
 
 /// Keeps some space for " (1)" below the usual limit of 255 bytes.
 const MAX_NAME_LEN: usize = 240;
 
-/// Creates a new file in `folder`. Never overwrites: adds " (1)", " (2)"… if the name is taken.
-pub fn create(folder: &Path, name: &str) -> io::Result<(PathBuf, File)> {
-    fs::create_dir_all(folder)?;
+/// Where the files of one transfer go. Nothing is ever overwritten: if a name is taken, the file,
+/// or the whole folder, gets " (1)", " (2)"…
+pub struct Destination {
+    root: PathBuf,
+    /// The folder that has been sent, if there is nothing else.
+    folder: Option<String>,
+    /// Folders created for this transfer, by the name from the sender.
+    created: Mutex<HashMap<String, PathBuf>>,
+}
 
-    let name = clean(name);
+impl Destination {
+    /// `folder` is from `common_folder`.
+    pub fn new(root: PathBuf, folder: Option<String>) -> Self {
+        Self {
+            root,
+            folder,
+            created: Mutex::default(),
+        }
+    }
+
+    /// Creates a new file. The name from the sender may contain folders.
+    pub fn create(&self, name: &str) -> io::Result<(PathBuf, File)> {
+        let mut folders = clean(name);
+        let name = folders.pop().unwrap_or_else(|| "plik".to_owned());
+        fs::create_dir_all(&self.root)?;
+
+        let mut folders = folders.into_iter();
+        let mut parent = match folders.next() {
+            Some(top) => self.create_top(top)?,
+            None => self.root.clone(),
+        };
+        parent.extend(folders);
+        // The top folder is new, so there are no links inside that could lead somewhere else.
+        let file = fs::create_dir_all(&parent).and_then(|()| create_file(&parent, &name));
+        if file.is_err() {
+            self.remove_empty(&parent);
+        }
+        file
+    }
+
+    /// Removes an incomplete file, and folders that have nothing else inside.
+    pub fn remove(&self, file: &Path) -> io::Result<()> {
+        fs::remove_file(file)?;
+        if let Some(parent) = file.parent() {
+            self.remove_empty(parent);
+        }
+        Ok(())
+    }
+
+    /// The folder to show to the user.
+    pub fn path(&self) -> PathBuf {
+        let created = self.created.lock().unwrap();
+        self.folder
+            .as_ref()
+            .and_then(|folder| created.get(folder))
+            .unwrap_or(&self.root)
+            .clone()
+    }
+
+    fn create_top(&self, name: String) -> io::Result<PathBuf> {
+        let mut created = self.created.lock().unwrap();
+        if let Some(path) = created.get(&name) {
+            return Ok(path.clone());
+        }
+        // Fails also if there is a link with this name, so it never leads outside.
+        let (path, ()) = with_free_name(&self.root, &name, "", |path| fs::create_dir(path))?;
+        created.insert(name, path.clone());
+        Ok(path)
+    }
+
+    fn remove_empty(&self, folder: &Path) {
+        for folder in folder.ancestors().take_while(|folder| *folder != self.root) {
+            // Fails if it is not empty.
+            let _ = fs::remove_dir(folder);
+        }
+    }
+}
+
+/// The name of the folder that contains all the files, if there is one.
+pub fn common_folder<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<String> {
+    let mut folders = names.into_iter().map(|name| {
+        let mut parts = clean(name);
+        (parts.len() > 1).then(|| parts.swap_remove(0))
+    });
+    let first = folders.next()??;
+    folders
+        .all(|folder| folder.as_ref() == Some(&first))
+        .then_some(first)
+}
+
+fn create_file(folder: &Path, name: &str) -> io::Result<(PathBuf, File)> {
     let (stem, extension) = match name.rfind('.') {
         Some(dot) if dot > 0 && name.len() - dot <= 20 => name.split_at(dot),
-        _ => (name.as_str(), ""),
+        _ => (name, ""),
     };
-    let stem = &stem[..stem.floor_char_boundary(MAX_NAME_LEN - extension.len())];
+    with_free_name(folder, stem, extension, |path| {
+        OpenOptions::new().write(true).create_new(true).open(path)
+    })
+}
 
+/// Calls `create` with " (1)", " (2)"… in the name until the name is free.
+fn with_free_name<T>(
+    folder: &Path,
+    stem: &str,
+    extension: &str,
+    create: impl Fn(&Path) -> io::Result<T>,
+) -> io::Result<(PathBuf, T)> {
+    let stem = &stem[..stem.floor_char_boundary(MAX_NAME_LEN - extension.len())];
     let mut path = folder.join(format!("{stem}{extension}"));
     for number in 1.. {
-        match OpenOptions::new().write(true).create_new(true).open(&path) {
+        match create(&path) {
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 path = folder.join(format!("{stem} ({number}){extension}"));
             }
-            result => return result.map(|file| (path, file)),
+            result => return result.map(|created| (path, created)),
         }
     }
     unreachable!()
 }
 
-/// The sender chooses the name, so only its last part is used.
-fn clean(name: &str) -> String {
-    let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
-    let name: String = name.chars().filter(|c| !c.is_control()).collect();
-    match name.trim() {
-        "" | "." | ".." => "plik".to_owned(),
-        name => name.to_owned(),
-    }
+/// Splits a name from the sender into folders and the file name. Parts that could lead outside are
+/// left out, like ".." or the root of an absolute path.
+fn clean(name: &str) -> Vec<String> {
+    name.split(['/', '\\'])
+        .map(|part| {
+            let part: String = part.chars().filter(|c| !c.is_control()).collect();
+            part.trim().to_owned()
+        })
+        .filter(|part| !matches!(part.as_str(), "" | "." | ".."))
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn names_cannot_leave_the_folder() {
-        assert_eq!(clean("photo.jpg"), "photo.jpg");
-        assert_eq!(clean("../../.ssh/authorized_keys"), "authorized_keys");
-        assert_eq!(clean("/etc/passwd"), "passwd");
-        assert_eq!(clean("C:\\Windows\\a.txt"), "a.txt");
-        assert_eq!(clean("a\0b\n.txt"), "ab.txt");
-        for name in ["", ".", "..", "a/..", "a/", " \n"] {
-            assert_eq!(clean(name), "plik");
+    struct Root(PathBuf);
+
+    impl Root {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!("beam-test-{}", uuid::Uuid::new_v4()));
+            fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+
+        fn destination(&self, names: &[&str]) -> Destination {
+            Destination::new(self.0.clone(), common_folder(names.iter().copied()))
+        }
+
+        /// Everything inside, also folders.
+        fn list(&self) -> Vec<String> {
+            fn visit(root: &Path, folder: &Path, found: &mut Vec<String>) {
+                for entry in fs::read_dir(folder).unwrap() {
+                    let entry = entry.unwrap();
+                    let path = entry.path();
+                    found.push(path.strip_prefix(root).unwrap().to_str().unwrap().into());
+                    if entry.file_type().unwrap().is_dir() {
+                        visit(root, &path, found);
+                    }
+                }
+            }
+            let mut found = Vec::new();
+            visit(&self.0, &self.0, &mut found);
+            found.sort();
+            found
+        }
+    }
+
+    impl Drop for Root {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
         }
     }
 
     #[test]
+    fn names_cannot_leave_the_folder() {
+        assert_eq!(clean("photo.jpg"), ["photo.jpg"]);
+        assert_eq!(clean("a/b/photo.jpg"), ["a", "b", "photo.jpg"]);
+        assert_eq!(clean("../../.ssh/keys"), [".ssh", "keys"]);
+        assert_eq!(clean("a/../../b"), ["a", "b"]);
+        assert_eq!(clean("a/.\0./b"), ["a", "b"]);
+        assert_eq!(clean("a/ .. /b"), ["a", "b"]);
+        assert_eq!(clean("/etc/passwd"), ["etc", "passwd"]);
+        assert_eq!(clean("..\\a\\b.txt"), ["a", "b.txt"]);
+        assert_eq!(clean("a\0b\n.txt"), ["ab.txt"]);
+        for name in ["", ".", "..", "/", "../..", " \n"] {
+            assert!(clean(name).is_empty());
+        }
+
+        let root = Root::new();
+        let inner = Destination::new(root.0.join("inner"), None);
+        for name in ["../a", "/tmp/b", "x/../../../c", "..", "a/./../d"] {
+            let (path, _) = inner.create(name).unwrap();
+            let real = path.canonicalize().unwrap();
+            assert!(real.starts_with(root.0.join("inner").canonicalize().unwrap()));
+        }
+        assert!(root.list().iter().all(|path| path.starts_with("inner")));
+    }
+
+    #[test]
     fn files_are_never_overwritten() {
-        let folder = std::env::temp_dir().join(format!("beam-test-{}", uuid::Uuid::new_v4()));
+        let root = Root::new();
+        let destination = root.destination(&[]);
         let create = |name: &str| {
-            let (path, _) = create(&folder, name).unwrap();
+            let (path, _) = destination.create(name).unwrap();
             path.file_name().unwrap().to_str().unwrap().to_owned()
         };
 
@@ -72,12 +225,12 @@ mod tests {
             create("a.tar.gz"),
             create(".hidden"),
             create(".hidden"),
+            create(""),
         ];
         let long = [create(&"ż".repeat(300)), create(&"ż".repeat(300))];
         // A link must not be followed, even a broken one.
-        std::os::unix::fs::symlink("/nonexistent/target", folder.join("link")).unwrap();
+        std::os::unix::fs::symlink("/nonexistent/target", root.0.join("link")).unwrap();
         let link = create("link");
-        fs::remove_dir_all(&folder).unwrap();
 
         assert_eq!(
             names,
@@ -86,10 +239,87 @@ mod tests {
                 "a.tar (1).gz",
                 "a.tar (2).gz",
                 ".hidden",
-                ".hidden (1)"
+                ".hidden (1)",
+                "plik"
             ]
         );
         assert_eq!(long, ["ż".repeat(120), format!("{} (1)", "ż".repeat(120))]);
         assert_eq!(link, "link (1)");
+    }
+
+    #[test]
+    fn folder_is_kept_together() {
+        let root = Root::new();
+        let names = ["v1.2/a.txt", "v1.2/b/a.txt", "v1.2/b/c/d.txt"];
+        for expected in ["v1.2", "v1.2 (1)"] {
+            let destination = root.destination(&names);
+            for name in names {
+                destination.create(name).unwrap();
+            }
+            assert_eq!(destination.path(), root.0.join(expected));
+        }
+        assert_eq!(
+            root.list(),
+            [
+                "v1.2",
+                "v1.2 (1)",
+                "v1.2 (1)/a.txt",
+                "v1.2 (1)/b",
+                "v1.2 (1)/b/a.txt",
+                "v1.2 (1)/b/c",
+                "v1.2 (1)/b/c/d.txt",
+                "v1.2/a.txt",
+                "v1.2/b",
+                "v1.2/b/a.txt",
+                "v1.2/b/c",
+                "v1.2/b/c/d.txt",
+            ]
+        );
+    }
+
+    #[test]
+    fn folder_does_not_follow_links_or_replace_files() {
+        let (root, outside) = (Root::new(), Root::new());
+        std::os::unix::fs::symlink(&outside.0, root.0.join("link")).unwrap();
+        fs::write(root.0.join("file"), "").unwrap();
+
+        let destination = root.destination(&[]);
+        destination.create("link/a").unwrap();
+        destination.create("file/a").unwrap();
+
+        assert!(outside.list().is_empty());
+        assert!(root.0.join("link (1)/a").is_file());
+        assert!(root.0.join("file (1)/a").is_file());
+    }
+
+    #[test]
+    fn incomplete_files_leave_no_empty_folders() {
+        let root = Root::new();
+        let destination = root.destination(&[]);
+        let (kept, _) = destination.create("a/kept").unwrap();
+        let (removed, _) = destination.create("a/b/c/removed").unwrap();
+        let (other, _) = destination.create("x/y/removed").unwrap();
+
+        destination.remove(&removed).unwrap();
+        destination.remove(&other).unwrap();
+        assert_eq!(root.list(), ["a", "a/kept"]);
+
+        // The next attempt goes to the same place.
+        destination.create("x/y/removed").unwrap();
+        assert_eq!(root.list(), ["a", "a/kept", "x", "x/y", "x/y/removed"]);
+
+        destination.remove(&kept).unwrap();
+        assert!(root.0.exists());
+    }
+
+    #[test]
+    fn common_folder_of_all_files() {
+        let common = |names: &[&str]| common_folder(names.iter().copied());
+        assert_eq!(common(&["a/b", "a/c/d"]).as_deref(), Some("a"));
+        assert_eq!(common(&["../a/b"]).as_deref(), Some("a"));
+        assert_eq!(common(&["a/b", "c"]), None);
+        assert_eq!(common(&["a/b", "c/d"]), None);
+        assert_eq!(common(&["a"]), None);
+        assert_eq!(common(&[]), None);
     }
 }

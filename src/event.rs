@@ -31,6 +31,8 @@ pub enum Event {
 pub struct Request {
     pub device: Device,
     pub files: usize,
+    /// The name of the folder that contains all the files, if there is one.
+    pub folder: Option<String>,
     pub bytes: u64,
     /// Gets closed when the answer is no longer needed.
     pub reply: oneshot::Sender<bool>,
@@ -41,6 +43,7 @@ pub struct Request {
 pub enum Update {
     /// From 0 to 1.
     Progress(f64),
-    /// `saved` is less than the number of files if the transfer was interrupted.
+    /// `saved` is less than the number of files if the transfer was interrupted. `folder` is where
+    /// they are.
     Done { saved: usize, folder: PathBuf },
 }

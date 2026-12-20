@@ -89,7 +89,7 @@ impl Editor {
     fn folder_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
             .title("Folder zapisu")
-            .subtitle(describe(&self.settings.borrow().folder()))
+            .subtitle(describe_path(&self.settings.borrow().folder()))
             .use_markup(false)
             .activatable(true)
             .build();
@@ -118,7 +118,7 @@ impl Editor {
         };
         match folder.path() {
             Some(path) if is_writable(&folder) => {
-                row.set_subtitle(&describe(&path));
+                row.set_subtitle(&describe_path(&path));
                 self.change(&dialog, |settings| settings.folder = Some(path));
             }
             _ => {
@@ -234,7 +234,7 @@ fn is_writable(folder: &gio::File) -> bool {
 }
 
 /// Shortens the home directory to "~".
-fn describe(folder: &Path) -> String {
+pub fn describe_path(folder: &Path) -> String {
     match folder.strip_prefix(glib::home_dir()) {
         Ok(rest) => Path::new("~").join(rest).display().to_string(),
         Err(_) => folder.display().to_string(),

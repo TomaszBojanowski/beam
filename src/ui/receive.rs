@@ -10,8 +10,8 @@ use adw::prelude::*;
 use gtk::{glib, glib::clone};
 
 use super::{
-    count_files, locked_page, notifications, pill_button, progress_bar, status_page,
-    suggested_button, text_area,
+    count_files, describe_files, locked_page, notifications, pill_button, progress_bar,
+    settings::describe_path, status_page, suggested_button, text_area,
 };
 use crate::event::{Request, Update};
 
@@ -91,6 +91,7 @@ impl Receive {
         let Request {
             device,
             files,
+            folder,
             bytes,
             mut reply,
             updates,
@@ -106,11 +107,8 @@ impl Receive {
             button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
             button.set_action_name(Some("app.answer"));
         }
-        let body = format!(
-            "{sender} chce wysłać {} ({})",
-            count_files(files),
-            glib::format_size(bytes)
-        );
+        let what = describe_files(files, folder.as_deref());
+        let body = format!("{sender} chce wysłać {what} ({})", glib::format_size(bytes));
         let status = status_page(
             Some(ICON),
             "Odebrać pliki?",
@@ -137,7 +135,7 @@ impl Receive {
         let status = status_page(
             Some(ICON),
             "Odbieranie…",
-            &format!("{} od: {sender}", count_files(files)),
+            &format!("{what} od: {sender}"),
             &[bar.upcast_ref()],
         );
         self.nav.push(&locked_page(&status));
@@ -171,16 +169,22 @@ impl Receive {
 
     /// `folder` is where the files are, if any have been saved.
     fn show_result(self: &Rc<Self>, saved: usize, files: usize, folder: Option<&Path>) {
-        let (icon, title) = match saved {
-            0 => ("dialog-error-symbolic", "Przesyłanie przerwane".to_owned()),
-            _ if saved < files => (
-                "dialog-warning-symbolic",
-                format!("Odebrano {saved} z {files} plików"),
+        let received = format!("Odebrano {}", count_files(saved));
+        let (icon, title) = match files - saved {
+            0 => ("object-select-symbolic", received.clone()),
+            1 => (
+                "dialog-error-symbolic",
+                "Nie odebrano 1 pliku — przesyłanie przerwane".to_owned(),
             ),
-            _ => (
-                "object-select-symbolic",
-                format!("Odebrano {}", count_files(saved)),
+            missing => (
+                "dialog-error-symbolic",
+                format!("Nie odebrano {missing} plików — przesyłanie przerwane"),
             ),
+        };
+        let description = match folder.map(describe_path) {
+            Some(path) if saved < files => format!("{received} i zapisano w {path}"),
+            Some(path) => format!("Zapisano w {path}"),
+            None => String::new(),
         };
 
         // The transfer is over, so from now on it is a page like any other.
@@ -204,7 +208,7 @@ impl Receive {
         let status = status_page(
             Some(icon),
             &title,
-            "",
+            &description,
             &[open.upcast_ref(), done.upcast_ref()],
         );
         let page = locked_page(&status);

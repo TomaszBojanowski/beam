@@ -3,7 +3,6 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    path::PathBuf,
     rc::Rc,
 };
 
@@ -11,12 +10,13 @@ use adw::prelude::*;
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    count_files, help, locked_page, pill_button, progress_bar, status_page, suggested_button,
-    text_area,
+    count_files, describe_files, help, locked_page, pill_button, progress_bar, status_page,
+    suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
     event::Device,
+    files::{self, Found},
     network::Network,
     protocol::DeviceType,
 };
@@ -41,28 +41,28 @@ pub struct Send {
 
 #[derive(Clone)]
 enum Payload {
-    Files(Vec<PathBuf>),
+    Files {
+        files: Vec<Found>,
+        /// The name of the folder, if it is the only thing to send.
+        folder: Option<String>,
+    },
     Text(String),
 }
 
 impl Payload {
     fn describe(&self) -> String {
         match self {
-            Self::Files(files) => count_files(files.len()),
+            Self::Files { files, folder } => describe_files(files.len(), folder.as_deref()),
             Self::Text(_) => "Tekst".to_owned(),
         }
     }
 
     fn files(&self) -> Vec<File> {
         match self {
-            Self::Files(paths) => paths
+            Self::Files { files, .. } => files
                 .iter()
-                .map(|path| File {
-                    name: path
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .into_owned(),
+                .map(|Found { name, path }| File {
+                    name: name.clone(),
                     // On Linux, content types are MIME types.
                     mime: gio::content_type_guess(Some(path), None::<&[u8]>).0.into(),
                     content: Content::Path(path.clone()),
@@ -81,13 +81,18 @@ impl Payload {
 impl Send {
     pub fn new(network: Rc<Network>, toasts: adw::ToastOverlay) -> Rc<Self> {
         let choose = suggested_button("Wybierz pliki");
+        let choose_folder = pill_button("Wybierz folder");
         let write = pill_button("Wyślij tekst");
         let start = adw::NavigationPage::new(
             &status_page(
                 Some(ICON),
                 "Wyślij pliki",
-                "Przeciągnij pliki tutaj lub wybierz je",
-                &[choose.upcast_ref(), write.upcast_ref()],
+                "Przeciągnij pliki lub foldery tutaj albo wybierz je",
+                &[
+                    choose.upcast_ref(),
+                    choose_folder.upcast_ref(),
+                    write.upcast_ref(),
+                ],
             ),
             "Wyślij",
         );
@@ -128,7 +133,7 @@ impl Send {
             list_status,
             list,
             rows: RefCell::default(),
-            payload: RefCell::new(Payload::Files(Vec::new())),
+            payload: RefCell::new(Payload::Text(String::new())),
             sending: Cell::default(),
             network,
             toasts,
@@ -139,6 +144,13 @@ impl Send {
             this,
             move |_| {
                 glib::spawn_future_local(this.clone().choose_files());
+            }
+        ));
+        choose_folder.connect_clicked(clone!(
+            #[strong]
+            this,
+            move |_| {
+                glib::spawn_future_local(this.clone().choose_folder());
             }
         ));
         write.connect_clicked(clone!(
@@ -154,28 +166,44 @@ impl Send {
         let dialog = gtk::FileDialog::builder().title("Wybierz pliki").build();
         // An error means that the user has closed the dialog.
         if let Ok(files) = dialog.open_multiple_future(window.as_ref()).await {
-            self.offer_files(files.iter::<gio::File>().flatten().collect());
+            self.offer(files.iter::<gio::File>().flatten().collect())
+                .await;
         }
     }
 
-    /// Goes to choosing a device for `files`.
-    pub fn offer_files(self: &Rc<Self>, files: Vec<gio::File>) {
+    async fn choose_folder(self: Rc<Self>) {
+        let window = self.nav.root().and_downcast::<gtk::Window>();
+        let dialog = gtk::FileDialog::builder().title("Wybierz folder").build();
+        if let Ok(folder) = dialog.select_folder_future(window.as_ref()).await {
+            self.offer(vec![folder]).await;
+        }
+    }
+
+    /// Goes to choosing a device for files and folders.
+    pub async fn offer(self: Rc<Self>, chosen: Vec<gio::File>) {
+        let paths: Vec<_> = chosen.iter().filter_map(|file| file.path()).collect();
+        let (files, folder) = gio::spawn_blocking(move || {
+            let folder = match &paths[..] {
+                [path] if path.is_dir() => Some(files::name(path)),
+                _ => None,
+            };
+            (files::find(&paths), folder)
+        })
+        .await
+        .expect("listing files does not panic");
+
+        // Listing takes a while, so another transfer may have started.
         if self.sending.get() {
             self.toast("Poczekaj na koniec wysyłania");
             return;
         }
-        let (folders, files): (Vec<_>, Vec<_>) = files
-            .iter()
-            .filter_map(|file| file.path())
-            .partition(|path| path.is_dir());
-        if !folders.is_empty() {
-            self.toast("Beam nie wysyła jeszcze folderów");
-        } else if files.is_empty() {
-            self.toast("Nie można odczytać tych plików");
-        }
-        if !files.is_empty() {
-            self.nav.pop_to_page(&self.start);
-            self.choose_device(Payload::Files(files));
+        match files {
+            Ok(files) if !files.is_empty() => {
+                self.nav.pop_to_page(&self.start);
+                self.choose_device(Payload::Files { files, folder });
+            }
+            Ok(_) if folder.is_some() => self.toast("W tym folderze nie ma plików"),
+            _ => self.toast("Nie można odczytać tych plików"),
         }
     }
 
@@ -283,10 +311,10 @@ impl Send {
         let name = &device.info.alias;
         let (title, description) = match result {
             Ok(Sent { saved, accepted }) if saved == accepted => {
-                // The receiver may have accepted only some files.
                 let what = match &*self.payload.borrow() {
-                    Payload::Files(_) => count_files(saved),
-                    Payload::Text(_) => what.to_owned(),
+                    // The receiver may have accepted only some files.
+                    Payload::Files { files, .. } if saved < files.len() => count_files(saved),
+                    _ => what.to_owned(),
                 };
                 self.show_result(
                     "object-select-symbolic",

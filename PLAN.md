@@ -13,6 +13,8 @@ Jedyne źródło prawdy o protokole: <https://github.com/localsend/protocol> (RE
 - **Etap 3:** wysyłanie (pliki, przeciąganie, tekst, postęp, anulowanie)
 - **Etap 4:** ustawienia (nazwa urządzenia, folder), działanie w tle, powiadomienia
   systemowe, wskazówka o firewallu (port 53317)
+- **Foldery (przed etapem 5):** wysyłanie i odbieranie z podkatalogami, sprawdzanie rozmiaru
+  odebranych plików; wchodzi do 0.1.0
 - **Etap 5:** Flatpak, tłumaczenia, metainfo, ikona
 
 ## Poza MVP
@@ -29,20 +31,21 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
 - Dwie karty w nagłówku (AdwViewSwitcher): „Wyślij” i „Odbierz”.
 - Każdy krok to osobna, wyśrodkowana strona (AdwStatusPage) z dużymi przyciskami (styl pill),
   przejścia przez AdwNavigationView.
-- Wyślij: start („Wyślij pliki”, „Przeciągnij pliki tutaj lub wybierz je”, przyciski „Wybierz pliki”
-  i „Wyślij tekst”; upuszczenie plików w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
+- Wyślij: start („Wyślij pliki”, „Przeciągnij pliki lub foldery tutaj albo wybierz je”, przyciski
+  „Wybierz pliki”, „Wybierz folder” i „Wyślij tekst”; upuszczenie w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
   urządzeń) → przesyłanie („Czekanie na akceptację…”, potem pasek postępu, „Anuluj”) → koniec
   („Wysłano”, „Gotowe”).
 - Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
-  wysłać N plików (rozmiar)”, „Odrzuć” / „Przyjmij”; aplikacja sama przełącza się na tę kartę) →
-  postęp → koniec („Odebrano N plików”, „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
+  wysłać N plików (rozmiar)” albo „…N plików w folderze »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
+  sama przełącza się na tę kartę) → postęp → koniec („Odebrano N plików” albo „Nie odebrano
+  N plików — przesyłanie przerwane”, „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
   „Kopiuj” i „Gotowe”.
 - Ustawienia (AdwPreferencesDialog) i „Zakończ” są w menu głównym w nagłówku.
 - Powiadomienia systemowe tylko wtedy, gdy okno jest ukryte lub nieaktywne.
 
 ## Stan
 
-Etapy 1–4 są gotowe.
+Etapy 1–4 i foldery są gotowe.
 
 ### Wykrywanie i tożsamość urządzeń
 
@@ -68,6 +71,20 @@ Tam, gdzie specyfikacja milczy:
 - `POST /cancel` działa w obie strony: odbiorca też może nim przerwać nasze wysyłanie.
 - Zamknięcie Beam w trakcie odbierania usuwa niepełne pliki.
 
+### Foldery i niepełne pliki
+
+- Specyfikacja nie wspomina o folderach. Jak w oficjalnej aplikacji: `fileName` to ścieżka
+  z nazwą folderu na początku i `/` między katalogami („Wakacje/dzień 1/a.jpg”). Pustych katalogów
+  nie da się tak przesłać.
+- Przy wysyłaniu idziemy za dowiązaniami, tak jak oficjalna aplikacja.
+- Przy odbieraniu ze ścieżki wypadają „..”, „.” i początek ścieżki bezwzględnej. Folder zawsze
+  tworzymy nowy, a gdy nazwa jest zajęta (także przez dowiązanie), cały dostaje „ (1)”.
+- Odebrany plik musi mieć dokładnie rozmiar z `prepare-upload` i zgodne `sha256`, jeśli nadawca je
+  podał. Inaczej go usuwamy, razem z katalogami, które zostały puste. Tak samo po anulowaniu.
+  Pliki odebrane wcześniej w całości zostają.
+- Oficjalna aplikacja nie usuwa niepełnego pliku po anulowaniu (localsend/localsend#2493). Beam nie
+  ma na to wpływu, bo protokół nie ma takiego polecenia.
+
 ### Ustawienia, działanie w tle i powiadomienia
 
 - Ustawienia są w `~/.config/beam/settings.json`. Puste pola oznaczają wartości domyślne.
@@ -90,6 +107,4 @@ Tam, gdzie specyfikacja milczy:
 
 ## Na później
 
-- Foldery z podkatalogami. Na razie Beam ich nie wysyła, a przychodzące pliki zapisuje bez
-  podkatalogów.
 - Oryginalne daty plików.

@@ -89,7 +89,7 @@ pub fn start(
                 return false;
             };
             stack.set_visible_child_name("send");
-            send.offer_files(files.files());
+            glib::spawn_future_local(send.clone().offer(files.files()));
             true
         }
     ));
@@ -369,6 +369,15 @@ fn text_area() -> (gtk::ScrolledWindow, gtk::TextView) {
         .css_classes(["card"])
         .build();
     (frame, text)
+}
+
+/// "3 pliki w folderze „Wakacje”", or just "3 pliki".
+fn describe_files(count: usize, folder: Option<&str>) -> String {
+    let files = count_files(count);
+    match folder {
+        Some(folder) => format!("{files} w folderze „{folder}”"),
+        None => files,
+    }
 }
 
 fn count_files(count: usize) -> String {

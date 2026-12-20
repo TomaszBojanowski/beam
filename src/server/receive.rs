@@ -2,7 +2,7 @@
 
 use std::{
     collections::HashMap,
-    fs, io,
+    io,
     net::{IpAddr, SocketAddr},
     path::PathBuf,
     sync::{Arc, Mutex, MutexGuard},
@@ -29,7 +29,10 @@ use tokio::{
 };
 use uuid::Uuid;
 
-use super::{files, is_genuine};
+use super::{
+    files::{Destination, common_folder},
+    is_genuine,
+};
 use crate::{
     client::Sessions,
     event::{Device, Event, Request, Update},
@@ -92,8 +95,8 @@ enum Session {
 struct Transfer {
     id: String,
     ip: IpAddr,
-    /// Stays the same even if the user chooses another one during the transfer.
-    folder: PathBuf,
+    /// Stays the same even if the user chooses another folder during the transfer.
+    destination: Arc<Destination>,
     updates: Sender<Update>,
     /// Accepted files that are not being uploaded yet.
     waiting: HashMap<String, File>,
@@ -159,6 +162,8 @@ async fn prepare_upload(
     }
 
     let files = request.files.len();
+    let names = request.files.values().map(|file| file.file_name.as_str());
+    let folder = common_folder(names);
     let bytes = request
         .files
         .values()
@@ -172,6 +177,7 @@ async fn prepare_upload(
             ip: peer.ip(),
         },
         files,
+        folder: folder.clone(),
         bytes,
         reply,
         updates: update_receiver,
@@ -208,7 +214,7 @@ async fn prepare_upload(
     *receiver.session() = Some(Session::Active(Transfer {
         id: id.clone(),
         ip: peer.ip(),
-        folder: receiver.folder.borrow().clone(),
+        destination: Arc::new(Destination::new(receiver.folder.borrow().clone(), folder)),
         updates,
         waiting,
         uploading: 0,
@@ -306,7 +312,7 @@ impl Receiver {
         if let Some(Session::Active(transfer)) = session.take() {
             let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
-                folder: transfer.folder,
+                folder: transfer.destination.path(),
             });
         }
     }
@@ -345,7 +351,7 @@ impl Receiver {
             session_id: query.session_id,
             file_id: query.file_id,
             file,
-            folder: transfer.folder.clone(),
+            destination: transfer.destination.clone(),
             path: None,
             received: 0,
             outcome: Outcome::Failed,
@@ -367,7 +373,7 @@ struct Upload {
     session_id: String,
     file_id: String,
     file: File,
-    folder: PathBuf,
+    destination: Arc<Destination>,
     path: Option<PathBuf>,
     received: u64,
     outcome: Outcome,
@@ -382,7 +388,7 @@ enum Outcome {
 
 impl Upload {
     async fn save(&mut self, body: Body) -> io::Result<()> {
-        let (path, file) = files::create(&self.folder, &self.file.info.file_name)?;
+        let (path, file) = self.destination.create(&self.file.info.file_name)?;
         self.path = Some(path);
 
         let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));
@@ -442,7 +448,7 @@ impl Drop for Upload {
     fn drop(&mut self) {
         if self.outcome != Outcome::Saved
             && let Some(path) = &self.path
-            && let Err(e) = fs::remove_file(path)
+            && let Err(e) = self.destination.remove(path)
         {
             log::warn!("Could not remove incomplete {path:?}: {e}");
         }

@@ -2,6 +2,7 @@ mod background;
 mod client;
 mod discovery;
 mod event;
+mod files;
 mod network;
 mod protocol;
 mod server;
