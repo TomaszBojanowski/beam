@@ -39,7 +39,7 @@ msgid ""
 "LocalSend protocol, so the other device can be a phone, a tablet or a "
 "computer with the LocalSend app, or another computer with Beam."
 msgstr ""
-"Beam przesyła pliki, katalogi i tekst między urządzeniami w tej samej sieci, "
+"Beam przesyła pliki, foldery i tekst między urządzeniami w tej samej sieci, "
 "bez Internetu i bez konta. Jest zgodny z protokołem LocalSend, więc drugim "
 "urządzeniem może być telefon, tablet albo komputer z aplikacją LocalSend lub "
 "inny komputer z aplikacją Beam."
@@ -53,7 +53,7 @@ msgid ""
 msgstr ""
 "Wystarczy wybrać pliki albo przeciągnąć je do okna, a potem wybrać "
 "urządzenie. Beam wyświetla, co chce wysłać inne urządzenie, i odbiera to "
-"dopiero po przyjęciu. Katalogi docierają jako katalogi, istniejące pliki "
+"dopiero po przyjęciu. Foldery docierają jako foldery, istniejące pliki "
 "nigdy nie są zastępowane, a plik, który nie dotarł w całości, jest usuwany."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:12
@@ -76,7 +76,7 @@ msgstr ""
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:39
 msgid "Choose files or a folder, or drag them into the window"
-msgstr "Wybór plików albo katalogu; można je też przeciągnąć do okna"
+msgstr "Wybór plików albo folderu; można je też przeciągnąć do okna"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:43
 msgid "Choose one of the devices found on the network"
@@ -88,7 +88,7 @@ msgstr "Nic nie jest odbierane bez przyjęcia"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:51
 msgid "A folder arrives as a folder"
-msgstr "Katalog dociera jako katalog"
+msgstr "Folder dociera jako folder"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:64
 msgid "The first release."
@@ -96,11 +96,11 @@ msgstr "Pierwsze wydanie."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:66
 msgid "Sending files, folders and text to devices on the same network"
-msgstr "Wysyłanie plików, katalogów i tekstu do urządzeń w tej samej sieci"
+msgstr "Wysyłanie plików, folderów i tekstu do urządzeń w tej samej sieci"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:67
 msgid "Receiving them after a question, with folders kept as folders"
-msgstr "Odbieranie po zapytaniu, z zachowaniem katalogów"
+msgstr "Odbieranie po zapytaniu, z zachowaniem folderów"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:68
 msgid "Running in the background, with notifications"
@@ -195,9 +195,9 @@ msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
-msgstr[0] "{n} plik w katalogu „{folder}”"
-msgstr[1] "{n} pliki w katalogu „{folder}”"
-msgstr[2] "{n} plików w katalogu „{folder}”"
+msgstr[0] "{n} plik w folderze „{folder}”"
+msgstr[1] "{n} pliki w folderze „{folder}”"
+msgstr[2] "{n} plików w folderze „{folder}”"
 
 #: src/ui/mod.rs:372
 #, rust-format
@@ -221,7 +221,7 @@ msgstr "Przyjmij"
 
 #: src/ui/notifications.rs:40 src/ui/receive.rs:308
 msgid "Open Folder"
-msgstr "Otwórz katalog"
+msgstr "Otwórz folder"
 
 #: src/ui/notifications.rs:49 src/ui/receive.rs:302
 msgid "Text Received"
@@ -321,7 +321,7 @@ msgstr "Wybierz pliki"
 
 #: src/ui/send.rs:89 src/ui/send.rs:202
 msgid "Choose Folder"
-msgstr "Wybierz katalog"
+msgstr "Wybierz folder"
 
 #: src/ui/send.rs:90 src/ui/send.rs:257 src/ui/send.rs:262
 msgid "Send Text"
@@ -333,7 +333,7 @@ msgstr "Wyślij pliki"
 
 #: src/ui/send.rs:95
 msgid "Drag files or folders here, or choose them"
-msgstr "Przeciągnij pliki lub katalogi tutaj albo wybierz je"
+msgstr "Przeciągnij pliki lub foldery tutaj albo wybierz je"
 
 #: src/ui/send.rs:102 src/ui/send.rs:239 src/ui/window.rs:33
 msgid "Send"
@@ -357,7 +357,7 @@ msgstr "Poczekaj na koniec wysyłania"
 
 #: src/ui/send.rs:232
 msgid "There are no files in this folder"
-msgstr "W tym katalogu nie ma plików"
+msgstr "W tym folderze nie ma plików"
 
 #: src/ui/send.rs:233
 msgid "Cannot read these files"
@@ -516,11 +516,11 @@ msgstr "Nazwa urządzenia"
 
 #: src/ui/settings.rs:81 src/ui/settings.rs:102
 msgid "Destination Folder"
-msgstr "Katalog docelowy"
+msgstr "Folder zapisu"
 
 #: src/ui/settings.rs:116
 msgid "Files cannot be saved in this folder"
-msgstr "W tym katalogu nie można zapisywać plików"
+msgstr "W tym folderze nie można zapisywać plików"
 
 #: src/ui/settings.rs:123
 msgid "Run in the Background After Closing the Window"

@@ -5,15 +5,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beam: przesyłanie plików między urządzeniami</title>
-<meta name="description" content="Aplikacja GNOME, która przesyła pliki, katalogi i tekst między urządzeniami w tej samej sieci. Zgodna z protokołem LocalSend, lekka i gotowa odbierać w tle.">
+<meta name="description" content="Aplikacja GNOME, która przesyła pliki, foldery i tekst między urządzeniami w tej samej sieci. Zgodna z protokołem LocalSend, lekka i gotowa odbierać w tle.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://beam.bojanowski.me/pl/">
 <meta property="og:title" content="Beam: przesyłanie plików między urządzeniami">
-<meta property="og:description" content="Aplikacja GNOME, która przesyła pliki, katalogi i tekst między urządzeniami w tej samej sieci. Zgodna z protokołem LocalSend, lekka i gotowa odbierać w tle.">
+<meta property="og:description" content="Aplikacja GNOME, która przesyła pliki, foldery i tekst między urządzeniami w tej samej sieci. Zgodna z protokołem LocalSend, lekka i gotowa odbierać w tle.">
 <meta property="og:image" content="https://beam.bojanowski.me/pl/card.png">
 <meta property="og:image:width" content="1264">
 <meta property="og:image:height" content="664">
-<meta property="og:image:alt" content="Beam pyta, czy odebrać katalog, który chce wysłać iPhone.">
+<meta property="og:image:alt" content="Beam pyta, czy odebrać folder, który chce wysłać iPhone.">
 <meta property="og:locale" content="pl_PL">
 <meta property="og:locale:alternate" content="en_US">
 <meta name="color-scheme" content="light dark">
@@ -41,7 +41,7 @@
 <div class="icon"><img src="../icon.svg" alt="" width="128" height="128"></div>
 <p class="badge">Wersja 0.1.0</p>
 <h1>Beam</h1>
-<p class="lead">Beam przesyła pliki, katalogi i tekst między urządzeniami w tej samej sieci, bez Internetu i bez konta.</p>
+<p class="lead">Beam przesyła pliki, foldery i tekst między urządzeniami w tej samej sieci, bez Internetu i bez konta.</p>
 <p class="lead-note">Jest zgodny z LocalSend, więc drugim urządzeniem może być telefon, komputer z Windows, Mac albo inny komputer z Linuksem.</p>
 <div class="actions">
 <a class="button install" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Zainstaluj</a>
@@ -73,25 +73,25 @@
 <div class="zoomable">
 <picture>
 <source srcset="../screenshots/0.1.0/send-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/send-pl.webp" width="920" height="1200" alt="Karta „Wyślij”: przyciski wyboru plików i katalogu oraz wysłania tekstu.">
+<img src="../screenshots/0.1.0/send-pl.webp" width="920" height="1200" alt="Karta „Wyślij”: przyciski wyboru plików i folderu oraz wysłania tekstu.">
 </picture>
 <a class="zoom-file" href="../screenshots/0.1.0/send-pl.webp" aria-labelledby="caption-send"></a>
 <button class="zoom" type="button" popovertarget="zoom-send" aria-labelledby="caption-send"></button>
 </div>
-<figcaption id="caption-send">Wybór plików albo katalogu; można je też przeciągnąć do okna</figcaption>
+<figcaption id="caption-send">Wybór plików albo folderu; można je też przeciągnąć do okna</figcaption>
 <dialog class="zoom-view" id="zoom-send" popover aria-labelledby="zoom-caption-send">
 <button class="zoom-close" type="button" popovertarget="zoom-send" popovertargetaction="hide" aria-label="Zamknij">×</button>
 <button class="zoom-shade" type="button" popovertarget="zoom-send" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
 <source srcset="../screenshots/0.1.0/send-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/send-pl.webp" width="920" height="1200" alt="Karta „Wyślij”: przyciski wyboru plików i katalogu oraz wysłania tekstu.">
+<img src="../screenshots/0.1.0/send-pl.webp" width="920" height="1200" alt="Karta „Wyślij”: przyciski wyboru plików i folderu oraz wysłania tekstu.">
 </picture>
-<p id="zoom-caption-send">Wybór plików albo katalogu; można je też przeciągnąć do okna</p>
+<p id="zoom-caption-send">Wybór plików albo folderu; można je też przeciągnąć do okna</p>
 </dialog>
 </figure>
 <div class="step-text">
-<p>Można wybrać pliki albo cały katalog lub przeciągnąć je z aplikacji Pliki w dowolne miejsce okna. Wysłać można też tekst.</p>
-<p class="guards">Katalogi są wysyłane z całą zawartością i docierają z tymi samymi podkatalogami.</p>
+<p>Można wybrać pliki albo cały folder lub przeciągnąć je z aplikacji Pliki w dowolne miejsce okna. Wysłać można też tekst.</p>
+<p class="guards">Foldery są wysyłane z całą zawartością i docierają z tymi samymi podfolderami.</p>
 </div>
 </div>
 <div class="panel panel-2">
@@ -127,7 +127,7 @@
 <div class="zoomable">
 <picture>
 <source srcset="../screenshots/0.1.0/request-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/request-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: iPhone chce wysłać 24 pliki w katalogu „Góry”; przyciski „Przyjmij” i „Odrzuć”.">
+<img src="../screenshots/0.1.0/request-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: iPhone chce wysłać 24 pliki w folderze „Góry”; przyciski „Przyjmij” i „Odrzuć”.">
 </picture>
 <a class="zoom-file" href="../screenshots/0.1.0/request-pl.webp" aria-labelledby="caption-request"></a>
 <button class="zoom" type="button" popovertarget="zoom-request" aria-labelledby="caption-request"></button>
@@ -138,7 +138,7 @@
 <button class="zoom-shade" type="button" popovertarget="zoom-request" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
 <source srcset="../screenshots/0.1.0/request-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/request-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: iPhone chce wysłać 24 pliki w katalogu „Góry”; przyciski „Przyjmij” i „Odrzuć”.">
+<img src="../screenshots/0.1.0/request-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: iPhone chce wysłać 24 pliki w folderze „Góry”; przyciski „Przyjmij” i „Odrzuć”.">
 </picture>
 <p id="zoom-caption-request">Nic nie jest odbierane bez przyjęcia</p>
 </dialog>
@@ -154,24 +154,24 @@
 <div class="zoomable">
 <picture>
 <source srcset="../screenshots/0.1.0/received-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/received-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: odebrano 24 pliki i zapisano w katalogu „Góry”; przycisk „Otwórz katalog”.">
+<img src="../screenshots/0.1.0/received-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: odebrano 24 pliki i zapisano w folderze „Góry”; przycisk „Otwórz folder”.">
 </picture>
 <a class="zoom-file" href="../screenshots/0.1.0/received-pl.webp" aria-labelledby="caption-received"></a>
 <button class="zoom" type="button" popovertarget="zoom-received" aria-labelledby="caption-received"></button>
 </div>
-<figcaption id="caption-received">Katalog dociera jako katalog</figcaption>
+<figcaption id="caption-received">Folder dociera jako folder</figcaption>
 <dialog class="zoom-view" id="zoom-received" popover aria-labelledby="zoom-caption-received">
 <button class="zoom-close" type="button" popovertarget="zoom-received" popovertargetaction="hide" aria-label="Zamknij">×</button>
 <button class="zoom-shade" type="button" popovertarget="zoom-received" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
 <source srcset="../screenshots/0.1.0/received-dark-pl.webp" media="(prefers-color-scheme: dark)">
-<img src="../screenshots/0.1.0/received-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: odebrano 24 pliki i zapisano w katalogu „Góry”; przycisk „Otwórz katalog”.">
+<img src="../screenshots/0.1.0/received-pl.webp" width="920" height="1200" loading="lazy" alt="Karta „Odbierz”: odebrano 24 pliki i zapisano w folderze „Góry”; przycisk „Otwórz folder”.">
 </picture>
-<p id="zoom-caption-received">Katalog dociera jako katalog</p>
+<p id="zoom-caption-received">Folder dociera jako folder</p>
 </dialog>
 </figure>
 <div class="step-text">
-<p>Odebrane pliki trafiają do katalogu „Pobrane” albo do innego, wybranego. Katalog zachowuje podkatalogi.</p>
+<p>Odebrane pliki trafiają do folderu „Pobrane” albo do innego, wybranego. Folder zachowuje podfoldery.</p>
 <p class="guards">Nic nigdy nie jest zastępowane. Plik, który nie dotarł w całości, jest usuwany, a Beam o tym informuje.</p>
 </div>
 </div>
@@ -242,7 +242,7 @@ meson devenv -C build ./src/beam</code></pre>
 <li>Beam nie wyświetla urządzeń, na których w LocalSend wyłączono szyfrowanie, bo nie mógłby sprawdzić, czy są tym, za co się podają.</li>
 <li>Beam nie wyśle niczego do urządzenia, które wymaga kodu PIN.</li>
 <li>Beam odbiera od jednego urządzenia naraz; inne dostaje odpowiedź, że jest zajęty.</li>
-<li>Puste katalogi nie są wysyłane, a odebrane pliki mają datę odebrania. Oryginalne daty są w planach.</li>
+<li>Puste foldery nie są wysyłane, a odebrane pliki mają datę odebrania. Oryginalne daty są w planach.</li>
 <li>Beam i LocalSend używają tego samego portu, 53317, więc na jednym komputerze może działać tylko jedna z tych aplikacji.</li>
 <li>Po anulowaniu wysyłania na telefon aplikacja LocalSend zostawia tam niedokończony plik. Można go usunąć w aplikacji Pliki.</li>
 </ul>

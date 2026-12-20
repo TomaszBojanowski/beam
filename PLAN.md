@@ -61,15 +61,15 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 - Dwie karty w nagłówku (AdwViewSwitcher): „Wyślij” i „Odbierz”.
 - Każdy krok to osobna, wyśrodkowana strona (AdwStatusPage) z dużymi przyciskami (styl pill),
   przejścia przez AdwNavigationView.
-- Wyślij: start („Wyślij pliki”, „Przeciągnij pliki lub katalogi tutaj albo wybierz je”, przyciski
-  „Wybierz pliki”, „Wybierz katalog” i „Wyślij tekst”; upuszczenie w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
+- Wyślij: start („Wyślij pliki”, „Przeciągnij pliki lub foldery tutaj albo wybierz je”, przyciski
+  „Wybierz pliki”, „Wybierz folder” i „Wyślij tekst”; upuszczenie w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
   urządzeń) → przesyłanie („Czekanie na akceptację…”, potem pasek postępu, „Anuluj”) → koniec
   („Wysłano”, „Gotowe”).
 - Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
-  wysłać N plików (rozmiar)” albo „…N plików w katalogu »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
+  wysłać N plików (rozmiar)” albo „…N plików w folderze »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
   sama przełącza się na tę kartę) → postęp („Anuluj”) → koniec („Odebrano N plików”, „Nie odebrano
   N plików — przesyłanie przerwane” albo „Przerwano odbieranie — odebrano N z M plików”,
-  „Otwórz katalog”, „Gotowe”). Tekst: strona z tekstem,
+  „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
   „Kopiuj” i „Gotowe”.
 - Ustawienia (AdwPreferencesDialog) i „Zakończ” są w menu głównym w nagłówku.
 - Powiadomienia systemowe tylko wtedy, gdy okno jest ukryte lub nieaktywne.
@@ -188,15 +188,17 @@ Wzór: Harvest. Meson woła cargo (`build/cargo`), profil `development` to osobn
 `me.bojanowski.Beam.Devel` z pasami na ikonie.
 
 - **Teksty** w kodzie są po angielsku (gettext), polskie w `po/pl.po` według zasad tłumaczenia
-  z Kadru i Harvest (folder → katalog, ustawienia → preferencje). Tekst z liczbą idzie przez
+  z Kadru i Harvest, a słownictwo według ankiety polskiego zespołu GNOME z listopada 2026: „folder” →
+  „folder”, „directory” → „katalog”, „Edit” → „Edytuj”, pora → „Godzina”, czas trwania → „Czas”.
+  „Preferences” → „Preferencje”. Tekst z liczbą idzie przez
   `ngettext`, a wartości wstawia `i18n::fill`. Po zmianie: `ninja -C build beam-update-po`.
-- **Flatpak** (`build-aux/flatpak/`): uprawnienia to sieć, katalog „Pobrane” i odczyt nazwy komputera
-  (`org.freedesktop.hostname1`). Inne katalogi, powiadomienia, tło i autostart idą przez portale.
-  Katalog wybrany przez portal program widzi pod inną ścieżką; prawdziwą czyta z atrybutu pliku.
+- **Flatpak** (`build-aux/flatpak/`): uprawnienia to sieć, folder „Pobrane” i odczyt nazwy komputera
+  (`org.freedesktop.hostname1`). Inne foldery, powiadomienia, tło i autostart idą przez portale.
+  Folder wybrany przez portal program widzi pod inną ścieżką; prawdziwą czyta z atrybutu pliku.
   Zmiany sieci zgłasza portal NetworkMonitor.
 - **Certyfikat i ustawienia** są w `~/.var/app/<ID>/config/beam/`, więc Flatpak jest dla innych
   urządzeń nowym urządzeniem.
 - Po zmianie `Cargo.lock`: `build-aux/flatpak/cargo-sources.py` i `build-aux/third-party-licenses.py`.
 - **Zrzuty** robi `build-aux/zrzuty.sh`: prawdziwa aplikacja w prywatnym GNOME Shell, ze zmyślonymi
-  urządzeniami z `tests/peer.py`. Każde wydanie ma na stronie własny katalog.
+  urządzeniami z `tests/peer.py`. Każde wydanie ma na stronie własny folder.
 - **Strona** jest w `website/`, publikuje ją ręcznie uruchamiany workflow `website.yml`.
