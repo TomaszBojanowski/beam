@@ -247,7 +247,8 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 - **Porównanie na stronie** (`build-aux/porownanie-pamieci.sh`, 2026-12-21): Beam 0.1.1 i LocalSend
   1.19.1 z instalacji Flatpak, każda aplikacja sama w świeżej sesji GNOME, bez innych aplikacji
   Flatpak na komputerze, start w tle bez okna, 5 minut, 2 przebiegi. PSS: Beam 40,5 i 40,3 MiB,
-  LocalSend 175,3 i 175,6 MiB. Na stronie i w README: 40 i 175 MiB, „4 razy lżejszy”.
+  LocalSend 175,3 i 175,6 MiB; wybudzenia w 5 minut: Beam 0 i 0, LocalSend 13 i 14; wątki 6 i 63–64.
+  Na stronie i w README: 40 i 175 MiB, „4 razy lżejszy”, wybudzenia 0 wobec 13–14.
 - We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
   z nikim, kto działa obok.
 

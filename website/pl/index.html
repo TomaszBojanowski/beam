@@ -58,7 +58,15 @@
 <div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">40&nbsp;MiB</span><span class="fill"></span></dd></div>
 <div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175&nbsp;MiB</span><span class="fill"></span></dd></div>
 </dl>
-<p class="method">Pamięć samego procesu aplikacji (PSS) po starcie w tle, bez okna, mierzona przez 5&nbsp;minut, dwa razy. Beam 0.1.1 i LocalSend 1.19.1, oba z Flatpaka, każda aplikacja sama w świeżej sesji GNOME na Fedorze 45, bez innych aplikacji Flatpak, 21 grudnia 2026.</p>
+<div class="wakeups">
+<p class="wakeups-title">Wybudzenia procesora w tle (5&nbsp;min)</p>
+<dl class="counts">
+<div class="count count-beam"><dt>Beam</dt><dd>0</dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>13–14</dd></div>
+</dl>
+<p class="wakeups-note">Beam w tle nie budzi procesora, więc nie zużywa baterii laptopa.</p>
+</div>
+<p class="method">Pamięć samego procesu aplikacji (PSS) i wybudzenia procesora po starcie w tle, bez okna, mierzone przez 5&nbsp;minut, dwa razy. Beam 0.1.1 i LocalSend 1.19.1, oba z Flatpaka, każda aplikacja sama w świeżej sesji GNOME na Fedorze 45, bez innych aplikacji Flatpak, 21 grudnia 2026. Wątki: Beam 6, LocalSend 63–64.</p>
 </div>
 </div>
 </div>
@@ -194,7 +202,7 @@
 <li class="feature feature-light">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/></svg>
 <h3>Lekki i płynny</h3>
-<p>W tle około 40 MiB i praktycznie zero czasu procesora, gdy nic nie przychodzi. Przejścia między stronami są płynne, sprawdzone klatka po klatce.</p>
+<p>W tle około 40 MiB i zero wybudzeń procesora, gdy nic nie przychodzi. Przejścia między stronami są płynne, sprawdzone klatka po klatce.</p>
 </li>
 </ul>
 </section>

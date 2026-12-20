@@ -357,6 +357,60 @@ h1 {
     background: var(--bar-other);
 }
 
+/* The wake-ups of the processor, under the bars and in their columns. */
+.wakeups {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--command-border);
+    text-align: center;
+}
+
+.wakeups-title {
+    margin: 0 0 0.5rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.counts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 0;
+}
+
+/* The name under the number. */
+.count {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+}
+
+.count dt {
+    font-weight: 700;
+}
+
+.count dd {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.count-beam dd {
+    color: var(--accent);
+}
+
+.count-other dd {
+    color: var(--muted);
+}
+
+.wakeups-note {
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
 .method {
     margin: 1rem 0 0;
     color: var(--muted);
