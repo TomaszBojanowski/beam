@@ -21,14 +21,13 @@ const SHOW_RECEIVED: &str = "app.show-received";
 pub fn request(app: &adw::Application, transfer: u32, body: &str) {
     let notification = gio::Notification::new(&gettext("Receive Files?"));
     notification.set_body(Some(body));
-    // The user has only a minute to answer, so it has to stay on the screen.
+    // The user has only a minute to answer, so it has to stay on the screen. GNOME shows it also in
+    // the Do Not Disturb mode, so nothing else is urgent.
     notification.set_priority(NotificationPriority::Urgent);
     for (label, accepted) in [(gettext("Decline"), false), (gettext("Accept"), true)] {
         let target = (transfer, accepted).to_variant();
         notification.add_button_with_target_value(&label, "app.answer", Some(&target));
     }
-    // It would stay in front of this one.
-    app.withdraw_notification(RESULT);
     notification.set_default_action(SHOW_RECEIVED);
     show(app, REQUEST, &notification);
 }
@@ -50,8 +49,6 @@ pub fn result(app: &adw::Application, title: &str, body: Option<&str>, folder: O
             "app.open-folder",
             Some(&target),
         );
-        // GNOME shows buttons of other notifications only under the pointer.
-        notification.set_priority(NotificationPriority::Urgent);
     }
     notification.set_default_action(SHOW_RECEIVED);
     show(app, RESULT, &notification);

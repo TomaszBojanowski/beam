@@ -9,7 +9,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
-adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
 ashpd = { version = "0.14", default-features = false, features = ["async-io", "background"] }
 async-channel = "2.5"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }

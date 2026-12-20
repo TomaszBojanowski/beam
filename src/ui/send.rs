@@ -274,7 +274,7 @@ impl Send {
     }
 
     fn write_text(self: &Rc<Self>) {
-        let (frame, view) = text_area();
+        let (frame, view) = text_area(&gettext("Text to Send"));
         let next = suggested_button(&gettext("Send"));
         next.set_sensitive(false);
         let buffer = view.buffer();

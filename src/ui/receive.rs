@@ -142,6 +142,7 @@ struct AskPage {
 pub struct Receive {
     pub pages: Pages,
     app: adw::Application,
+    toasts: adw::ToastOverlay,
     first: adw::NavigationPage,
     idle: adw::StatusPage,
     ask: AskPage,
@@ -160,7 +161,7 @@ pub struct Receive {
 }
 
 impl Receive {
-    pub fn new(app: &adw::Application, unread: Unread) -> Rc<Self> {
+    pub fn new(app: &adw::Application, unread: Unread, toasts: adw::ToastOverlay) -> Rc<Self> {
         let pages = Pages::default();
         let idle = status_page(Some(ICON), &gettext("Ready to Receive"), "", &[]);
         let first = pages.page(&idle, &gettext("Receive"));
@@ -189,6 +190,7 @@ impl Receive {
         let this = Rc::new(Self {
             pages,
             app: app.clone(),
+            toasts,
             first,
             idle,
             ask,
@@ -401,13 +403,17 @@ impl Receive {
         ));
         let status = match &*page {
             Page::Text { sender, text } => {
-                let (frame, view) = text_area();
+                let (frame, view) = text_area(&gettext("Received Text"));
                 view.set_editable(false);
                 view.set_cursor_visible(false);
                 view.buffer().set_text(text);
                 let copy = suggested_button(&gettext("Copy"));
                 let text = text.clone();
-                copy.connect_clicked(move |button| button.clipboard().set_text(&text));
+                let toasts = self.toasts.clone();
+                copy.connect_clicked(move |button| {
+                    button.clipboard().set_text(&text);
+                    toasts.add_toast(adw::Toast::new(&gettext("Text copied")));
+                });
                 status_page(
                     None,
                     &gettext("Text Received"),

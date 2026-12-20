@@ -210,7 +210,7 @@
 <li>Both sides can cancel a transfer at any time; what has arrived whole stays.</li>
 <li>Text arrives in the window, ready to be copied.</li>
 <li>The name other devices see can be changed in Preferences.</li>
-<li>If no device is found, Beam suggests what to check, with a ready command for the firewall of Fedora.</li>
+<li>If no device is found, Beam suggests what to check, with a ready command for systems with firewalld.</li>
 <li>Beam is available in English and Polish.</li>
 </ul>
 </section>
@@ -230,7 +230,7 @@ flatpak install --user bojanowski me.bojanowski.Beam</code></pre>
 <p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it. Flatpak takes the GNOME runtime from Flathub. A package installed this way does not update itself; install a newer release the same way.</p>
 <pre><code>flatpak install --user me.bojanowski.Beam.flatpak</code></pre>
 <h3>From source</h3>
-<p>Requires GTK 4.16 and libadwaita 1.6 or newer, Rust 1.92 and Meson.</p>
+<p>Requires GTK 4.18 and libadwaita 1.8 or newer, Rust 1.92 and Meson.</p>
 <pre><code>git clone https://github.com/TomaszBojanowski/beam.git
 cd beam
 meson setup build --buildtype=release

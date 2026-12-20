@@ -56,7 +56,7 @@ update itself.
 
 ## Building
 
-Beam needs GTK 4.16 and libadwaita 1.6 or newer, Rust 1.92 and Meson.
+Beam needs GTK 4.18 and libadwaita 1.8 or newer, Rust 1.92 and Meson.
 
     meson setup build -Dprofile=development
     ninja -C build

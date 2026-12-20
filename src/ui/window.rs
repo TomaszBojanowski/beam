@@ -24,7 +24,7 @@ impl Window {
     pub fn new(ui: &Rc<Ui>) -> Rc<Self> {
         let toasts = adw::ToastOverlay::new();
         let send = Send::new(ui, toasts.clone());
-        let receive = Receive::new(&ui.app, ui.unread.clone());
+        let receive = Receive::new(&ui.app, ui.unread.clone(), toasts.clone());
 
         let stack = adw::ViewStack::new();
         stack.add_titled_with_icon(
@@ -175,6 +175,7 @@ impl Drop for Window {
 fn main_menu() -> gtk::MenuButton {
     let menu = gio::Menu::new();
     menu.append(Some(&gettext("_Preferences")), Some("app.settings"));
+    menu.append(Some(&gettext("_Keyboard Shortcuts")), Some("app.shortcuts"));
     menu.append(Some(&gettext("_About Beam")), Some("app.about"));
     menu.append(Some(&gettext("_Quit")), Some("app.quit"));
     gtk::MenuButton::builder()

@@ -35,7 +35,7 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
             "network-server-symbolic",
             gettext("Firewall"),
             gettext(
-                "It has to let port 53317 through (TCP and UDP). On Fedora, this command opens it:",
+                "It has to let port 53317 through (TCP and UDP). On Fedora Workstation it is already open. On other systems with firewalld, this command opens it:",
             ),
         ),
     ] {

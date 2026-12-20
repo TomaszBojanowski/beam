@@ -264,6 +264,23 @@ impl Ui {
         dialog.present(Some(&self.window().widget));
     }
 
+    fn show_shortcuts(self: &Rc<Self>) {
+        let section = adw::ShortcutsSection::new(None);
+        // The keys come from the actions.
+        for (title, action) in [
+            (gettext("Preferences"), "app.settings"),
+            (gettext("Keyboard Shortcuts"), "app.shortcuts"),
+            (gettext("Close Window"), "window.close"),
+            (gettext("Quit"), "app.quit"),
+        ] {
+            section.add(adw::ShortcutsItem::from_action(&title, action));
+        }
+        let dialog = adw::ShortcutsDialog::new();
+        dialog.add(section);
+        add_quit_shortcut(&dialog);
+        dialog.present(Some(&self.window().widget));
+    }
+
     /// What the menu, the buttons and the notifications do.
     fn add_actions(self: &Rc<Self>) {
         let settings = gio::ActionEntry::builder("settings")
@@ -271,6 +288,13 @@ impl Ui {
                 #[strong(rename_to = ui)]
                 self,
                 move |_: &adw::Application, _, _| ui.show_settings()
+            ))
+            .build();
+        let shortcuts = gio::ActionEntry::builder("shortcuts")
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| ui.show_shortcuts()
             ))
             .build();
         let about = gio::ActionEntry::builder("about")
@@ -320,10 +344,21 @@ impl Ui {
                 }
             })
             .build();
-        self.app
-            .add_action_entries([settings, about, quit, show_received, answer, open_folder]);
+        self.app.add_action_entries([
+            settings,
+            shortcuts,
+            about,
+            quit,
+            show_received,
+            answer,
+            open_folder,
+        ]);
         self.app
             .set_accels_for_action("app.settings", &["<Control>comma"]);
+        self.app
+            .set_accels_for_action("app.shortcuts", &["<Control>question"]);
+        self.app
+            .set_accels_for_action("window.close", &["<Control>w"]);
         self.app.set_accels_for_action("app.quit", &["<Control>q"]);
     }
 }
@@ -405,11 +440,19 @@ fn suggested_button(label: &str) -> gtk::Button {
 }
 
 fn progress_bar() -> gtk::ProgressBar {
-    gtk::ProgressBar::builder().show_text(true).build()
+    let bar = gtk::ProgressBar::builder().show_text(true).build();
+    set_accessible_name(&bar, &gettext("Progress"));
+    bar
 }
 
-/// A frame with multiline text. Returns the frame and the text in it.
-fn text_area() -> (gtk::ScrolledWindow, gtk::TextView) {
+/// Tells screen readers what the widget is, when nothing on the screen names it.
+fn set_accessible_name(widget: &impl IsA<gtk::Accessible>, name: &str) {
+    widget.update_property(&[gtk::accessible::Property::Label(name)]);
+}
+
+/// A frame with multiline text, and its name for screen readers. Returns the frame and the text in
+/// it.
+fn text_area(name: &str) -> (gtk::ScrolledWindow, gtk::TextView) {
     let text = gtk::TextView::builder()
         .wrap_mode(gtk::WrapMode::WordChar)
         .top_margin(12)
@@ -417,6 +460,7 @@ fn text_area() -> (gtk::ScrolledWindow, gtk::TextView) {
         .left_margin(12)
         .right_margin(12)
         .build();
+    set_accessible_name(&text, name);
     let frame = gtk::ScrolledWindow::builder()
         .child(&text)
         .hscrollbar_policy(gtk::PolicyType::Never)

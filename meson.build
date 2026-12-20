@@ -26,8 +26,8 @@ else
   app_name = 'Beam'
 endif
 
-gtk_dep = dependency('gtk4', version: '>= 4.16')
-adw_dep = dependency('libadwaita-1', version: '>= 1.6')
+gtk_dep = dependency('gtk4', version: '>= 4.18')
+adw_dep = dependency('libadwaita-1', version: '>= 1.8')
 
 cargo = find_program('cargo')
 

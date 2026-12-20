@@ -234,11 +234,11 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
 - Nieudane przesyłanie podaje powód: brak miejsca na dysku, folder bez możliwości zapisu, nieczytelny
   plik (z nazwą), błąd zgłoszony przez drugą stronę. „Połączenie zostało przerwane” tylko wtedy, gdy
   naprawdę zostało.
-- Zapory nie wykrywamy. Jest tylko wskazówka „Nie widzisz urządzeń?” przy pustej liście.
+- Zapory nie wykrywamy. Jest tylko wskazówka „Nie widać urządzeń?” przy pustej liście.
 - „Odebrano N plików” ma przycisk „Otwórz folder” (przy folderze otwiera odebrany folder), a kliknięcie
-  powiadomienia otwiera okno na stronie wyniku. Powiadomienie jest pilne, bo GNOME tylko w takich
-  pokazuje przyciski od razu, a nie dopiero pod kursorem. Dlatego zostaje na ekranie, aż ktoś je
-  zamknie; nowa prośba o odbiór je zastępuje.
+  powiadomienia otwiera okno na stronie wyniku. Jest zwykłe: przycisk pojawia się pod kursorem. Pilna
+  jest tylko prośba o odbiór, bo na nią jest minuta; pilne powiadomienia GNOME pokazuje także w trybie
+  „Nie przeszkadzać” i zostawia na ekranie.
 
 ### Testy a sesja użytkownika
 
