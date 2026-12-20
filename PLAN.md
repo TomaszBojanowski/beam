@@ -34,6 +34,14 @@ miejsca:
 - **Uszkodzony certyfikat** nie może zatrzymać Beam: zapis w jednym kroku, nieczytelny zastępujemy
   nowym, a gdy nie da się zapisać, mówimy o tym.
 - **Nazwy plików z urządzeń Apple** ujednolicamy do NFC („ę” jako jeden znak).
+- **Cairo zamiast Vulkana (audyt nr 17).** Ręczna próba Tomasza z `GSK_RENDERER=cairo` (2026-12-20):
+  wygląd poprawny i płynnie (przełączanie Wyślij/Odbierz, Preferencje, wysyłanie pliku na telefon).
+  Zostaje pomiar: `build-aux/pomiar-lekkosci.py`, pamięć Beama (PSS) przy otwartym oknie i w tle,
+  z rendererem domyślnym i z Cairo, w izolowanej sesji (`build-aux/sesja.sh`). Jeśli Cairo przy
+  otwartym oknie oszczędza co najmniej 15 MiB, ustawiamy je w manifeście Flatpaka (`finish-args`:
+  `--env=GSK_RENDERER=cairo`; użytkownik może to zmienić przez `flatpak override`) i sprawdzamy, czy
+  rozgrzewka z `src/ui/warm_up.rs` jest jeszcze potrzebna. Jeśli mniej, zostaje renderer domyślny,
+  a nr 17 zamykamy z wynikiem pomiaru.
 
 Potem nowe funkcje:
 
@@ -46,11 +54,15 @@ Potem nowe funkcje:
   wszystkich. Domyślnie wyłączone.
 - **Historia odebranych plików:** prosta lista z możliwością otwarcia pliku i folderu oraz
   wyczyszczenia historii.
+- **Domyślna nazwa urządzenia:** ładna nazwa komputera z Ustawień GNOME (`PrettyHostname`
+  z `org.freedesktop.hostname1`), a dopiero gdy jej brak, nazwa hosta. Nazwa ustawiona ręcznie
+  w Preferencjach zawsze ma pierwszeństwo. Tę kolejność `src/settings.rs` ma od 0.1.0, a Flatpak ma
+  dostęp do `hostname1`. Do zrobienia: test tej kolejności, próba we Flatpaku po zmianie nazwy
+  w Ustawieniach GNOME i jedna poprawka: nazwa wpisana ręcznie, taka sama jak nazwa komputera, dziś
+  nie jest zapamiętywana, więc po zmianie nazwy komputera Beam przyjmuje nową. Ma zostać.
 
 Przy okazji (pakiet 6 z audytu):
 
-- **Rysowanie przez Cairo** zamiast Vulkana: do decyzji po próbach na prawdziwym ekranie. Okno zajmuje
-  wtedy około 60 MiB mniej, a rozgrzewka z `src/ui/warm_up.rs` jest zbędna.
 - **„Spróbuj ponownie”** po nieudanym wysłaniu, z tymi samymi plikami.
 - **Nazwa pliku w prośbie**, gdy jest tylko jeden.
 - **Nazwa komputera** pobierana raz, a nie przy każdym otwarciu okna.
