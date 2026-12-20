@@ -13,6 +13,7 @@ use std::{
 };
 
 use gettextrs::gettext;
+use gtk::glib;
 
 /// Keeps some space for " (1)" and ".part" below the usual limit of 255 bytes.
 const MAX_NAME_LEN: usize = 240;
@@ -231,12 +232,17 @@ fn with_free_name<T>(
 }
 
 /// Splits a name from the sender into folders and the file name. Parts that could lead outside are
-/// left out, like ".." or the root of an absolute path.
+/// left out, like ".." or the root of an absolute path. Letters are composed (NFC), as on Linux:
+/// iPhones and Macs send "ę" as "e" and a separate ogonek, which looks the same, but is another
+/// name.
 fn clean(name: &str) -> Vec<String> {
     name.split(['/', '\\'])
         .map(|part| {
             let part: String = part.chars().filter(|c| !c.is_control()).collect();
-            part.trim().to_owned()
+            String::from(glib::normalize(
+                part.trim(),
+                glib::NormalizeMode::DefaultCompose,
+            ))
         })
         .filter(|part| !matches!(part.as_str(), "" | "." | ".."))
         .collect()
@@ -439,6 +445,21 @@ mod tests {
 
         assert_eq!(root.list(), ["film (1).mov", "film (2).mov", "film.mov"]);
         assert_eq!(fs::read(root.0.join("film.mov")).unwrap(), b"other");
+    }
+
+    #[test]
+    fn names_from_apple_devices_are_composed() {
+        // "Góry/zdjęcie.jpg", as an iPhone sends it.
+        let decomposed = "Go\u{301}ry/zdje\u{328}cie.jpg";
+        assert_eq!(clean(decomposed), ["Góry", "zdjęcie.jpg"]);
+        assert_eq!(common_folder([decomposed]).as_deref(), Some("Góry"));
+
+        let root = Root::new();
+        let destination = root.destination(&[]);
+        receive(&destination, "zdjęcie.jpg");
+        // The same name: it must not be saved next to it as another file that looks the same.
+        receive(&destination, "zdje\u{328}cie.jpg");
+        assert_eq!(root.list(), ["zdjęcie (1).jpg", "zdjęcie.jpg"]);
     }
 
     #[test]
