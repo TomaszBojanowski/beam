@@ -25,13 +25,31 @@ const ANNOUNCE_DELAYS: [Duration; 3] = [
     Duration::from_millis(2000),
 ];
 
-/// Announces this device to the network and reports other ones.
-pub async fn run(client: &Client, events: &Sender<Event>) -> io::Result<()> {
+/// Announces this device to the network and reports other ones. Starts again whenever our name or
+/// the network changes.
+pub async fn run(client: &Client, events: &Sender<Event>) {
+    let mut own = client.own.clone();
+    loop {
+        let changed = tokio::select! {
+            changed = own.changed() => changed,
+            Err(e) = discover(client, events) => {
+                // There is no network yet, for example just after logging in.
+                log::warn!("Could not look for devices: {e}");
+                let _ = events.send(Event::Online(false)).await;
+                own.changed().await
+            }
+        };
+        if changed.is_err() {
+            return;
+        }
+    }
+}
+
+async fn discover(client: &Client, events: &Sender<Event>) -> io::Result<()> {
     let socket = Arc::new(bind()?);
-    tokio::try_join!(
-        listen(&socket, client, events),
-        announce(&socket, &client.own),
-    )?;
+    let _ = events.send(Event::Online(true)).await;
+    let own = client.own.borrow().clone();
+    tokio::try_join!(listen(&socket, client, events), announce(&socket, &own))?;
     Ok(())
 }
 
@@ -61,7 +79,7 @@ async fn listen(
                 continue;
             }
         };
-        if message.info.fingerprint == client.own.fingerprint {
+        if message.info.fingerprint == client.own.borrow().fingerprint {
             continue;
         }
 
@@ -116,7 +134,8 @@ async fn introduce(
             log::debug!("Could not send /register to {alias} ({ip}): {e:?}");
             // Only announcements expect a response.
             if announced {
-                match send(&socket, &client.own, false).await {
+                let own = client.own.borrow().clone();
+                match send(&socket, &own, false).await {
                     Ok(()) => log::debug!("Sent response to {MULTICAST_ADDR}:{PORT}"),
                     Err(e) => log::warn!("Could not send response: {e}"),
                 }

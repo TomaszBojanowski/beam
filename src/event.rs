@@ -1,6 +1,6 @@
 //! What the network thread reports to the window.
 
-use std::{io, net::IpAddr};
+use std::{io, net::IpAddr, path::PathBuf};
 
 use async_channel::Receiver;
 use tokio::sync::oneshot;
@@ -16,6 +16,8 @@ pub struct Device {
 pub enum Event {
     /// The fingerprint of the device has been verified.
     Found(Device),
+    /// Whether there is a network to look for devices in.
+    Online(bool),
     /// The network thread could not start or has stopped.
     Failed(io::Error),
     Text {
@@ -40,5 +42,5 @@ pub enum Update {
     /// From 0 to 1.
     Progress(f64),
     /// `saved` is less than the number of files if the transfer was interrupted.
-    Done { saved: usize },
+    Done { saved: usize, folder: PathBuf },
 }

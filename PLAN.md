@@ -11,8 +11,8 @@ Jedyne źródło prawdy o protokole: <https://github.com/localsend/protocol> (RE
 - **Etap 2:** odbieranie (serwer HTTPS z certyfikatem self-signed, okno akceptacji,
   zapis do `~/Pobrane`, odbiór tekstu)
 - **Etap 3:** wysyłanie (pliki, przeciąganie, tekst, postęp, anulowanie)
-- **Etap 4:** ustawienia (nazwa urządzenia, folder), działanie w tle, komunikat
-  o firewallu (port 53317)
+- **Etap 4:** ustawienia (nazwa urządzenia, folder), działanie w tle, powiadomienia
+  systemowe, wskazówka o firewallu (port 53317)
 - **Etap 5:** Flatpak, tłumaczenia, metainfo, ikona
 
 ## Poza MVP
@@ -37,11 +37,12 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
   wysłać N plików (rozmiar)”, „Odrzuć” / „Przyjmij”; aplikacja sama przełącza się na tę kartę) →
   postęp → koniec („Odebrano N plików”, „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
   „Kopiuj” i „Gotowe”.
-- Powiadomienia systemowe i działanie w tle: etap 4.
+- Ustawienia (AdwPreferencesDialog) i „Zakończ” są w menu głównym w nagłówku.
+- Powiadomienia systemowe tylko wtedy, gdy okno jest ukryte lub nieaktywne.
 
 ## Stan
 
-Etapy 1–3 są gotowe.
+Etapy 1–4 są gotowe.
 
 ### Wykrywanie i tożsamość urządzeń
 
@@ -66,6 +67,26 @@ Tam, gdzie specyfikacja milczy:
   najpóźniej po minucie, żeby nie blokować innych.
 - `POST /cancel` działa w obie strony: odbiorca też może nim przerwać nasze wysyłanie.
 - Zamknięcie Beam w trakcie odbierania usuwa niepełne pliki.
+
+### Ustawienia, działanie w tle i powiadomienia
+
+- Ustawienia są w `~/.config/beam/settings.json`. Puste pola oznaczają wartości domyślne.
+- Zmiana nazwy lub sieci uruchamia wykrywanie od nowa, razem z ogłoszeniem. Dzięki temu Beam
+  może wystartować przed połączeniem z Wi-Fi.
+- Zmiana folderu działa od następnej przesyłki. Trwająca kończy się w poprzednim.
+- Autostart uruchamia `beam --gapplication-service`: to wbudowana opcja GApplication, start bez
+  pokazywania okna.
+- Powiadomienia i portal Background wymagają zainstalowanego pliku `.desktop`. Do czasu Flatpaka
+  instaluje go polecenie (w katalogu projektu, po `cargo build`):
+
+  ```sh
+  sed "s|^Exec=beam|Exec=$PWD/target/debug/beam|" data/me.bojanowski.Beam.desktop \
+    > ~/.local/share/applications/me.bojanowski.Beam.desktop
+  ```
+
+- Zapory nie wykrywamy. Jest tylko wskazówka „Nie widzisz urządzeń?” przy pustej liście.
+- Flatpak (etap 5) potrzebuje dostępu do `org.freedesktop.hostname1` na szynie systemowej, żeby
+  odczytać nazwę komputera.
 
 ## Na później
 

@@ -17,6 +17,7 @@ use axum::{
     routing::{get, post},
 };
 use axum_server::{tls::TlsInfo, tls_rustls::RustlsConfig};
+use tokio::sync::watch;
 
 use crate::{
     client::Client,
@@ -27,7 +28,7 @@ use crate::{
 
 #[derive(Clone)]
 struct Context {
-    own: InfoResponse,
+    own: watch::Receiver<DeviceInfo>,
     events: Sender<Event>,
 }
 
@@ -40,7 +41,7 @@ pub fn bind() -> io::Result<TcpListener> {
 pub async fn run(
     listener: TcpListener,
     client: &Client,
-    folder: PathBuf,
+    folder: watch::Receiver<PathBuf>,
     events: Sender<Event>,
 ) -> io::Result<()> {
     let tls = tls::server_config(&client.identity).map_err(io::Error::other)?;
@@ -49,7 +50,7 @@ pub async fn run(
         .route("/api/localsend/v2/register", post(register))
         .route("/api/localsend/v2/info", get(info))
         .with_state(Context {
-            own: (&*client.own).into(),
+            own: client.own.clone(),
             events: events.clone(),
         })
         .merge(receive::routes(events, folder, client.sessions.clone()));
@@ -60,6 +61,12 @@ pub async fn run(
         })
         .serve(app.into_make_service_with_connect_info::<SocketAddr>())
         .await
+}
+
+impl Context {
+    fn info(&self) -> Json<InfoResponse> {
+        Json((&*self.own.borrow()).into())
+    }
 }
 
 /// Whether the client has proven, with its certificate, that the fingerprint is its own.
@@ -86,7 +93,7 @@ async fn register(
         };
         let _ = context.events.send(Event::Found(device)).await;
     }
-    Json(context.own)
+    context.info()
 }
 
 async fn info(
@@ -94,5 +101,5 @@ async fn info(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
 ) -> Json<InfoResponse> {
     log::debug!("Received /info from {}", peer.ip());
-    Json(context.own)
+    context.info()
 }

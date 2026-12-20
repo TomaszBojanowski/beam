@@ -11,7 +11,8 @@ use adw::prelude::*;
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    count_files, locked_page, pill_button, progress_bar, status_page, suggested_button, text_area,
+    count_files, help, locked_page, pill_button, progress_bar, status_page, suggested_button,
+    text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -96,11 +97,20 @@ impl Send {
             .css_classes(["boxed-list"])
             .build();
         let list_status = status_page(Some(ICON), "Wybierz urządzenie", "", &[list.upcast_ref()]);
+        let no_devices = pill_button("Nie widzisz urządzeń?");
+        no_devices.connect_clicked(clone!(
+            #[weak]
+            toasts,
+            move |button| {
+                let button = button.clone();
+                glib::spawn_future_local(async move { help::show(&button, &toasts).await });
+            }
+        ));
         let searching = status_page(
             None,
             "Szukanie urządzeń…",
             "Otwórz LocalSend na drugim urządzeniu w tej samej sieci",
-            &[],
+            &[no_devices.upcast_ref()],
         );
         searching.set_paintable(Some(&adw::SpinnerPaintable::new(Some(&searching))));
         let devices_stack = gtk::Stack::new();

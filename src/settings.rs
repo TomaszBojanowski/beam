@@ -1,0 +1,139 @@
+//! What the user can change, stored next to the certificate.
+
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+use gtk::{
+    gio::{self, prelude::*},
+    glib,
+};
+use serde::{Deserialize, Serialize};
+
+const FILE: &str = "settings.json";
+const HOSTNAMED_TIMEOUT: Duration = Duration::from_secs(1);
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    name: Option<String>,
+    pub folder: Option<PathBuf>,
+    /// Keep receiving when the window is closed.
+    pub background: bool,
+    /// Start with the session, without showing the window.
+    pub autostart: bool,
+}
+
+impl Settings {
+    pub fn load(dir: &Path) -> Self {
+        let settings = match fs::read(dir.join(FILE)) {
+            Ok(json) => serde_json::from_slice(&json).map_err(io::Error::from),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(e),
+        };
+        settings.unwrap_or_else(|e| {
+            log::error!("Could not read the settings: {e}");
+            Self::default()
+        })
+    }
+
+    pub fn save(&self, dir: &Path) -> io::Result<()> {
+        let json = serde_json::to_vec_pretty(self)?;
+        fs::create_dir_all(dir)?;
+        // Replaces the file in one step, so that it is never half-written.
+        glib::file_set_contents(dir.join(FILE), &json).map_err(io::Error::other)
+    }
+
+    /// How other devices see us.
+    pub fn name(&self) -> String {
+        self.name.clone().unwrap_or_else(computer_name)
+    }
+
+    /// An empty name restores the default one.
+    pub fn set_name(&mut self, name: &str) {
+        let name = name.trim();
+        self.name = (!name.is_empty() && name != computer_name()).then(|| name.to_owned());
+    }
+
+    /// Where received files are saved.
+    pub fn folder(&self) -> PathBuf {
+        self.folder
+            .clone()
+            .or_else(|| glib::user_special_dir(glib::UserDirectory::Downloads))
+            .unwrap_or_else(glib::home_dir)
+    }
+}
+
+/// The directory with the settings and the certificate.
+pub fn dir() -> PathBuf {
+    glib::user_config_dir().join("beam")
+}
+
+/// The name from the system settings, like "Tom's laptop", or the host name if it is not set.
+fn computer_name() -> String {
+    match pretty_hostname() {
+        Ok(name) if !name.is_empty() => name,
+        Ok(_) => glib::host_name().into(),
+        Err(e) => {
+            log::debug!("Could not read the pretty host name: {e}");
+            glib::host_name().into()
+        }
+    }
+}
+
+fn pretty_hostname() -> Result<String, glib::Error> {
+    const NAME: &str = "org.freedesktop.hostname1";
+    let reply = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE)?.call_sync(
+        Some(NAME),
+        "/org/freedesktop/hostname1",
+        "org.freedesktop.DBus.Properties",
+        "Get",
+        Some(&(NAME, "PrettyHostname").to_variant()),
+        None,
+        gio::DBusCallFlags::NONE,
+        HOSTNAMED_TIMEOUT.as_millis() as i32,
+        gio::Cancellable::NONE,
+    )?;
+    let name = reply.child_value(0).as_variant();
+    Ok(name.and_then(|name| name.get()).unwrap_or_default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_are_kept_between_runs() {
+        let dir = std::env::temp_dir().join(format!("beam-test-{}", uuid::Uuid::new_v4()));
+        assert_eq!(Settings::load(&dir), Settings::default());
+
+        let mut settings = Settings {
+            folder: Some("/tmp/a & b".into()),
+            background: true,
+            ..Settings::default()
+        };
+        settings.set_name("  Laptop Tomka ");
+        settings.save(&dir).unwrap();
+        assert_eq!(Settings::load(&dir), settings);
+        assert_eq!(settings.name(), "Laptop Tomka");
+
+        // Files from other versions may lack some values or have unknown ones.
+        fs::write(dir.join(FILE), r#"{ "background": true, "new": 1 }"#).unwrap();
+        assert!(Settings::load(&dir).background);
+        fs::write(dir.join(FILE), "{").unwrap();
+        assert_eq!(Settings::load(&dir), Settings::default());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn empty_name_restores_the_default() {
+        let mut settings = Settings::default();
+        settings.set_name("Beam");
+        assert_eq!(settings.name.as_deref(), Some("Beam"));
+        settings.set_name("  ");
+        assert_eq!(settings.name, None);
+        assert!(!settings.name().is_empty());
+    }
+}

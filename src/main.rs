@@ -1,19 +1,22 @@
+mod background;
 mod client;
 mod discovery;
 mod event;
 mod network;
 mod protocol;
 mod server;
+mod settings;
 mod tls;
 mod ui;
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::{glib, glib::clone};
+use gtk::{gio, glib, glib::clone};
 
 use network::Network;
 use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
+use settings::Settings;
 
 const APP_ID: &str = "me.bojanowski.Beam";
 const SIGINT: i32 = 2;
@@ -23,9 +26,13 @@ fn main() -> glib::ExitCode {
     env_logger::init_from_env(env_logger::Env::default().default_filter_or("warn"));
 
     let app = adw::Application::builder().application_id(APP_ID).build();
-    app.connect_activate(|app| match app.active_window() {
-        Some(window) => window.present(),
-        None => start(app),
+    // Only the first instance starts up. When it starts with the session, it is not activated, so
+    // the window stays hidden.
+    app.connect_startup(start);
+    app.connect_activate(|app| {
+        if let Some(window) = app.active_window() {
+            window.present();
+        }
     });
     // Closes the app properly, so that incomplete files are removed.
     for signal in [SIGINT, SIGTERM] {
@@ -47,26 +54,30 @@ fn main() -> glib::ExitCode {
 }
 
 fn start(app: &adw::Application) {
-    let identity = Identity::load_or_create(&glib::user_config_dir().join("beam"))
-        .expect("cannot read or save the device certificate");
-    let own = own_info(identity.fingerprint.clone());
-    let name = own.alias.clone();
-    let folder =
-        glib::user_special_dir(glib::UserDirectory::Downloads).unwrap_or_else(glib::home_dir);
+    let dir = settings::dir();
+    let settings = Settings::load(&dir);
+    let identity =
+        Identity::load_or_create(&dir).expect("cannot read or save the device certificate");
+    let own = own_info(settings.name(), identity.fingerprint.clone());
 
-    let (network, events) = Network::start(own, identity, folder.clone());
+    let (network, events) = Network::start(own, identity, settings.folder());
     let network = Rc::new(network);
+    gio::NetworkMonitor::default().connect_network_changed(clone!(
+        #[strong]
+        network,
+        move |_, _| network.rediscover()
+    ));
     app.connect_shutdown(clone!(
         #[strong]
         network,
         move |_| network.stop()
     ));
-    ui::show(app, network, events, &name, folder);
+    ui::start(app, network, events, settings);
 }
 
-fn own_info(fingerprint: String) -> DeviceInfo {
+fn own_info(alias: String, fingerprint: String) -> DeviceInfo {
     DeviceInfo {
-        alias: glib::host_name().into(),
+        alias,
         version: protocol::VERSION.into(),
         device_model: Some("Linux".into()),
         device_type: Some(DeviceType::Desktop),

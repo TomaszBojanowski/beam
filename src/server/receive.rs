@@ -24,7 +24,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncWriteExt, BufWriter},
-    sync::oneshot,
+    sync::{oneshot, watch},
     time,
 };
 use uuid::Uuid;
@@ -50,7 +50,11 @@ type Error = (StatusCode, &'static str);
 
 const REJECTED: Error = (StatusCode::FORBIDDEN, "Rejected");
 
-pub fn routes(events: Sender<Event>, folder: PathBuf, outgoing: Sessions) -> Router {
+pub fn routes(
+    events: Sender<Event>,
+    folder: watch::Receiver<PathBuf>,
+    outgoing: Sessions,
+) -> Router {
     Router::new()
         .route(
             "/api/localsend/v2/prepare-upload",
@@ -60,7 +64,7 @@ pub fn routes(events: Sender<Event>, folder: PathBuf, outgoing: Sessions) -> Rou
         .route("/api/localsend/v2/cancel", post(cancel))
         .with_state(Receiver {
             events,
-            folder: folder.into(),
+            folder,
             session: Arc::default(),
             outgoing,
         })
@@ -69,7 +73,7 @@ pub fn routes(events: Sender<Event>, folder: PathBuf, outgoing: Sessions) -> Rou
 #[derive(Clone)]
 struct Receiver {
     events: Sender<Event>,
-    folder: Arc<PathBuf>,
+    folder: watch::Receiver<PathBuf>,
     /// Only one at a time.
     session: Arc<Mutex<Option<Session>>>,
     /// What we are sending, as `/cancel` works in both directions.
@@ -88,6 +92,8 @@ enum Session {
 struct Transfer {
     id: String,
     ip: IpAddr,
+    /// Stays the same even if the user chooses another one during the transfer.
+    folder: PathBuf,
     updates: Sender<Update>,
     /// Accepted files that are not being uploaded yet.
     waiting: HashMap<String, File>,
@@ -202,6 +208,7 @@ async fn prepare_upload(
     *receiver.session() = Some(Session::Active(Transfer {
         id: id.clone(),
         ip: peer.ip(),
+        folder: receiver.folder.borrow().clone(),
         updates,
         waiting,
         uploading: 0,
@@ -299,6 +306,7 @@ impl Receiver {
         if let Some(Session::Active(transfer)) = session.take() {
             let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
+                folder: transfer.folder,
             });
         }
     }
@@ -337,6 +345,7 @@ impl Receiver {
             session_id: query.session_id,
             file_id: query.file_id,
             file,
+            folder: transfer.folder.clone(),
             path: None,
             received: 0,
             outcome: Outcome::Failed,
@@ -358,6 +367,7 @@ struct Upload {
     session_id: String,
     file_id: String,
     file: File,
+    folder: PathBuf,
     path: Option<PathBuf>,
     received: u64,
     outcome: Outcome,
@@ -372,7 +382,7 @@ enum Outcome {
 
 impl Upload {
     async fn save(&mut self, body: Body) -> io::Result<()> {
-        let (path, file) = files::create(&self.receiver.folder, &self.file.info.file_name)?;
+        let (path, file) = files::create(&self.folder, &self.file.info.file_name)?;
         self.path = Some(path);
 
         let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));

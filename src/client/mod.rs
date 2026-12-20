@@ -18,7 +18,7 @@ use reqwest::{
     Body, StatusCode,
     header::{CONTENT_LENGTH, CONTENT_TYPE},
 };
-use tokio::io::AsyncReadExt;
+use tokio::{io::AsyncReadExt, sync::watch};
 use tokio_util::{io::ReaderStream, sync::CancellationToken};
 use uuid::Uuid;
 
@@ -39,7 +39,8 @@ const READ_BUFFER: usize = 256 * 1024;
 
 #[derive(Clone)]
 pub struct Client {
-    pub own: Arc<DeviceInfo>,
+    /// Changes with the name of this device.
+    pub own: watch::Receiver<DeviceInfo>,
     pub identity: Arc<Identity>,
     pub sessions: Sessions,
 }
@@ -102,11 +103,12 @@ fn find_tls_error<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'
 impl Client {
     /// Tells `device` about us. Success also proves that its fingerprint is genuine.
     pub async fn register(&self, device: &Device) -> Result<(), Error> {
+        let own = self.own.borrow().clone();
         let response = self
             .connect(device)?
             .post(url(device, "register"))
             .timeout(REGISTER_TIMEOUT)
-            .json(&*self.own)
+            .json(&own)
             .send()
             .await?;
         match response.status() {
@@ -127,10 +129,11 @@ impl Client {
         let offer = Offer::new(files).await.map_err(Error::File)?;
         let http = self.connect(&device)?;
 
+        let info = self.own.borrow().clone();
         let request = http
             .post(url(&device, "prepare-upload"))
             .json(&PrepareUploadRequest {
-                info: (*self.own).clone(),
+                info,
                 files: offer.infos.clone(),
             })
             .send();

@@ -1,30 +1,32 @@
 //! The window: two tabs, and each step in them is a separate page.
 
+mod help;
+mod notifications;
 mod receive;
 mod send;
+mod settings;
 
-use std::{io, path::PathBuf, rc::Rc};
+use std::{io, rc::Rc};
 
 use adw::prelude::*;
 use async_channel::Receiver;
-use gtk::{gdk, glib, glib::clone};
+use gtk::{gdk, gio, glib, glib::clone};
 
-use crate::{event::Event, network::Network};
+use crate::{event::Event, network::Network, settings::Settings};
 use receive::Receive;
 use send::Send;
+use settings::Editor;
 
-/// Shows the window and handles `events`. The device is visible to others as `name`, and received
-/// files are in `folder`.
-pub fn show(
+/// Creates the window, without showing it, and handles `events`.
+pub fn start(
     app: &adw::Application,
     network: Rc<Network>,
     events: Receiver<Event>,
-    name: &str,
-    folder: PathBuf,
+    settings: Settings,
 ) {
     let toasts = adw::ToastOverlay::new();
-    let send = Send::new(network, toasts.clone());
-    let receive = Receive::new(name, folder);
+    let send = Send::new(network.clone(), toasts.clone());
+    let receive = Receive::new(app);
 
     let stack = adw::ViewStack::new();
     stack.add_titled_with_icon(&send.nav, Some("send"), "Wyślij", "send-to-symbolic");
@@ -42,6 +44,7 @@ pub fn show(
         .build();
     let header = adw::HeaderBar::builder().title_widget(&switcher).build();
     header.pack_start(&back_button(&stack, [&send.nav, &receive.nav]));
+    header.pack_end(&main_menu());
     let switcher_bar = adw::ViewSwitcherBar::builder().stack(&stack).build();
     let banner = adw::Banner::builder().use_markup(false).build();
 
@@ -91,34 +94,168 @@ pub fn show(
         }
     ));
     window.add_controller(drop);
-    window.present();
 
+    let editor = Editor::new(
+        settings,
+        clone!(
+            #[strong]
+            receive,
+            #[weak]
+            window,
+            move |settings| {
+                network.set_name(settings.name());
+                network.set_folder(settings.folder());
+                receive.set_name(&settings.name());
+                window.set_hide_on_close(settings.background);
+            }
+        ),
+    );
+    // Dialogs would cover the page.
+    let show_received = clone!(
+        #[weak]
+        window,
+        #[weak]
+        stack,
+        move || {
+            if let Some(dialog) = window.visible_dialog() {
+                dialog.force_close();
+            }
+            stack.set_visible_child_name("receive");
+        }
+    );
+    add_actions(app, &window, &receive, editor, show_received.clone());
+    window.connect_is_active_notify(clone!(
+        #[weak]
+        app,
+        move |window| {
+            if window.is_active() {
+                notifications::withdraw_all(&app);
+            }
+        }
+    ));
+    app.connect_shutdown(notifications::withdraw_all);
+
+    let app = app.clone();
     glib::spawn_future_local(async move {
         while let Ok(event) = events.recv().await {
             match event {
                 Event::Found(device) => send.add_device(device),
+                Event::Online(online) => {
+                    banner.set_title("Brak połączenia z siecią");
+                    banner.set_revealed(!online);
+                }
                 Event::Failed(error) => {
-                    let hint = match error.kind() {
-                        io::ErrorKind::AddrInUse => {
-                            "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend"
-                        }
-                        _ => "Sprawdź połączenie z siecią",
-                    };
                     log::error!("Network failed: {error}");
-                    banner.set_title(&format!("{hint} i uruchom Beam ponownie"));
+                    banner.set_title(match error.kind() {
+                        io::ErrorKind::AddrInUse => {
+                            "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom \
+                             Beam ponownie"
+                        }
+                        _ => "Sieć nie działa. Uruchom Beam ponownie",
+                    });
                     banner.set_revealed(true);
                 }
                 Event::Text { sender, text } => {
-                    stack.set_visible_child_name("receive");
+                    show_received();
+                    notifications::text(&app, &sender);
                     receive.show_text(sender, text);
                 }
                 Event::Request(request) => {
-                    stack.set_visible_child_name("receive");
+                    show_received();
                     glib::spawn_future_local(receive.clone().handle(request));
                 }
             }
         }
     });
+}
+
+/// What the menu, the buttons and the notifications do.
+fn add_actions(
+    app: &adw::Application,
+    window: &adw::ApplicationWindow,
+    receive: &Rc<Receive>,
+    editor: Rc<Editor>,
+    show_received: impl Fn() + 'static,
+) {
+    let settings = gio::ActionEntry::builder("settings")
+        .activate(clone!(
+            #[weak]
+            window,
+            move |_: &adw::Application, _, _| editor.show_dialog(&window)
+        ))
+        .build();
+    let quit = gio::ActionEntry::builder("quit")
+        .activate(|app: &adw::Application, _, _| app.quit())
+        .build();
+    let show_received = gio::ActionEntry::builder("show-received")
+        .activate(clone!(
+            #[weak]
+            window,
+            move |_: &adw::Application, _, _| {
+                show_received();
+                window.present();
+            }
+        ))
+        .build();
+    // The number of the transfer, and whether it is accepted.
+    let answer = gio::ActionEntry::builder("answer")
+        .parameter_type(Some(&<(u32, bool)>::static_variant_type()))
+        .activate(clone!(
+            #[strong]
+            receive,
+            move |_: &adw::Application, _, parameter| {
+                if let Some((transfer, accepted)) = parameter.and_then(glib::Variant::get) {
+                    receive.answer(transfer, accepted);
+                }
+            }
+        ))
+        .build();
+    let open_folder = gio::ActionEntry::builder("open-folder")
+        .parameter_type(Some(&String::static_variant_type()))
+        .activate(|app: &adw::Application, _, parameter| {
+            if let Some(uri) = parameter.and_then(glib::Variant::str) {
+                open_folder(app, &gio::File::for_uri(uri));
+            }
+        })
+        .build();
+    app.add_action_entries([settings, quit, show_received, answer, open_folder]);
+    app.set_accels_for_action("app.settings", &["<Control>comma"]);
+    app.set_accels_for_action("app.quit", &["<Control>q"]);
+}
+
+fn open_folder(app: &adw::Application, folder: &gio::File) {
+    let window = app.active_window().filter(|window| window.is_visible());
+    gtk::FileLauncher::new(Some(folder)).launch(
+        window.as_ref(),
+        gio::Cancellable::NONE,
+        |result| {
+            if let Err(e) = result {
+                log::warn!("Could not open the folder: {e}");
+            }
+        },
+    );
+}
+
+/// Dialogs do not let shortcuts of the app through, but quitting should always work.
+fn add_quit_shortcut(dialog: &impl IsA<gtk::Widget>) {
+    let shortcuts = gtk::ShortcutController::new();
+    shortcuts.add_shortcut(gtk::Shortcut::new(
+        gtk::ShortcutTrigger::parse_string("<Control>q"),
+        Some(gtk::NamedAction::new("app.quit")),
+    ));
+    dialog.add_controller(shortcuts);
+}
+
+fn main_menu() -> gtk::MenuButton {
+    let menu = gio::Menu::new();
+    menu.append(Some("Ustawienia"), Some("app.settings"));
+    menu.append(Some("Zakończ"), Some("app.quit"));
+    gtk::MenuButton::builder()
+        .icon_name("open-menu-symbolic")
+        .tooltip_text("Menu główne")
+        .menu_model(&menu)
+        .primary(true)
+        .build()
 }
 
 /// Goes to the previous page of the visible tab, if there is one.
