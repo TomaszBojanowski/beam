@@ -6,6 +6,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     rc::Rc,
+    sync::Arc,
 };
 
 use adw::prelude::*;
@@ -13,13 +14,14 @@ use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    Devices, describe_files, help, locked_page, pill_button, progress_bar, status_page,
-    suggested_button, text_area,
+    Devices, describe_files, help,
+    pages::{Pages, TransferPage},
+    pill_button, status_page, suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
     event::Device,
-    files::{self, Found},
+    files,
     i18n::{fill, number},
     network::Network,
     protocol::DeviceType,
@@ -28,13 +30,15 @@ use crate::{
 const ICON: &str = "send-to-symbolic";
 
 pub struct Send {
-    pub nav: adw::NavigationView,
+    pub pages: Pages,
     start: adw::NavigationPage,
     devices: adw::NavigationPage,
     /// Shows `list_status`, or a spinner if there are no devices.
     devices_stack: gtk::Stack,
     list_status: adw::StatusPage,
     list: gtk::ListBox,
+    transfer: TransferPage,
+    result: ResultPage,
     found: Devices,
     /// By fingerprint.
     rows: RefCell<HashMap<String, adw::ActionRow>>,
@@ -47,7 +51,7 @@ pub struct Send {
 #[derive(Clone)]
 enum Payload {
     Files {
-        files: Vec<Found>,
+        files: Arc<[File]>,
         /// The name of the folder, if it is the only thing to send.
         folder: Option<String>,
     },
@@ -62,25 +66,23 @@ impl Payload {
         }
     }
 
-    fn files(&self) -> Vec<File> {
+    fn files(&self) -> Arc<[File]> {
         match self {
-            Self::Files { files, .. } => files
-                .iter()
-                .map(|Found { name, path }| File {
-                    name: name.clone(),
-                    // On Linux, content types are MIME types.
-                    mime: gio::content_type_guess(Some(path), None::<&[u8]>).0.into(),
-                    content: Content::Path(path.clone()),
-                })
-                .collect(),
+            Self::Files { files, .. } => files.clone(),
             // The same name as in the official app.
-            Self::Text(text) => vec![File {
+            Self::Text(text) => Arc::new([File {
                 name: format!("{}.txt", uuid::Uuid::new_v4()),
                 mime: "text/plain".to_owned(),
                 content: Content::Text(text.clone()),
-            }],
+            }]),
         }
     }
+}
+
+/// How a transfer has ended. Used again for every transfer.
+struct ResultPage {
+    page: adw::NavigationPage,
+    status: adw::StatusPage,
 }
 
 impl Send {
@@ -88,7 +90,8 @@ impl Send {
         let choose = suggested_button(&gettext("Choose Files"));
         let choose_folder = pill_button(&gettext("Choose Folder"));
         let write = pill_button(&gettext("Send Text"));
-        let start = adw::NavigationPage::new(
+        let pages = Pages::default();
+        let start = pages.page(
             &status_page(
                 Some(ICON),
                 &gettext("Send Files"),
@@ -131,17 +134,25 @@ impl Send {
         let devices_stack = gtk::Stack::new();
         devices_stack.add_child(&searching);
         devices_stack.add_child(&list_status);
-        let devices = adw::NavigationPage::new(&devices_stack, &gettext("Choose a Device"));
+        let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
-        let nav = adw::NavigationView::new();
-        nav.add(&start);
+        let transfer = TransferPage::new(&pages, ICON);
+        let done = suggested_button(&gettext("Done"));
+        let status = status_page(None, "", "", &[done.upcast_ref()]);
+        let result = ResultPage {
+            page: pages.locked_page(&status),
+            status,
+        };
+        pages.nav.add(&start);
         let this = Rc::new(Self {
-            nav,
+            pages,
             start,
             devices,
             devices_stack,
             list_status,
             list,
+            transfer,
+            result,
             found,
             rows: RefCell::default(),
             payload: RefCell::new(Payload::Text(String::new())),
@@ -169,6 +180,13 @@ impl Send {
             this,
             move |_| this.write_text()
         ));
+        done.connect_clicked(clone!(
+            #[weak]
+            this,
+            move |_| {
+                this.pages.nav.pop_to_page(&this.start);
+            }
+        ));
         for device in &*this.found.borrow() {
             this.show_device(device);
         }
@@ -181,11 +199,11 @@ impl Send {
 
     /// Whether there is anything more than the first page.
     pub fn has_pages(&self) -> bool {
-        self.nav.visible_page().as_ref() != Some(&self.start)
+        self.pages.nav.visible_page().as_ref() != Some(&self.start)
     }
 
     async fn choose_files(self: Rc<Self>) {
-        let window = self.nav.root().and_downcast::<gtk::Window>();
+        let window = self.pages.nav.root().and_downcast::<gtk::Window>();
         let dialog = gtk::FileDialog::builder()
             .title(gettext("Choose Files"))
             .build();
@@ -197,7 +215,7 @@ impl Send {
     }
 
     async fn choose_folder(self: Rc<Self>) {
-        let window = self.nav.root().and_downcast::<gtk::Window>();
+        let window = self.pages.nav.root().and_downcast::<gtk::Window>();
         let dialog = gtk::FileDialog::builder()
             .title(gettext("Choose Folder"))
             .build();
@@ -226,8 +244,9 @@ impl Send {
         }
         match files {
             Ok(files) if !files.is_empty() => {
-                self.nav.pop_to_page(&self.start);
-                self.choose_device(Payload::Files { files, folder });
+                self.pages.go_back(&self.start).await;
+                let files = files.into();
+                self.choose_device(Payload::Files { files, folder }).await;
             }
             Ok(_) if folder.is_some() => self.toast(&gettext("There are no files in this folder")),
             _ => self.toast(&gettext("Cannot read these files")),
@@ -249,7 +268,9 @@ impl Send {
             self,
             move |_| {
                 let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
-                this.choose_device(Payload::Text(text.into()));
+                glib::spawn_future_local(async move {
+                    this.choose_device(Payload::Text(text.into())).await;
+                });
             }
         ));
         let status = status_page(
@@ -258,15 +279,15 @@ impl Send {
             "",
             &[frame.upcast_ref(), next.upcast_ref()],
         );
-        self.nav
-            .push(&adw::NavigationPage::new(&status, &gettext("Send Text")));
+        let page = self.pages.page(&status, &gettext("Send Text"));
+        self.pages.nav.push(&page);
         view.grab_focus();
     }
 
-    fn choose_device(&self, payload: Payload) {
+    async fn choose_device(&self, payload: Payload) {
         self.list_status.set_description(Some(&payload.describe()));
         self.payload.replace(payload);
-        self.nav.push(&self.devices);
+        self.pages.push(&self.devices).await;
     }
 
     /// Adds a device to the list, or updates it.
@@ -312,34 +333,27 @@ impl Send {
             .network
             .send(device.clone(), self.payload.borrow().files());
 
-        let bar = progress_bar();
-        bar.set_visible(false);
-        let cancel = pill_button(&gettext("Cancel"));
-        let token = transfer.cancel.clone();
-        cancel.connect_clicked(move |_| token.cancel());
-        let status = status_page(
-            Some(ICON),
+        self.transfer.start(
             &gettext("Waiting for Acceptance…"),
             &describe_receiver(&what, &device.info.alias),
-            &[bar.upcast_ref(), cancel.upcast_ref()],
+            transfer.cancel,
         );
-        self.nav.push(&locked_page(&status));
-
         let this = self.clone();
         glib::spawn_future_local(async move {
+            this.pages.push(&this.transfer.page).await;
+            let sending = gettext("Sending…");
             while let Ok(fraction) = transfer.progress.recv().await {
-                status.set_title(&gettext("Sending…"));
-                bar.set_visible(true);
-                bar.set_fraction(fraction);
+                this.transfer.set_progress(&sending, fraction);
             }
             // The task fails only when the network has stopped.
             let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
+            this.pages.settled().await;
             this.sending.set(false);
             this.finish(&device, &what, result);
         });
     }
 
-    fn finish(self: &Rc<Self>, device: &Device, what: &str, result: Result<Sent, Error>) {
+    fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
         let name = &device.info.alias;
         let (title, description) = match result {
             Ok(Sent { saved, accepted }) if saved == accepted => {
@@ -358,7 +372,7 @@ impl Send {
                 return;
             }
             Err(Error::CancelledByUs) => {
-                self.nav.pop_to_page(&self.start);
+                self.pages.nav.pop_to_page(&self.start);
                 self.toast(&gettext("Sending canceled"));
                 return;
             }
@@ -387,17 +401,13 @@ impl Send {
         self.show_result("dialog-error-symbolic", &title, &description);
     }
 
-    fn show_result(self: &Rc<Self>, icon: &str, title: &str, description: &str) {
-        let done = suggested_button(&gettext("Done"));
-        done.connect_clicked(clone!(
-            #[weak(rename_to = this)]
-            self,
-            move |_| {
-                this.nav.pop_to_page(&this.start);
-            }
-        ));
-        let status = status_page(Some(icon), title, description, &[done.upcast_ref()]);
-        self.nav.push(&locked_page(&status));
+    fn show_result(&self, icon: &str, title: &str, description: &str) {
+        let ResultPage { page, status } = &self.result;
+        page.set_title(title);
+        status.set_icon_name(Some(icon));
+        status.set_title(title);
+        status.set_description(Some(&glib::markup_escape_text(description)));
+        self.pages.nav.push(page);
     }
 
     fn remove_device(&self, fingerprint: &str) {

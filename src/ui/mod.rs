@@ -4,9 +4,11 @@
 
 mod help;
 mod notifications;
+mod pages;
 mod receive;
 mod send;
 mod settings;
+mod warm_up;
 mod window;
 
 use std::{cell::RefCell, io, rc::Rc};
@@ -312,13 +314,6 @@ fn status_page(
         .build();
     status.set_icon_name(icon);
     status
-}
-
-/// The user can leave the page only with its buttons.
-fn locked_page(status: &adw::StatusPage) -> adw::NavigationPage {
-    let page = adw::NavigationPage::new(status, &status.title());
-    page.set_can_pop(false);
-    page
 }
 
 fn pill_button(label: &str) -> gtk::Button {

@@ -7,16 +7,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// A file with its name for the receiver. Files from folders have names like "folder/file", as in
-/// the official app.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Found {
-    pub name: String,
-    pub path: PathBuf,
-}
+use gtk::gio;
 
-/// Lists all files in `paths`. Takes a while for big folders.
-pub fn find(paths: &[PathBuf]) -> io::Result<Vec<Found>> {
+use crate::client::{Content, File};
+
+/// Lists all files in `paths`. Files from folders have names like "folder/file", as in the official
+/// app. Takes a while for big folders, so it must not be called by the thread of the window.
+pub fn find(paths: &[PathBuf]) -> io::Result<Vec<File>> {
     let mut found = Vec::new();
     for path in paths {
         add(path, name(path), &mut Vec::new(), &mut found)
@@ -35,7 +32,7 @@ fn add(
     path: &Path,
     name: String,
     parents: &mut Vec<PathBuf>,
-    found: &mut Vec<Found>,
+    found: &mut Vec<File>,
 ) -> io::Result<()> {
     // Follows links, as the official app does.
     let metadata = match fs::metadata(path) {
@@ -44,9 +41,11 @@ fn add(
         metadata => metadata?,
     };
     if metadata.is_file() {
-        found.push(Found {
+        found.push(File {
             name,
-            path: path.to_owned(),
+            // On Linux, content types are MIME types.
+            mime: gio::content_type_guess(Some(path), None::<&[u8]>).0.into(),
+            content: Content::Path(path.to_owned()),
         });
     } else if metadata.is_dir() {
         let real = path.canonicalize()?;

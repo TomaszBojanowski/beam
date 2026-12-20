@@ -170,6 +170,45 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 - We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
   z nikim, kto działa obok.
 
+### Płynność
+
+- **Jedno przejście naraz** (`src/ui/pages.rs`): nowa strona czeka, aż poprzednia skończy animację.
+  Libadwaita zeruje animację przerwaną w połowie i strona skacze.
+- **Strony przesyłania, prośby i wyniku wysyłania** powstają raz, potem zmienia się tylko ich treść.
+  Miejsce na pasek postępu jest od początku, żeby nic się nie przesuwało.
+- **Postęp** idzie do okna najwyżej 10 razy na sekundę (`src/pace.rs`), w obie strony.
+- **Listę plików i ich typy** przygotowuje osobny wątek, zanim zacznie się przejście.
+- **Pierwsze uruchomienie** po instalacji albo aktualizacji sterownika: sterownik grafiki kompiluje
+  program dla każdego nowego kształtu przy pierwszym rysowaniu. `src/ui/warm_up.rs` rysuje je raz,
+  niewidocznie, zaraz po pokazaniu okna. Musi to być w samym oknie: poza ekranem sterownik kompiluje
+  inne programy (sprawdzone). Zmiana modułu na `ngl` nie pomaga. Koszt: raz, około 0,15 s po pokazaniu
+  okna, jedna klatka trwa około 0,5 s (tak samo we Flatpaku). Przy następnych uruchomieniach go nie ma.
+- **Pomiar:** `build-aux/pomiar-plynnosci.py`. Beam z `BEAM_FRAME_STATS=1` zapisuje czas każdej klatki
+  do `beam-frame-stats.txt` w katalogu pamięci podręcznej, a skrypt sam przechodzi wysyłanie
+  i odbieranie w prywatnym GNOME Shell (2560×1440, 120 Hz, skala 1,25). Drugim urządzeniem jest
+  `build-aux/peer` na bibliotece LocalSend 1.19.1.
+- Prywatne sesje GNOME uruchamiamy z `--no-x11`: `/tmp` jest wspólne i bez tego zabierają numery
+  ekranów X prawdziwej sesji.
+
+Wyniki z 2026-12-20: klatki dłuższe niż 16,7 ms / najdłuższa klatka. „Ucięte” to przejścia przerwane
+w połowie. „Pierwsze” to pierwsze uruchomienie po instalacji, z pustą pamięcią podręczną sterownika.
+Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść okna wyboru plików.
+
+| Przejście | Przed | Po | Przed, `ngl` | Po, `ngl` |
+| --- | --- | --- | --- | --- |
+| start → urządzenia (pierwsze) | 4 / 74,9 ms | 0 / 16,5 ms | 7 / 108,1 ms | 0 / 16,6 ms |
+| urządzenia → czekanie (pierwsze) | 3 / 99,9 ms | 0 / 8,8 ms | 3 / 133,5 ms | 0 / 8,6 ms |
+| czekanie → wysłano (pierwsze) | 0 / 10,0 ms | 0 / 8,7 ms | 0 / 14,8 ms | 0 / 8,7 ms |
+| wysłano → start (pierwsze) | 0 / 8,7 ms | 0 / 8,9 ms | 0 / 16,3 ms | 0 / 8,8 ms |
+| start → urządzenia | 0 / 15,3 ms | 0 / 15,4 ms | 4 / 16,9 ms | 1 / 17,9 ms |
+| urządzenia → czekanie | 0 / 8,8 ms / 2 ucięte | 0 / 9,9 ms | 0 / 14,5 ms / 2 ucięte | 0 / 8,8 ms |
+| czekanie → wysłano | 1 / 16,8 ms | 0 / 16,5 ms | 1 / 22,2 ms | 1 / 27,7 ms |
+| wysłano → start | 0 / 8,7 ms | 0 / 10,8 ms | 0 / 8,8 ms | 0 / 10,6 ms |
+| Wyślij → prośba | 5 / 48,2 ms | 0 / 12,3 ms | 4 / 75,6 ms | 0 / 13,9 ms |
+| prośba → odbieranie | 0 / 11,4 ms / 2 ucięte | 0 / 8,7 ms | 1 / 18,6 ms / 2 ucięte | 1 / 17,9 ms |
+| odbieranie → odebrano | 1 / 23,2 ms | 0 / 11,5 ms | 5 / 26,4 ms | 2 / 18,5 ms |
+| odebrano → spoczynek | 0 / 9,0 ms | 0 / 8,7 ms | 0 / 8,6 ms | 0 / 13,7 ms |
+
 ### Ustawienia, działanie w tle i powiadomienia
 
 - Ustawienia są w `~/.config/beam/settings.json`. Puste pola oznaczają wartości domyślne.

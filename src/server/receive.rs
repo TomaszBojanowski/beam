@@ -39,6 +39,7 @@ use super::{
 use crate::{
     client::Client,
     event::{Device, Event, Request, Update},
+    pace::Pace,
     protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
 };
 
@@ -105,6 +106,7 @@ struct Transfer {
     saved: usize,
     bytes: u64,
     received: u64,
+    pace: Pace,
 }
 
 #[derive(Clone)]
@@ -226,6 +228,7 @@ async fn prepare_upload(
         saved: 0,
         bytes,
         received: 0,
+        pace: Pace::default(),
     }));
     tokio::spawn(receiver.watch(id, device, cancel));
 
@@ -467,15 +470,10 @@ impl Upload {
         let Some(transfer) = active(&mut session, &self.session_id) else {
             return;
         };
-        let percent = |received: u64| received as u128 * 100 / transfer.bytes.max(1) as u128;
-        let before = percent(transfer.received);
-        let now = percent(transfer.received + bytes);
         transfer.received += bytes;
-        // Chunks are small, so do not flood the window.
-        if now != before {
-            let _ = transfer
-                .updates
-                .try_send(Update::Progress(now as f64 / 100.0));
+        if transfer.pace.is_time() {
+            let fraction = transfer.received as f64 / transfer.bytes.max(1) as f64;
+            let _ = transfer.updates.try_send(Update::Progress(fraction));
         }
     }
 }

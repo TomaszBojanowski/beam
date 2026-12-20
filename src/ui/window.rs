@@ -8,8 +8,8 @@ use adw::prelude::*;
 use gettextrs::gettext;
 use gtk::{gdk, gio, glib, glib::clone};
 
-use super::{Ui, notifications, receive::Receive, send::Send};
-use crate::config;
+use super::{Ui, notifications, receive::Receive, send::Send, warm_up::warm_up};
+use crate::{config, frame_stats};
 
 pub struct Window {
     pub widget: adw::ApplicationWindow,
@@ -28,13 +28,13 @@ impl Window {
 
         let stack = adw::ViewStack::new();
         stack.add_titled_with_icon(
-            &send.nav,
+            &send.pages.nav,
             Some("send"),
             &gettext("Send"),
             "send-to-symbolic",
         );
         stack.add_titled_with_icon(
-            &receive.nav,
+            &receive.pages.nav,
             Some("receive"),
             &gettext("Receive"),
             "folder-download-symbolic",
@@ -49,7 +49,7 @@ impl Window {
             .policy(adw::ViewSwitcherPolicy::Wide)
             .build();
         let header = adw::HeaderBar::builder().title_widget(&switcher).build();
-        header.pack_start(&back_button(&stack, [&send.nav, &receive.nav]));
+        header.pack_start(&back_button(&stack, [&send.pages.nav, &receive.pages.nav]));
         header.pack_end(&main_menu());
         let switcher_bar = adw::ViewSwitcherBar::builder().stack(&stack).build();
         let banner = adw::Banner::builder().use_markup(false).build();
@@ -59,6 +59,8 @@ impl Window {
         view.add_top_bar(&banner);
         view.add_bottom_bar(&switcher_bar);
 
+        let overlay = gtk::Overlay::builder().child(&view).build();
+
         let widget = adw::ApplicationWindow::builder()
             .application(&ui.app)
             .title(config::app_name())
@@ -66,7 +68,7 @@ impl Window {
             .default_height(600)
             .width_request(360)
             .height_request(200)
-            .content(&view)
+            .content(&overlay)
             .build();
 
         let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
@@ -125,6 +127,12 @@ impl Window {
             }
         ));
 
+        frame_stats::watch(&widget, [&send.pages.nav, &receive.pages.nav]);
+        widget.connect_map(clone!(
+            #[weak]
+            overlay,
+            move |_| warm_up(&overlay)
+        ));
         let window = Rc::new(Self {
             widget,
             send,

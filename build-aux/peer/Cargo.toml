@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The other device of build-aux/pomiar-plynnosci.py, on the library of the LocalSend app itself.
+# Not a part of Beam.
+
+[package]
+name = "peer"
+version = "0.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+futures-util = "0.3"
+localsend = { git = "https://github.com/localsend/localsend", tag = "v1.19.1", features = ["discovery"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+
+# On its own, not in a workspace with Beam.
+[workspace]
+
+# Making the certificate takes many seconds without it.
+[profile.dev.package."*"]
+opt-level = 2

@@ -8,3 +8,4 @@
 # Translations: compiled catalogues and the template of beam-update-po.
 *.mo
 /po/*.pot
+/build-aux/peer/target/

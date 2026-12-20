@@ -101,7 +101,7 @@ impl Network {
         self.own.send_modify(|_| ());
     }
 
-    pub fn send(&self, device: Device, files: Vec<File>) -> Transfer {
+    pub fn send(&self, device: Device, files: Arc<[File]>) -> Transfer {
         let (sender, progress) = async_channel::unbounded();
         let cancel = CancellationToken::new();
         let task = self

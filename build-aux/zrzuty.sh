@@ -74,7 +74,7 @@ fi
 
 mkdir -p config/glib-2.0/settings config/beam
 printf "[org/gnome/shell]\nwelcome-dialog-last-shown-version='999'\n" > config/glib-2.0/settings/keyfile
-gnome-shell --headless --virtual-monitor 2400x2000 --unsafe-mode --wayland-display beam-shots > shell.log 2>&1 &
+gnome-shell --headless --no-x11 --virtual-monitor 2400x2000 --unsafe-mode --wayland-display beam-shots > shell.log 2>&1 &
 shell() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "$1" 2> /dev/null; }
 until shell 'Main.layoutManager._startingUp === false' | grep -q "'true'"; do sleep 0.2; done
 gdctl set --logical-monitor --primary --scale 2 --monitor Meta-0 > /dev/null

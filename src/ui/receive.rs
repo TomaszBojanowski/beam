@@ -14,7 +14,10 @@ use gettextrs::{gettext, ngettext};
 use gtk::{glib, glib::clone};
 
 use super::{
-    describe_files, locked_page, notifications, pill_button, progress_bar, settings::describe_path,
+    describe_files, notifications,
+    pages::{Pages, TransferPage},
+    pill_button,
+    settings::describe_path,
     status_page, suggested_button, text_area,
 };
 use crate::{
@@ -101,21 +104,31 @@ impl Outcome {
 /// A page that the user can close.
 struct Shown {
     page: Rc<Page>,
-    /// Where to go back from it.
-    back: adw::NavigationPage,
+    widget: adw::NavigationPage,
+}
+
+/// The question whether to receive files. Used again for every request.
+struct AskPage {
+    page: adw::NavigationPage,
+    status: adw::StatusPage,
+    accept: gtk::Button,
+    decline: gtk::Button,
 }
 
 pub struct Receive {
-    pub nav: adw::NavigationView,
+    pub pages: Pages,
     app: adw::Application,
+    first: adw::NavigationPage,
     idle: adw::StatusPage,
+    ask: AskPage,
+    receiving: TransferPage,
     unread: Unread,
-    /// Pages that are already in `nav`.
+    /// Pages over the first one, from the oldest. Over them, there can be pages of a transfer.
     shown: RefCell<Vec<Shown>>,
     /// Pages that came during a transfer.
     waiting: RefCell<Vec<Rc<Page>>>,
-    /// Where to go back after the current transfer. Without it, there is no transfer.
-    base: RefCell<Option<adw::NavigationPage>>,
+    /// Whether there is a transfer.
+    busy: Cell<bool>,
     /// The number of the current transfer, so that an old one does not change its pages.
     transfer: Cell<u32>,
     /// Where the current transfer waits for the user.
@@ -124,29 +137,50 @@ pub struct Receive {
 
 impl Receive {
     pub fn new(app: &adw::Application, unread: Unread) -> Rc<Self> {
+        let pages = Pages::default();
         let idle = status_page(Some(ICON), &gettext("Ready to Receive"), "", &[]);
-        let nav = adw::NavigationView::new();
-        nav.add(&adw::NavigationPage::new(&idle, &gettext("Receive")));
+        let first = pages.page(&idle, &gettext("Receive"));
+        pages.nav.add(&first);
+
+        let accept = suggested_button(&gettext("Accept"));
+        let decline = pill_button(&gettext("Decline"));
+        let status = status_page(
+            Some(ICON),
+            &gettext("Receive Files?"),
+            "",
+            &[accept.upcast_ref(), decline.upcast_ref()],
+        );
+        let ask = AskPage {
+            page: pages.locked_page(&status),
+            status,
+            accept,
+            decline,
+        };
+        let receiving = TransferPage::new(&pages, ICON);
         let this = Rc::new(Self {
-            nav,
+            pages,
             app: app.clone(),
+            first,
             idle,
+            ask,
+            receiving,
             unread,
             shown: RefCell::default(),
             waiting: RefCell::default(),
-            base: RefCell::default(),
+            busy: Cell::default(),
             transfer: Cell::default(),
             answer: RefCell::default(),
         });
-        for page in &*this.unread.borrow() {
-            this.show(page.clone());
+        let unread = this.unread.borrow().clone();
+        for page in unread {
+            this.push(page);
         }
         this
     }
 
     /// Whether there is a transfer.
     pub fn is_busy(&self) -> bool {
-        self.base.borrow().is_some()
+        self.busy.get()
     }
 
     /// How other devices see us.
@@ -156,13 +190,24 @@ impl Receive {
             .set_description(Some(&glib::markup_escape_text(&description)));
     }
 
-    /// Shows a page now, or after the current transfer.
+    /// Shows a page, after the current transfer if there is one.
     pub fn show(self: &Rc<Self>, page: Rc<Page>) {
-        if self.is_busy() {
-            self.waiting.borrow_mut().push(page);
-        } else {
-            self.push(page, self.visible_page());
-        }
+        self.waiting.borrow_mut().push(page);
+        self.show_waiting();
+    }
+
+    fn show_waiting(self: &Rc<Self>) {
+        let this = self.clone();
+        glib::spawn_future_local(async move {
+            loop {
+                this.pages.settled().await;
+                if this.is_busy() || this.waiting.borrow().is_empty() {
+                    break;
+                }
+                let page = this.waiting.borrow_mut().remove(0);
+                this.push(page);
+            }
+        });
     }
 
     /// Asks whether to receive files, then shows their progress and the result.
@@ -177,13 +222,22 @@ impl Receive {
             updates,
         } = request;
         let sender = device.info.alias;
-        let transfer = self.begin();
+        let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
+        self.transfer.set(transfer);
+        if self.busy.replace(true) {
+            // The previous request has been given up, but its page is still there.
+            self.pages.go_back(&self.top()).await;
+        }
+        self.close_result();
+        self.pages.settled().await;
+        if self.transfer.get() != transfer {
+            return;
+        }
+        self.take_pages_back();
 
         let (answer, answered) = async_channel::bounded(1);
         self.answer.replace(Some(answer));
-        let accept = suggested_button(&gettext("Accept"));
-        let reject = pill_button(&gettext("Decline"));
-        for (button, accepted) in [(&accept, true), (&reject, false)] {
+        for (button, accepted) in [(&self.ask.accept, true), (&self.ask.decline, false)] {
             button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
             button.set_action_name(Some("app.answer"));
         }
@@ -195,13 +249,10 @@ impl Receive {
             &body,
             &[("device", &sender), ("what", &what), ("size", &size)],
         );
-        let status = status_page(
-            Some(ICON),
-            &gettext("Receive Files?"),
-            &body,
-            &[accept.upcast_ref(), reject.upcast_ref()],
-        );
-        self.nav.push(&locked_page(&status));
+        self.ask
+            .status
+            .set_description(Some(&glib::markup_escape_text(&body)));
+        self.pages.nav.push(&self.ask.page);
         notifications::request(&self.app, transfer, &body);
 
         let accepted = tokio::select! {
@@ -213,58 +264,51 @@ impl Receive {
             notifications::withdraw_request(&self.app);
         }
         if reply.send(accepted).is_err() || !accepted {
-            self.finish(transfer);
+            self.pages.settled().await;
+            if self.transfer.get() == transfer {
+                self.pages.nav.pop_to_page(&self.top());
+                self.busy.set(false);
+                self.show_waiting();
+            }
             return;
         }
 
-        let bar = progress_bar();
-        let stop = pill_button(&gettext("Cancel"));
-        stop.connect_clicked(clone!(
-            #[strong]
-            cancel,
-            move |button| {
-                // The sender may take a while to respond.
-                button.set_sensitive(false);
-                cancel.cancel();
-            }
-        ));
-        let status = status_page(
-            Some(ICON),
-            &gettext("Receiving…"),
-            // Translators: {what} is “3 files”.
-            &fill(
-                &gettext("{what} from: {device}"),
-                &[("what", &what), ("device", &sender)],
-            ),
-            &[bar.upcast_ref(), stop.upcast_ref()],
+        let title = gettext("Receiving…");
+        // Translators: {what} is “3 files”.
+        let description = gettext("{what} from: {device}");
+        self.receiving.start(
+            &title,
+            &fill(&description, &[("what", &what), ("device", &sender)]),
+            cancel.clone(),
         );
-        self.nav.push(&locked_page(&status));
+        self.pages.push(&self.receiving.page).await;
 
         let mut result = None;
         // Closes when the transfer ends, also if the sender has disappeared.
         while let Ok(update) = updates.recv().await {
             match update {
-                Update::Progress(fraction) => bar.set_fraction(fraction),
+                Update::Progress(fraction) => self.receiving.set_progress(&title, fraction),
                 Update::Done { saved, folder } if saved > 0 => result = Some((saved, folder)),
                 Update::Done { .. } => {}
             }
         }
+        let (saved, folder) = result.unzip();
+        let outcome = Outcome {
+            saved: saved.unwrap_or_default(),
+            files,
+            cancelled: cancel.is_cancelled(),
+            folder,
+        };
+        self.pages.settled().await;
         // Another transfer may have taken the place of this one.
-        if self.transfer.get() == transfer
-            && let Some(base) = self.base.take()
-        {
-            let (saved, folder) = result.unzip();
-            let outcome = Outcome {
-                saved: saved.unwrap_or_default(),
-                files,
-                cancelled: cancel.is_cancelled(),
-                folder,
-            };
-            notifications::result(&self.app, &outcome.describe().1, outcome.folder.as_deref());
-            let page = Rc::new(Page::Result(outcome));
-            self.unread.borrow_mut().push(page.clone());
-            self.push(page, base);
+        if self.transfer.get() != transfer {
+            return;
         }
+        notifications::result(&self.app, &outcome.describe().1, outcome.folder.as_deref());
+        let page = Rc::new(Page::Result(outcome));
+        self.unread.borrow_mut().push(page.clone());
+        self.push(page);
+        self.busy.set(false);
     }
 
     /// The user accepts or rejects files, in the window or in a notification.
@@ -277,14 +321,15 @@ impl Receive {
         }
     }
 
-    /// Shows a page over the visible one. It goes back to `back`.
-    fn push(self: &Rc<Self>, page: Rc<Page>, back: adw::NavigationPage) {
+    /// Shows a page over the visible one.
+    fn push(self: &Rc<Self>, page: Rc<Page>) {
         let done = pill_button(&gettext("Done"));
         done.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
             move |_| {
-                this.close_top();
+                this.close();
+                this.pages.nav.pop_to_page(&this.top());
                 this.show_waiting();
             }
         ));
@@ -320,52 +365,44 @@ impl Receive {
                 )
             }
         };
-        self.nav.push(&locked_page(&status));
-        self.shown.borrow_mut().push(Shown { page, back });
+        let widget = self.pages.locked_page(&status);
+        self.pages.nav.push(&widget);
+        self.shown.borrow_mut().push(Shown { page, widget });
     }
 
-    fn close_top(&self) {
-        if let Some(Shown { page, back }) = self.shown.borrow_mut().pop() {
+    /// Forgets the newest page. It stays on the screen until something takes its place.
+    fn close(&self) {
+        if let Some(Shown { page, .. }) = self.shown.borrow_mut().pop() {
             self.unread
                 .borrow_mut()
                 .retain(|unread| !Rc::ptr_eq(unread, &page));
-            self.nav.pop_to_page(&back);
         }
     }
 
-    fn show_waiting(self: &Rc<Self>) {
-        for page in self.waiting.take() {
-            self.show(page);
+    /// A result gives way to the next transfer, unless there is something newer.
+    fn close_result(&self) {
+        let newest = self.shown.borrow().last().map(|shown| shown.page.clone());
+        if newest.is_some_and(|page| matches!(*page, Page::Result(_))) {
+            self.close();
         }
     }
 
-    /// Closes pages of the previous transfer, unless there is something new on top of them.
-    fn begin(&self) -> u32 {
-        if let Some(base) = self.base.take() {
-            self.nav.pop_to_page(&base);
-        }
-        let top = self.shown.borrow().last().map(|shown| shown.page.clone());
-        if top.is_some_and(|page| matches!(*page, Page::Result(_))) {
-            self.close_top();
-        }
-        self.base.replace(Some(self.visible_page()));
-        let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
-        self.transfer.set(transfer);
-        transfer
-    }
-
-    fn finish(self: &Rc<Self>, transfer: u32) {
-        if self.transfer.get() == transfer
-            && let Some(base) = self.base.take()
-        {
-            self.nav.pop_to_page(&base);
-            self.show_waiting();
+    /// Where to go back from a transfer, or from a page that has been closed.
+    fn top(&self) -> adw::NavigationPage {
+        match self.shown.borrow().last() {
+            Some(shown) => shown.widget.clone(),
+            None => self.first.clone(),
         }
     }
 
-    fn visible_page(&self) -> adw::NavigationPage {
-        self.nav
-            .visible_page()
-            .expect("there is always the idle page")
+    /// Takes the pages of the previous transfer out from under the visible one, as they are needed
+    /// again.
+    fn take_pages_back(&self) {
+        let mut pages = vec![self.first.clone()];
+        pages.extend(self.shown.borrow().iter().map(|shown| shown.widget.clone()));
+        // A result that has just been closed is still on the screen.
+        let visible = self.pages.nav.visible_page();
+        pages.extend(visible.filter(|page| !pages.contains(page)));
+        self.pages.nav.replace(&pages);
     }
 }

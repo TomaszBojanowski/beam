@@ -88,7 +88,8 @@ so are notifications, the background and the start at login.
 
 `meson test -C build` runs the tests of the code and the checks of the
 translations, the metainfo, the manifests and the website.
-`build-aux/pomiar-lekkosci.py` measures how light a running Beam is, and
+`build-aux/pomiar-lekkosci.py` measures how light a running Beam is,
+`build-aux/pomiar-plynnosci.py` how smoothly its pages change, and
 `build-aux/zrzuty.sh` makes the screenshots.
 
 ## Known limits

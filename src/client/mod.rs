@@ -26,6 +26,7 @@ use uuid::Uuid;
 
 use crate::{
     event::Device,
+    pace::Pace,
     protocol::{
         DeviceInfo, FileInfo, Identity, MAX_TEXT_LEN, PrepareUploadRequest, PrepareUploadResponse,
     },
@@ -47,12 +48,14 @@ pub struct Client {
     pub sessions: Sessions,
 }
 
+#[derive(Debug, PartialEq)]
 pub struct File {
     pub name: String,
     pub mime: String,
     pub content: Content,
 }
 
+#[derive(Debug, PartialEq)]
 pub enum Content {
     Path(PathBuf),
     Text(String),
@@ -124,11 +127,11 @@ impl Client {
     pub async fn send(
         self,
         device: Device,
-        files: Vec<File>,
+        files: Arc<[File]>,
         progress: Sender<f64>,
         cancel: CancellationToken,
     ) -> Result<Sent, Error> {
-        let offer = Offer::new(files).await.map_err(Error::File)?;
+        let offer = Offer::new(&files).await.map_err(Error::File)?;
         let http = self.connect(&device)?;
 
         let info = self.own.borrow().clone();
@@ -218,14 +221,14 @@ fn url(device: &Device, path: &str) -> String {
 }
 
 /// What we offer to the receiver, by file ID.
-struct Offer {
+struct Offer<'a> {
     infos: HashMap<String, FileInfo>,
     /// In the order chosen by the user.
-    contents: Vec<(String, Content)>,
+    contents: Vec<(String, &'a Content)>,
 }
 
-impl Offer {
-    async fn new(files: Vec<File>) -> io::Result<Self> {
+impl<'a> Offer<'a> {
+    async fn new(files: &'a [File]) -> io::Result<Self> {
         let mut infos = HashMap::new();
         let mut contents = Vec::new();
         for file in files {
@@ -240,14 +243,14 @@ impl Offer {
             };
             let info = FileInfo {
                 id: id.clone(),
-                file_name: file.name,
+                file_name: file.name.clone(),
                 size,
-                file_type: file.mime,
+                file_type: file.mime.clone(),
                 sha256: None,
                 preview,
             };
             infos.insert(id.clone(), info);
-            contents.push((id, file.content));
+            contents.push((id, &file.content));
         }
         Ok(Self { infos, contents })
     }
@@ -261,17 +264,18 @@ async fn upload(
     http: &reqwest::Client,
     device: &Device,
     session: &PrepareUploadResponse,
-    offer: &Offer,
+    offer: &Offer<'_>,
     progress: Sender<f64>,
 ) -> Sent {
     let accepted: Vec<_> = offer
         .contents
         .iter()
-        .filter_map(|(id, content)| Some((&offer.infos[id], content, session.files.get(id)?)))
+        .filter_map(|(id, content)| Some((&offer.infos[id], *content, session.files.get(id)?)))
         .collect();
     let progress = Arc::new(Progress {
         sent: AtomicU64::new(0),
         total: accepted.iter().map(|(info, ..)| info.size).sum(),
+        pace: Pace::default(),
         fraction: progress,
     });
     progress.report(0.0);
@@ -338,6 +342,7 @@ async fn body(content: &Content, size: u64, progress: Arc<Progress>) -> Result<B
 struct Progress {
     sent: AtomicU64,
     total: u64,
+    pace: Pace,
     fraction: Sender<f64>,
 }
 
@@ -348,6 +353,9 @@ impl Progress {
     }
 
     fn report(&self, fraction: f64) {
+        if !self.pace.is_time() {
+            return;
+        }
         // The channel is unbounded, so this fails only when the window is gone.
         let _ = self.fraction.try_send(fraction);
     }
@@ -383,21 +391,22 @@ impl Sessions {
 mod tests {
     use super::*;
 
-    async fn offer_text(len: usize) -> Offer {
-        let file = File {
+    fn text_file(len: usize) -> [File; 1] {
+        [File {
             name: "a.txt".into(),
             mime: "text/plain".into(),
             content: Content::Text("a".repeat(len)),
-        };
-        Offer::new(vec![file]).await.unwrap()
+        }]
     }
 
     #[tokio::test]
     async fn long_text_is_sent_as_a_file() {
-        let short = offer_text(MAX_TEXT_LEN).await;
+        let files = text_file(MAX_TEXT_LEN);
+        let short = Offer::new(&files).await.unwrap();
         assert!(short.is_text());
 
-        let long = offer_text(MAX_TEXT_LEN + 1).await;
+        let files = text_file(MAX_TEXT_LEN + 1);
+        let long = Offer::new(&files).await.unwrap();
         assert!(!long.is_text());
         assert_eq!(
             long.infos.values().next().unwrap().size,
