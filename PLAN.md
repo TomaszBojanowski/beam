@@ -203,6 +203,8 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 | | wątki | 15 | 70 |
 
 - Procesora w spoczynku nie używa praktycznie żadna z nich. Różnica jest w pamięci.
+- Beam 0.1.1 (wydawniczy Flatpak), ten sam pomiar startu w tle, bez okna (2026-12-20): 26,2 MiB PSS,
+  0,0 ms CPU i 0 wybudzeń w 5 minut, 6 wątków; tyle samo co 0.1.0. Te liczby są na stronie.
 - We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
   z nikim, kto działa obok.
 
