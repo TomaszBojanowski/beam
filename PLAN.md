@@ -47,8 +47,10 @@ miejsca. Zrobione 2026-12-21, jeszcze nie wydane:
 
 Potem nowe funkcje:
 
-- **Wysyłanie do urządzenia wymagającego PIN-u:** okienko do wpisania PIN-u, ponowienie, czytelny
-  komunikat przy złym PIN-ie.
+- **Wysyłanie do urządzenia wymagającego PIN-u** (zrobione 2026-12-21, jeszcze nie wydane): okienko
+  z polem na PIN (znaki ukryte, Enter wysyła), po złym PIN-ie „Nieprawidłowy kod PIN” i następna
+  próba, Anuluj wraca do listy urządzeń. Oficjalny serwer liczy złe próby i odpowiada 429 na czwartą
+  prośbę: wtedy „Zbyt wiele prób”. Sprawdzone z biblioteką LocalSend 1.19.1, która wymaga PIN-u.
 - **Oryginalne daty plików przy odbiorze.** Protokół je przesyła: od wersji 2.1 każdy plik
   w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba nieobowiązkowe).
 - **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
