@@ -88,6 +88,17 @@ pub struct FileInfo {
     pub file_type: String,
     pub sha256: Option<String>,
     pub preview: Option<String>,
+    /// Since protocol 2.1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<FileMetadata>,
+}
+
+/// When the file was changed and read last, in ISO 8601, like "2021-01-01T12:34:56.789Z". Either
+/// can be missing.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct FileMetadata {
+    pub modified: Option<String>,
+    pub accessed: Option<String>,
 }
 
 /// Response to `POST /prepare-upload`.
@@ -213,6 +224,12 @@ mod tests {
         assert_eq!(request(json!({ "t": long })).text(), None);
         assert_eq!(request(json!({ "i": image })).text(), None);
         assert_eq!(request(json!({ "t": hello(), "i": image })).text(), None);
+
+        let files = request(json!({ "i": image })).files;
+        let metadata = files["i"].metadata.as_ref().unwrap();
+        assert_eq!(metadata.modified.as_deref(), Some("2021-01-01T12:34:56Z"));
+        assert_eq!(metadata.accessed, None);
+        assert_eq!(request(json!({ "t": hello() })).files["t"].metadata, None);
     }
 
     #[test]

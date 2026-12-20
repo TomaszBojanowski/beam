@@ -5,15 +5,18 @@
 use std::{
     collections::HashMap,
     ffi::{CString, OsString},
-    fs::{self, File, OpenOptions},
+    fs::{self, File, FileTimes, OpenOptions},
     io,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
     sync::Mutex,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use gettextrs::gettext;
 use gtk::glib;
+
+use crate::protocol::FileMetadata;
 
 /// Keeps some space for " (1)" and ".part" below the usual limit of 255 bytes.
 const MAX_NAME_LEN: usize = 240;
@@ -116,6 +119,35 @@ impl Destination {
             // Fails if it is not empty.
             let _ = fs::remove_dir(folder);
         }
+    }
+}
+
+/// The dates of a file from the sender, for its copy. Those that cannot be read are left out.
+pub fn times(metadata: &FileMetadata) -> Option<FileTimes> {
+    let modified = metadata.modified.as_deref().and_then(time);
+    let accessed = metadata.accessed.as_deref().and_then(time);
+    let mut times = FileTimes::new();
+    if let Some(modified) = modified {
+        times = times.set_modified(modified);
+    }
+    if let Some(accessed) = accessed {
+        times = times.set_accessed(accessed);
+    }
+    (modified.is_some() || accessed.is_some()).then_some(times)
+}
+
+/// A time in ISO 8601. One without a time zone is in UTC, as the official app sends them.
+fn time(text: &str) -> Option<SystemTime> {
+    let time = glib::DateTime::from_iso8601(text, Some(&glib::TimeZone::utc())).ok()?;
+    let micros = time
+        .to_unix()
+        .checked_mul(1_000_000)?
+        .checked_add(time.microsecond().into())?;
+    let since = Duration::from_micros(micros.unsigned_abs());
+    if micros >= 0 {
+        UNIX_EPOCH.checked_add(since)
+    } else {
+        UNIX_EPOCH.checked_sub(since)
     }
 }
 
@@ -460,6 +492,42 @@ mod tests {
         // The same name: it must not be saved next to it as another file that looks the same.
         receive(&destination, "zdje\u{328}cie.jpg");
         assert_eq!(root.list(), ["zdjęcie (1).jpg", "zdjęcie.jpg"]);
+    }
+
+    #[test]
+    fn dates_from_the_sender() {
+        let at = |seconds: i64, micros: u64| {
+            let since = Duration::from_secs(seconds.unsigned_abs()) + Duration::from_micros(micros);
+            if seconds >= 0 {
+                UNIX_EPOCH + since
+            } else {
+                UNIX_EPOCH - since
+            }
+        };
+        assert_eq!(
+            time("2021-06-01T10:20:30.123Z"),
+            Some(at(1_622_542_830, 123_000))
+        );
+        assert_eq!(
+            time("2021-06-01T12:20:30+02:00"),
+            Some(at(1_622_542_830, 0))
+        );
+        assert_eq!(time("2021-06-01T10:20:30"), Some(at(1_622_542_830, 0)));
+        // As the official app writes them, in nanoseconds: the rest is cut off.
+        let nanoseconds = time("2021-06-01T10:20:30.999999999Z");
+        assert_eq!(nanoseconds, Some(at(1_622_542_830, 999_999)));
+        assert_eq!(time("1969-12-31T23:59:59Z"), Some(at(-1, 0)));
+        for wrong in ["", "yesterday", "2021-13-01T00:00:00Z"] {
+            assert_eq!(time(wrong), None);
+        }
+
+        let metadata = |modified: Option<&str>, accessed: Option<&str>| FileMetadata {
+            modified: modified.map(String::from),
+            accessed: accessed.map(String::from),
+        };
+        assert!(times(&metadata(None, None)).is_none());
+        assert!(times(&metadata(Some("yesterday"), None)).is_none());
+        assert!(times(&metadata(Some("2021-06-01T10:20:30Z"), None)).is_some());
     }
 
     #[test]

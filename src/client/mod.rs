@@ -279,6 +279,7 @@ impl<'a> Offer<'a> {
                 file_type: file.mime.clone(),
                 sha256: None,
                 preview,
+                metadata: None,
             };
             infos.insert(id.clone(), info);
             contents.push((id, &file.content));

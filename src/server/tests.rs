@@ -10,7 +10,7 @@ use std::{
     net::{Ipv4Addr, TcpListener},
     path::{Path, PathBuf},
     sync::Arc,
-    time::{Duration, Instant},
+    time::{Duration, Instant, UNIX_EPOCH},
 };
 
 use async_channel::Receiver;
@@ -22,8 +22,8 @@ use crate::{
     client::{Client, Content, Error, File, Sent, Sessions},
     event::{Device, Event, Request, Update},
     protocol::{
-        DeviceInfo, DeviceType, FileInfo, Identity, PrepareUploadRequest, PrepareUploadResponse,
-        Scheme,
+        DeviceInfo, DeviceType, FileInfo, FileMetadata, Identity, PrepareUploadRequest,
+        PrepareUploadResponse, Scheme,
     },
     tls,
 };
@@ -185,6 +185,51 @@ async fn finished<T>(task: JoinHandle<T>) -> T {
     time::timeout(WAIT, task).await.unwrap().unwrap()
 }
 
+/// A client that sends whatever a test wants, as another app could.
+fn raw_client(sender: &Side, to: &Device) -> reqwest::Client {
+    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
+    reqwest::Client::builder()
+        .tls_backend_preconfigured(tls)
+        .no_proxy()
+        .build()
+        .unwrap()
+}
+
+fn url(to: &Device, path: &str) -> String {
+    format!("https://127.0.0.1:{}/api/localsend/v2/{path}", to.info.port)
+}
+
+/// A file of 3 bytes, with the ID "1".
+fn three_bytes(name: &str) -> FileInfo {
+    FileInfo {
+        id: "1".into(),
+        file_name: name.into(),
+        size: 3,
+        file_type: "application/octet-stream".into(),
+        sha256: None,
+        preview: None,
+        metadata: None,
+    }
+}
+
+/// Offers the file, which the receiver accepts. Gives the session and what the window would get.
+async fn offer(
+    http: &reqwest::Client,
+    sender: &Side,
+    to: &Device,
+    events: &Receiver<Event>,
+    info: FileInfo,
+) -> (PrepareUploadResponse, Receiver<Update>) {
+    let offer = PrepareUploadRequest {
+        info: sender.device().info,
+        files: HashMap::from([("1".to_owned(), info)]),
+    };
+    let preparing = tokio::spawn(http.post(url(to, "prepare-upload")).json(&offer).send());
+    let (updates, _) = accept(request(events).await);
+    let session = finished(preparing).await.unwrap().json().await.unwrap();
+    (session, updates)
+}
+
 /// For what happens a moment after the transfer has ended.
 async fn until(check: impl Fn() -> bool) {
     let waiting = async {
@@ -289,33 +334,16 @@ async fn a_file_needs_its_own_token() {
     let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
     let events = receiver.serve();
     let to = receiver.device();
-    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
-    let http = reqwest::Client::builder()
-        .tls_backend_preconfigured(tls)
-        .no_proxy()
-        .build()
-        .unwrap();
-    let url = |path: &str| format!("https://127.0.0.1:{}/api/localsend/v2/{path}", to.info.port);
-
-    let info = FileInfo {
-        id: "1".into(),
-        file_name: "a.bin".into(),
-        size: 3,
-        file_type: "application/octet-stream".into(),
-        sha256: None,
-        preview: None,
-    };
-    let offer = PrepareUploadRequest {
-        info: sender.device().info,
-        files: HashMap::from([("1".to_owned(), info)]),
-    };
-    let preparing = tokio::spawn(http.post(url("prepare-upload")).json(&offer).send());
-    let (updates, _) = accept(request(&events).await);
-    let session: PrepareUploadResponse = finished(preparing).await.unwrap().json().await.unwrap();
+    let http = raw_client(&sender, &to);
+    let (session, updates) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
 
     let upload = async |session: &str, token: &str| {
         let query = [("sessionId", session), ("fileId", "1"), ("token", token)];
-        let response = http.post(url("upload")).query(&query).body("abc").send();
+        let response = http
+            .post(url(&to, "upload"))
+            .query(&query)
+            .body("abc")
+            .send();
         response.await.unwrap().status()
     };
     let (id, token) = (session.session_id.as_str(), session.files["1"].as_str());
@@ -327,6 +355,42 @@ async fn a_file_needs_its_own_token() {
     assert_eq!(upload(id, token).await, StatusCode::FORBIDDEN);
     assert_eq!(done(&updates).await, (1, false));
     assert_eq!(receiver.received_files(), ["a.bin"]);
+}
+
+#[tokio::test]
+async fn a_file_keeps_its_dates() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let to = receiver.device();
+    let http = raw_client(&sender, &to);
+    let mut info = three_bytes("photo.jpg");
+    info.metadata = Some(FileMetadata {
+        modified: Some("2021-06-01T10:20:30.123Z".into()),
+        accessed: Some("2022-01-02T03:04:05Z".into()),
+    });
+    let (session, updates) = offer(&http, &sender, &to, &events, info).await;
+
+    let token = session.files["1"].as_str();
+    let query = [
+        ("sessionId", session.session_id.as_str()),
+        ("fileId", "1"),
+        ("token", token),
+    ];
+    let response = http
+        .post(url(&to, "upload"))
+        .query(&query)
+        .body("abc")
+        .send();
+    assert_eq!(response.await.unwrap().status(), StatusCode::OK);
+    assert_eq!(done(&updates).await, (1, false));
+
+    let file = fs::metadata(receiver.received().join("photo.jpg")).unwrap();
+    let modified = UNIX_EPOCH + Duration::from_millis(1_622_542_830_123);
+    assert_eq!(file.modified().unwrap(), modified);
+    assert_eq!(
+        file.accessed().unwrap(),
+        UNIX_EPOCH + Duration::from_secs(1_641_092_645)
+    );
 }
 
 #[tokio::test]
