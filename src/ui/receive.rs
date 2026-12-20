@@ -10,12 +10,41 @@ use adw::prelude::*;
 use gtk::{glib, glib::clone};
 
 use super::{
-    count_files, describe_files, locked_page, notifications, pill_button, progress_bar,
+    count_files, describe_files, locked_page, notifications, of_files, pill_button, progress_bar,
     settings::describe_path, status_page, suggested_button, text_area,
 };
 use crate::event::{Request, Update};
 
 const ICON: &str = "folder-download-symbolic";
+
+/// How a transfer has ended.
+struct Outcome {
+    saved: usize,
+    files: usize,
+    /// By the user.
+    cancelled: bool,
+}
+
+impl Outcome {
+    /// Icon and title.
+    fn describe(&self) -> (&'static str, String) {
+        let Self { saved, files, .. } = *self;
+        if saved == files {
+            let title = format!("Odebrano {}", count_files(saved));
+            ("object-select-symbolic", title)
+        } else if self.cancelled {
+            let title = format!(
+                "Przerwano odbieranie — odebrano {saved} z {}",
+                of_files(files)
+            );
+            ("process-stop-symbolic", title)
+        } else {
+            let missing = of_files(files - saved);
+            let title = format!("Nie odebrano {missing} — przesyłanie przerwane");
+            ("dialog-error-symbolic", title)
+        }
+    }
+}
 
 pub struct Receive {
     pub nav: adw::NavigationView,
@@ -94,6 +123,7 @@ impl Receive {
             folder,
             bytes,
             mut reply,
+            cancel,
             updates,
         } = request;
         let sender = device.info.alias;
@@ -132,11 +162,21 @@ impl Receive {
         }
 
         let bar = progress_bar();
+        let stop = pill_button("Anuluj");
+        stop.connect_clicked(clone!(
+            #[strong]
+            cancel,
+            move |button| {
+                // The sender may take a while to respond.
+                button.set_sensitive(false);
+                cancel.cancel();
+            }
+        ));
         let status = status_page(
             Some(ICON),
             "Odbieranie…",
             &format!("{what} od: {sender}"),
-            &[bar.upcast_ref()],
+            &[bar.upcast_ref(), stop.upcast_ref()],
         );
         self.nav.push(&locked_page(&status));
 
@@ -150,10 +190,13 @@ impl Receive {
             }
         }
         if self.transfer.get() == transfer {
-            match result {
-                Some((saved, folder)) => self.show_result(saved, files, Some(&folder)),
-                None => self.show_result(0, files, None),
-            }
+            let (saved, folder) = result.unzip();
+            let outcome = Outcome {
+                saved: saved.unwrap_or_default(),
+                files,
+                cancelled: cancel.is_cancelled(),
+            };
+            self.show_result(&outcome, folder.as_deref());
         }
     }
 
@@ -168,21 +211,15 @@ impl Receive {
     }
 
     /// `folder` is where the files are, if any have been saved.
-    fn show_result(self: &Rc<Self>, saved: usize, files: usize, folder: Option<&Path>) {
-        let received = format!("Odebrano {}", count_files(saved));
-        let (icon, title) = match files - saved {
-            0 => ("object-select-symbolic", received.clone()),
-            1 => (
-                "dialog-error-symbolic",
-                "Nie odebrano 1 pliku — przesyłanie przerwane".to_owned(),
-            ),
-            missing => (
-                "dialog-error-symbolic",
-                format!("Nie odebrano {missing} plików — przesyłanie przerwane"),
-            ),
-        };
+    fn show_result(self: &Rc<Self>, outcome: &Outcome, folder: Option<&Path>) {
+        let (icon, title) = outcome.describe();
+        let interrupted = outcome.saved < outcome.files && !outcome.cancelled;
         let description = match folder.map(describe_path) {
-            Some(path) if saved < files => format!("{received} i zapisano w {path}"),
+            // The title says only what is missing.
+            Some(path) if interrupted => {
+                let received = count_files(outcome.saved);
+                format!("Odebrano {received} i zapisano w {path}")
+            }
             Some(path) => format!("Zapisano w {path}"),
             None => String::new(),
         };

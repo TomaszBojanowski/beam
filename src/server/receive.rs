@@ -27,6 +27,7 @@ use tokio::{
     sync::{oneshot, watch},
     time,
 };
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::{
@@ -34,7 +35,7 @@ use super::{
     is_genuine,
 };
 use crate::{
-    client::Sessions,
+    client::Client,
     event::{Device, Event, Request, Update},
     protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
 };
@@ -53,11 +54,7 @@ type Error = (StatusCode, &'static str);
 
 const REJECTED: Error = (StatusCode::FORBIDDEN, "Rejected");
 
-pub fn routes(
-    events: Sender<Event>,
-    folder: watch::Receiver<PathBuf>,
-    outgoing: Sessions,
-) -> Router {
+pub fn routes(events: Sender<Event>, folder: watch::Receiver<PathBuf>, client: Client) -> Router {
     Router::new()
         .route(
             "/api/localsend/v2/prepare-upload",
@@ -69,7 +66,7 @@ pub fn routes(
             events,
             folder,
             session: Arc::default(),
-            outgoing,
+            client,
         })
 }
 
@@ -79,8 +76,8 @@ struct Receiver {
     folder: watch::Receiver<PathBuf>,
     /// Only one at a time.
     session: Arc<Mutex<Option<Session>>>,
-    /// What we are sending, as `/cancel` works in both directions.
-    outgoing: Sessions,
+    /// Knows also what we are sending, as `/cancel` works in both directions.
+    client: Client,
 }
 
 enum Session {
@@ -98,6 +95,8 @@ struct Transfer {
     /// Stays the same even if the user chooses another folder during the transfer.
     destination: Arc<Destination>,
     updates: Sender<Update>,
+    /// Interrupts files that are being uploaded.
+    stop: CancellationToken,
     /// Accepted files that are not being uploaded yet.
     waiting: HashMap<String, File>,
     uploading: usize,
@@ -171,15 +170,18 @@ async fn prepare_upload(
 
     let (reply, answer) = oneshot::channel();
     let (updates, update_receiver) = async_channel::unbounded();
+    let cancel = CancellationToken::new();
+    let device = Device {
+        info: request.info,
+        ip: peer.ip(),
+    };
     receiver.report(Event::Request(Request {
-        device: Device {
-            info: request.info,
-            ip: peer.ip(),
-        },
+        device: device.clone(),
         files,
         folder: folder.clone(),
         bytes,
         reply,
+        cancel: cancel.clone(),
         updates: update_receiver,
     }));
     let accepted = tokio::select! {
@@ -216,13 +218,14 @@ async fn prepare_upload(
         ip: peer.ip(),
         destination: Arc::new(Destination::new(receiver.folder.borrow().clone(), folder)),
         updates,
+        stop: CancellationToken::new(),
         waiting,
         uploading: 0,
         saved: 0,
         bytes,
         received: 0,
     }));
-    tokio::spawn(receiver.end_when_idle(id));
+    tokio::spawn(receiver.watch(id, device, cancel));
 
     Ok(Json(response).into_response())
 }
@@ -245,7 +248,12 @@ async fn upload(
         .start_upload(query, peer.ip())
         .ok_or((StatusCode::FORBIDDEN, "Invalid token or IP address"))?;
 
-    match upload.save(body).await {
+    let stop = upload.stop.clone();
+    let saved = tokio::select! {
+        saved = upload.save(body) => saved,
+        () = stop.cancelled() => Err(io::Error::other("cancelled by the user")),
+    };
+    match saved {
         Ok(()) => {
             log::debug!("Saved {:?}", upload.path);
             Ok(())
@@ -291,7 +299,7 @@ async fn cancel(
         }
         _ => {
             if let Some(id) = &query.session_id {
-                receiver.outgoing.cancel(id, peer.ip());
+                receiver.client.sessions.cancel(id, peer.ip());
             }
         }
     }
@@ -317,11 +325,15 @@ impl Receiver {
         }
     }
 
-    /// Ends the transfer if the sender disappears between files, as it would block other ones.
-    async fn end_when_idle(self, id: String) {
+    /// Ends the transfer when the user cancels it. Also if the sender disappears between files, as
+    /// it would block other ones.
+    async fn watch(self, id: String, sender: Device, cancel: CancellationToken) {
         let mut previous = None;
         loop {
-            time::sleep(IDLE_TIMEOUT).await;
+            tokio::select! {
+                () = time::sleep(IDLE_TIMEOUT) => {}
+                () = cancel.cancelled() => return self.cancel(&id, &sender).await,
+            }
             let mut session = self.session();
             let Some(transfer) = active(&mut session, &id) else {
                 return;
@@ -336,11 +348,31 @@ impl Receiver {
         }
     }
 
+    async fn cancel(&self, id: &str, sender: &Device) {
+        if active(&mut self.session(), id).is_none() {
+            return;
+        }
+        // The sender has to know first. Otherwise it would report an error, and not that we have
+        // cancelled.
+        self.client.cancel(sender, id).await;
+        let mut session = self.session();
+        if let Some(transfer) = active(&mut session, id) {
+            transfer.stop.cancel();
+            // Otherwise the last of them ends the transfer.
+            if transfer.uploading == 0 {
+                self.end(&mut session);
+            }
+        }
+    }
+
     /// Takes the file off the waiting list, so each token works only once.
     fn start_upload(&self, query: UploadQuery, ip: IpAddr) -> Option<Upload> {
         let mut session = self.session();
         let transfer = active(&mut session, &query.session_id)?;
-        if transfer.ip != ip || transfer.waiting.get(&query.file_id)?.token != query.token {
+        if transfer.stop.is_cancelled()
+            || transfer.ip != ip
+            || transfer.waiting.get(&query.file_id)?.token != query.token
+        {
             return None;
         }
         let mut file = transfer.waiting.remove(&query.file_id)?;
@@ -352,6 +384,7 @@ impl Receiver {
             file_id: query.file_id,
             file,
             destination: transfer.destination.clone(),
+            stop: transfer.stop.clone(),
             path: None,
             received: 0,
             outcome: Outcome::Failed,
@@ -374,6 +407,7 @@ struct Upload {
     file_id: String,
     file: File,
     destination: Arc<Destination>,
+    stop: CancellationToken,
     path: Option<PathBuf>,
     received: u64,
     outcome: Outcome,
@@ -468,7 +502,8 @@ impl Drop for Upload {
             }
             _ => {}
         }
-        if transfer.waiting.is_empty() && transfer.uploading == 0 {
+        let finished = transfer.waiting.is_empty() || transfer.stop.is_cancelled();
+        if finished && transfer.uploading == 0 {
             self.receiver.end(&mut session);
         }
     }

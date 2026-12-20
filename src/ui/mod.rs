@@ -380,6 +380,12 @@ fn describe_files(count: usize, folder: Option<&str>) -> String {
     }
 }
 
+/// For "not received" or "out of": the genitive.
+fn of_files(count: usize) -> String {
+    let noun = if count == 1 { "pliku" } else { "plików" };
+    format!("{count} {noun}")
+}
+
 fn count_files(count: usize) -> String {
     let noun = match (count, count % 10, count % 100) {
         (1, ..) => "plik",

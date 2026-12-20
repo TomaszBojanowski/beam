@@ -4,6 +4,7 @@ use std::{io, net::IpAddr, path::PathBuf};
 
 use async_channel::Receiver;
 use tokio::sync::oneshot;
+use tokio_util::sync::CancellationToken;
 
 use crate::protocol::DeviceInfo;
 
@@ -36,6 +37,8 @@ pub struct Request {
     pub bytes: u64,
     /// Gets closed when the answer is no longer needed.
     pub reply: oneshot::Sender<bool>,
+    /// Interrupts an accepted transfer.
+    pub cancel: CancellationToken,
     /// Gets closed when the transfer ends for any reason.
     pub updates: Receiver<Update>,
 }

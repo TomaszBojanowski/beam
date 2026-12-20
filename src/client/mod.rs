@@ -175,14 +175,25 @@ impl Client {
         let finished = matches!(&result, Ok(sent) if sent.saved == sent.accepted);
         if !finished && !receiver_cancel.is_cancelled() {
             // Otherwise the receiver would wait for the remaining files.
-            let request = http
-                .post(url(&device, "cancel"))
-                .query(&[("sessionId", id)]);
-            if let Err(e) = request.timeout(CONNECT_TIMEOUT).send().await {
-                log::warn!("Could not cancel: {e}");
-            }
+            self.cancel(&device, id).await;
         }
         result
+    }
+
+    /// Tells the other side of a transfer that we have interrupted it.
+    pub async fn cancel(&self, device: &Device, session_id: &str) {
+        let request = async {
+            self.connect(device)?
+                .post(url(device, "cancel"))
+                .query(&[("sessionId", session_id)])
+                .timeout(CONNECT_TIMEOUT)
+                .send()
+                .await?;
+            Ok::<_, Error>(())
+        };
+        if let Err(e) = request.await {
+            log::warn!("Could not cancel: {e:?}");
+        }
     }
 
     /// The client works only with this device, as it checks the certificate.

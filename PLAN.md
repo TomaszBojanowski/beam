@@ -37,8 +37,9 @@ PIN, ulubione, udostępnianie przez link, integracja z Nautilusem.
   („Wysłano”, „Gotowe”).
 - Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
   wysłać N plików (rozmiar)” albo „…N plików w folderze »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
-  sama przełącza się na tę kartę) → postęp → koniec („Odebrano N plików” albo „Nie odebrano
-  N plików — przesyłanie przerwane”, „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
+  sama przełącza się na tę kartę) → postęp („Anuluj”) → koniec („Odebrano N plików”, „Nie odebrano
+  N plików — przesyłanie przerwane” albo „Przerwano odbieranie — odebrano N z M plików”,
+  „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
   „Kopiuj” i „Gotowe”.
 - Ustawienia (AdwPreferencesDialog) i „Zakończ” są w menu głównym w nagłówku.
 - Powiadomienia systemowe tylko wtedy, gdy okno jest ukryte lub nieaktywne.
@@ -68,7 +69,9 @@ Tam, gdzie specyfikacja milczy:
 - Brak odpowiedzi użytkownika przez 60 s to odrzucenie (403).
 - Gdy nadawca zamilknie na 30 s w trakcie pliku, plik przepada. Sesja bez przesyłania kończy się
   najpóźniej po minucie, żeby nie blokować innych.
-- `POST /cancel` działa w obie strony: odbiorca też może nim przerwać nasze wysyłanie.
+- `POST /cancel` działa w obie strony: odbiorca też może nim przerwać wysyłanie. Gdy to my odbieramy,
+  najpierw wysyłamy `/cancel`, a dopiero potem urywamy pliki. W odwrotnej kolejności nadawca
+  pokazałby błąd zamiast „Anulowane przez odbiorcę”.
 - Zamknięcie Beam w trakcie odbierania usuwa niepełne pliki.
 
 ### Foldery i niepełne pliki

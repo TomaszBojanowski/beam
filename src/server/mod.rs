@@ -53,7 +53,7 @@ pub async fn run(
             own: client.own.clone(),
             events: events.clone(),
         })
-        .merge(receive::routes(events, folder, client.sessions.clone()));
+        .merge(receive::routes(events, folder, client.clone()));
 
     axum_server::from_tcp_rustls(listener, tls)?
         .accept_error_handler(|peer, error| {
