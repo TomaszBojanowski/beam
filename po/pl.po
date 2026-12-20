@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 18:07+0100\n"
+"POT-Creation-Date: 2026-12-20 23:02+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -156,7 +156,7 @@ msgstr "Działanie w tle, z powiadomieniami"
 msgid "Beam also receives files after its window is closed"
 msgstr "Beam odbiera pliki także po zamknięciu okna"
 
-#: src/server/files.rs:41
+#: src/server/files.rs:47
 msgid "file"
 msgstr "plik"
 
@@ -207,22 +207,30 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:174
+#: src/ui/mod.rs:68
+msgid ""
+"Beam cannot save its certificate. After a restart, other devices will see it "
+"as a new device"
+msgstr ""
+"Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
+"urządzenia zobaczą go jako nowe urządzenie"
+
+#: src/ui/mod.rs:185
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:186
+#: src/ui/mod.rs:197
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:189
+#: src/ui/mod.rs:200
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:254
+#: src/ui/mod.rs:267
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -233,47 +241,47 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:261
+#: src/ui/mod.rs:274
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:271 src/ui/settings.rs:29
+#: src/ui/mod.rs:284 src/ui/settings.rs:29
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:272
+#: src/ui/mod.rs:285
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:273
+#: src/ui/mod.rs:286
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:274
+#: src/ui/mod.rs:287
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:368
+#: src/ui/mod.rs:394
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:370
+#: src/ui/mod.rs:396
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:376
+#: src/ui/mod.rs:402
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:377
+#: src/ui/mod.rs:403
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:444
+#: src/ui/mod.rs:470
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:480
+#: src/ui/mod.rs:506
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -281,7 +289,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:484
+#: src/ui/mod.rs:510
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"

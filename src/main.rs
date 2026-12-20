@@ -71,8 +71,8 @@ fn main() -> glib::ExitCode {
 fn start(app: &adw::Application) -> Rc<Ui> {
     let dir = settings::dir();
     let settings = Settings::load(&dir);
-    let identity =
-        Identity::load_or_create(&dir).expect("cannot read or save the device certificate");
+    let (identity, saved) =
+        Identity::load_or_create(&dir, |identity| tls::server_config(identity).is_ok());
     let own = own_info(settings.name(), identity.fingerprint.clone());
 
     let (network, events) = Network::start(own, identity, settings.folder());
@@ -82,7 +82,7 @@ fn start(app: &adw::Application) -> Rc<Ui> {
         network,
         move |_| network.stop()
     ));
-    Ui::start(app, network, events, settings)
+    Ui::start(app, network, events, settings, saved.is_ok())
 }
 
 fn own_info(alias: String, fingerprint: String) -> DeviceInfo {

@@ -43,7 +43,8 @@ struct Side {
 impl Side {
     fn new(alias: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("beam-test-{}", uuid::Uuid::new_v4()));
-        let identity = Identity::load_or_create(&dir.join("config")).unwrap();
+        let (identity, saved) = Identity::load_or_create(&dir.join("config"), |_| true);
+        saved.unwrap();
         let (own, own_receiver) = watch::channel(DeviceInfo {
             alias: alias.into(),
             version: "2.1".into(),

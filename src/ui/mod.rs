@@ -43,8 +43,10 @@ pub struct Ui {
     settings: RefCell<Settings>,
     devices: Devices,
     unread: Unread,
-    /// What is wrong with the network.
+    /// What is wrong, shown at the top of the window.
     problem: RefCell<Option<String>>,
+    /// What stays wrong until Beam closes, shown when nothing else is.
+    lasting: Option<String>,
     window: RefCell<Option<Rc<Window>>>,
     /// Keeps Beam running without the window.
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
@@ -58,7 +60,14 @@ impl Ui {
         network: Rc<Network>,
         events: Receiver<Event>,
         settings: Settings,
+        certificate_saved: bool,
     ) -> Rc<Self> {
+        // Otherwise the next start makes another one, and other devices see a new device.
+        let lasting = (!certificate_saved).then(|| {
+            gettext(
+                "Beam cannot save its certificate. After a restart, other devices will see it as a new device",
+            )
+        });
         let ui = Rc::new(Self {
             app: app.clone(),
             network,
@@ -66,10 +75,12 @@ impl Ui {
             devices: Devices::default(),
             unread: Unread::default(),
             problem: RefCell::default(),
+            lasting,
             window: RefCell::default(),
             hold: RefCell::default(),
             asks_to_quit: Cell::default(),
         });
+        ui.set_problem(None);
         ui.apply_settings();
         ui.add_actions();
         app.connect_shutdown(notifications::withdraw_all);
@@ -237,7 +248,9 @@ impl Ui {
         }
     }
 
+    /// Shows `problem`, or the one that lasts until Beam closes.
     fn set_problem(&self, problem: Option<String>) {
+        let problem = problem.or_else(|| self.lasting.clone());
         if let Some(window) = &*self.window.borrow() {
             window.show_problem(problem.as_deref());
         }
