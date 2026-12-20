@@ -2,7 +2,15 @@
 
 //! The thread that runs everything network-related.
 
-use std::{cell::RefCell, io, path::PathBuf, pin::pin, sync::Arc, thread, time::Duration};
+use std::{
+    cell::RefCell,
+    io,
+    path::PathBuf,
+    pin::pin,
+    sync::Arc,
+    thread,
+    time::{Duration, Instant},
+};
 
 use async_channel::{Receiver, Sender};
 use tokio::{
@@ -21,7 +29,7 @@ use crate::{
     server,
 };
 
-const CLOSING_TIME: Duration = Duration::from_secs(2);
+const CLOSING_TIME: Duration = Duration::from_secs(5);
 
 pub struct Network {
     runtime: Handle,
@@ -148,17 +156,22 @@ async fn run(
     };
     let mut running = pin!(running);
     tokio::select! {
-        result = &mut running => result,
+        // The server ends at once too, and must not take Beam away before the transfers.
+        biased;
         () = client.closing.cancelled() => {
+            let start = Instant::now();
             client.transfers.close();
+            log::info!("Closing, {} transfers to end", client.transfers.len());
             // A device that does not answer must not keep Beam open.
             let ending = time::timeout(CLOSING_TIME, async {
                 tokio::join!(client.transfers.wait(), running)
             });
-            if ending.await.is_err() {
-                log::warn!("Some transfers have not ended properly");
+            match ending.await {
+                Ok(_) => log::info!("Closed in {:?}", start.elapsed()),
+                Err(_) => log::warn!("Some transfers have not ended properly"),
             }
             Ok(())
         }
+        result = &mut running => result,
     }
 }

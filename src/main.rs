@@ -59,7 +59,7 @@ fn main() -> glib::ExitCode {
                 #[upgrade_or]
                 glib::ControlFlow::Break,
                 move || {
-                    app.quit();
+                    ui::quit_now(&app);
                     glib::ControlFlow::Continue
                 }
             ),

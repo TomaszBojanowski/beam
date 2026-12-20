@@ -16,7 +16,7 @@ use std::{
 };
 
 use async_channel::Sender;
-use futures_util::StreamExt;
+use futures_util::{StreamExt, stream};
 use reqwest::{
     Body, StatusCode,
     header::{CONTENT_LENGTH, CONTENT_TYPE},
@@ -183,7 +183,7 @@ impl Client {
         let receiver_cancel = self.sessions.add(id, device.ip);
         // Lives until the receiver knows that we have cancelled. Otherwise it could notice the closed
         // connection first, and take it for an error.
-        let mut upload = pin!(upload(&http, &device, &session, &offer, progress));
+        let mut upload = pin!(upload(&http, &device, &session, &offer, progress, &cancel));
         let result = tokio::select! {
             biased;
             sent = &mut upload => Ok(sent),
@@ -203,16 +203,20 @@ impl Client {
     /// Tells the other side of a transfer that we have interrupted it.
     pub async fn cancel(&self, device: &Device, session_id: &str) {
         let request = async {
-            self.connect(device)?
+            let response = self
+                .connect(device)?
                 .post(url(device, "cancel"))
                 .query(&[("sessionId", session_id)])
                 .timeout(CONNECT_TIMEOUT)
                 .send()
                 .await?;
-            Ok::<_, Error>(())
+            Ok::<_, Error>(response.status())
         };
-        if let Err(e) = request.await {
-            log::warn!("Could not cancel: {e:?}");
+        let name = &device.info.alias;
+        match request.await {
+            Ok(status) if status.is_success() => log::info!("{name:?} knows that we have canceled"),
+            Ok(status) => log::warn!("{name:?} has not accepted the cancel: {status}"),
+            Err(e) => log::warn!("Could not cancel: {e:?}"),
         }
     }
 
@@ -286,6 +290,7 @@ async fn upload(
     session: &PrepareUploadResponse,
     offer: &Offer<'_>,
     progress: Sender<f64>,
+    cancel: &CancellationToken,
 ) -> Sent {
     let accepted: Vec<_> = offer
         .contents
@@ -304,7 +309,7 @@ async fn upload(
     let mut problem = None;
     for (info, content, token) in &accepted {
         let request = async {
-            let body = body(content, info, progress.clone()).await?;
+            let body = body(content, info, progress.clone(), cancel.clone()).await?;
             let response = http
                 .post(url(device, "upload"))
                 .query(&[
@@ -352,7 +357,12 @@ fn unreadable(name: &str) -> impl FnOnce(io::Error) -> Error {
     }
 }
 
-async fn body(content: &Content, info: &FileInfo, progress: Arc<Progress>) -> Result<Body, Error> {
+async fn body(
+    content: &Content,
+    info: &FileInfo,
+    progress: Arc<Progress>,
+    cancel: CancellationToken,
+) -> Result<Body, Error> {
     let path = match content {
         Content::Path(path) => path,
         Content::Text(text) => {
@@ -363,12 +373,16 @@ async fn body(content: &Content, info: &FileInfo, progress: Arc<Progress>) -> Re
     let file = tokio::fs::File::open(path).await;
     let file = file.map_err(unreadable(&info.file_name))?;
     // The file may have grown since we announced its size.
-    let chunks =
-        ReaderStream::with_capacity(file.take(info.size), READ_BUFFER).inspect(move |chunk| {
+    let chunks = ReaderStream::with_capacity(file.take(info.size), READ_BUFFER)
+        .inspect(move |chunk| {
             if let Ok(chunk) = chunk {
                 progress.add(chunk.len() as u64);
             }
-        });
+        })
+        // A canceled upload stops, but the connection stays open, so that the receiver learns
+        // about the cancel before it notices a broken upload. The network is free for it then.
+        .take_until(cancel.cancelled_owned())
+        .chain(stream::pending());
     Ok(Body::wrap_stream(chunks))
 }
 

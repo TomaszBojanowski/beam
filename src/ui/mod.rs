@@ -20,7 +20,7 @@ use std::{
 use adw::prelude::*;
 use async_channel::Receiver;
 use gettextrs::{gettext, ngettext};
-use gtk::{gio, glib, glib::clone};
+use gtk::{gdk, gio, glib, glib::clone};
 
 use crate::{
     config,
@@ -145,11 +145,11 @@ impl Ui {
                     let interrupt = ask_to_interrupt(&window.widget).await;
                     ui.asks_to_quit.set(false);
                     if interrupt {
-                        ui.app.quit();
+                        quit_now(&ui.app);
                     }
                 });
             }
-            _ => self.app.quit(),
+            _ => quit_now(&self.app),
         }
     }
 
@@ -361,6 +361,19 @@ impl Ui {
             .set_accels_for_action("window.close", &["<Control>w"]);
         self.app.set_accels_for_action("app.quit", &["<Control>q"]);
     }
+}
+
+/// The windows go away at once, while the network may still need a moment to end transfers
+/// properly.
+pub fn quit_now(app: &adw::Application) {
+    for window in app.windows() {
+        window.set_visible(false);
+    }
+    // The main loop ends before it would tell the compositor.
+    if let Some(display) = gdk::Display::default() {
+        display.flush();
+    }
+    app.quit();
 }
 
 async fn ask_to_interrupt(window: &adw::ApplicationWindow) -> bool {
