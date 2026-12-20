@@ -64,6 +64,11 @@ impl Destination {
         Ok(())
     }
 
+    /// The folder chosen by the user.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
     /// The folder to show to the user.
     pub fn path(&self) -> PathBuf {
         let created = self.created.lock().unwrap();

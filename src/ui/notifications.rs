@@ -14,6 +14,9 @@ use crate::i18n::fill;
 const REQUEST: &str = "request";
 const RESULT: &str = "result";
 const TEXT: &str = "text";
+const SENT: &str = "sent";
+
+const SHOW_RECEIVED: &str = "app.show-received";
 
 pub fn request(app: &adw::Application, transfer: u32, body: &str) {
     let notification = gio::Notification::new(&gettext("Receive Files?"));
@@ -26,6 +29,7 @@ pub fn request(app: &adw::Application, transfer: u32, body: &str) {
     }
     // It would stay in front of this one.
     app.withdraw_notification(RESULT);
+    notification.set_default_action(SHOW_RECEIVED);
     show(app, REQUEST, &notification);
 }
 
@@ -33,9 +37,12 @@ pub fn withdraw_request(app: &adw::Application) {
     app.withdraw_notification(REQUEST);
 }
 
-/// `folder` is where the files are, if there are any.
-pub fn result(app: &adw::Application, title: &str, folder: Option<&Path>) {
+/// `body` is why some files are missing, and `folder` where the other ones are, if there are any.
+pub fn result(app: &adw::Application, title: &str, body: Option<&str>, folder: Option<&Path>) {
     let notification = gio::Notification::new(title);
+    if body.is_some() {
+        notification.set_body(body);
+    }
     if let Some(folder) = folder {
         let target = folder_target(folder);
         notification.add_button_with_target_value(
@@ -46,6 +53,7 @@ pub fn result(app: &adw::Application, title: &str, folder: Option<&Path>) {
         // GNOME shows buttons of other notifications only under the pointer.
         notification.set_priority(NotificationPriority::Urgent);
     }
+    notification.set_default_action(SHOW_RECEIVED);
     show(app, RESULT, &notification);
 }
 
@@ -55,12 +63,20 @@ pub fn text(app: &adw::Application, sender: &str) {
         &gettext("From: {device}"),
         &[("device", sender)],
     )));
+    notification.set_default_action(SHOW_RECEIVED);
     show(app, TEXT, &notification);
+}
+
+/// How sending has ended. Clicking it only opens the window.
+pub fn sent(app: &adw::Application, title: &str, body: &str) {
+    let notification = gio::Notification::new(title);
+    notification.set_body(Some(body));
+    show(app, SENT, &notification);
 }
 
 /// The user has seen everything in the window, or Beam is closing.
 pub fn withdraw_all(app: &adw::Application) {
-    for id in [REQUEST, RESULT, TEXT] {
+    for id in [REQUEST, RESULT, TEXT, SENT] {
         app.withdraw_notification(id);
     }
 }
@@ -76,6 +92,5 @@ fn show(app: &adw::Application, id: &str, notification: &gio::Notification) {
     if seen || !app.is_registered() {
         return;
     }
-    notification.set_default_action("app.show-received");
     app.send_notification(Some(id), notification);
 }

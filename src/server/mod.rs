@@ -9,6 +9,7 @@ use std::{
     io,
     net::{Ipv4Addr, SocketAddr, TcpListener},
     path::PathBuf,
+    pin::pin,
     sync::Arc,
     time::Instant,
 };
@@ -20,6 +21,7 @@ use axum::{
     routing::{get, post},
 };
 use axum_server::{
+    Handle,
     accept::NoDelayAcceptor,
     tls::TlsInfo,
     tls_rustls::{RustlsAcceptor, RustlsConfig},
@@ -64,13 +66,23 @@ pub async fn run(
 
     // Otherwise the first response on every connection waits 40 ms for more data.
     let acceptor = RustlsAcceptor::new(tls).acceptor(NoDelayAcceptor::new());
-    axum_server::from_tcp(listener)?
+    let handle = Handle::new();
+    let server = axum_server::from_tcp(listener)?
         .acceptor(acceptor)
+        .handle(handle.clone())
         .accept_error_handler(|peer, error| {
             log::debug!("HTTPS connection from {peer:?} failed: {error}");
         })
-        .serve(app.into_make_service_with_connect_info::<SocketAddr>())
-        .await
+        .serve(app.into_make_service_with_connect_info::<SocketAddr>());
+    let mut server = pin!(server);
+    tokio::select! {
+        result = &mut server => result,
+        () = client.closing.cancelled() => {
+            // Responses that are on their way still arrive.
+            handle.graceful_shutdown(None);
+            server.await
+        }
+    }
 }
 
 impl Context {

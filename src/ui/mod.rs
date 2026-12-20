@@ -11,7 +11,11 @@ mod settings;
 mod warm_up;
 mod window;
 
-use std::{cell::RefCell, io, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    io,
+    rc::Rc,
+};
 
 use adw::prelude::*;
 use async_channel::Receiver;
@@ -44,6 +48,7 @@ pub struct Ui {
     window: RefCell<Option<Rc<Window>>>,
     /// Keeps Beam running without the window.
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
+    asks_to_quit: Cell<bool>,
 }
 
 impl Ui {
@@ -63,6 +68,7 @@ impl Ui {
             problem: RefCell::default(),
             window: RefCell::default(),
             hold: RefCell::default(),
+            asks_to_quit: Cell::default(),
         });
         ui.apply_settings();
         ui.add_actions();
@@ -115,6 +121,35 @@ impl Ui {
                 // SAFETY: it can be called at any time, from any thread.
                 unsafe { libc::malloc_trim(0) };
             });
+        }
+    }
+
+    /// Whether files are being sent or received.
+    fn is_transferring(&self) -> bool {
+        let window = self.window.borrow();
+        window
+            .as_ref()
+            .is_some_and(|window| window.send.is_busy() || window.receive.is_receiving())
+    }
+
+    /// Closes Beam. Asks first if it would interrupt a transfer.
+    fn quit(self: &Rc<Self>) {
+        let window = self.window.borrow().clone();
+        match window {
+            Some(window) if self.is_transferring() && window.widget.is_visible() => {
+                if self.asks_to_quit.replace(true) {
+                    return;
+                }
+                let ui = self.clone();
+                glib::spawn_future_local(async move {
+                    let interrupt = ask_to_interrupt(&window.widget).await;
+                    ui.asks_to_quit.set(false);
+                    if interrupt {
+                        ui.app.quit();
+                    }
+                });
+            }
+            _ => self.app.quit(),
         }
     }
 
@@ -246,7 +281,11 @@ impl Ui {
             ))
             .build();
         let quit = gio::ActionEntry::builder("quit")
-            .activate(|app: &adw::Application, _, _| app.quit())
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| ui.quit()
+            ))
             .build();
         let show_received = gio::ActionEntry::builder("show-received")
             .activate(clone!(
@@ -287,6 +326,23 @@ impl Ui {
             .set_accels_for_action("app.settings", &["<Control>comma"]);
         self.app.set_accels_for_action("app.quit", &["<Control>q"]);
     }
+}
+
+async fn ask_to_interrupt(window: &adw::ApplicationWindow) -> bool {
+    let dialog = adw::AlertDialog::builder()
+        .heading(gettext("Interrupt the Transfer?"))
+        .body(gettext(
+            "Beam will close, and the remaining files will not be transferred",
+        ))
+        .close_response("continue")
+        .default_response("continue")
+        .build();
+    dialog.add_responses(&[
+        ("continue", &gettext("Continue Transfer")),
+        ("interrupt", &gettext("Interrupt")),
+    ]);
+    dialog.set_response_appearance("interrupt", adw::ResponseAppearance::Destructive);
+    dialog.choose_future(Some(window)).await == "interrupt"
 }
 
 fn open_folder(app: &adw::Application, folder: &gio::File) {

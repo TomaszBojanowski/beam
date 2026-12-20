@@ -227,6 +227,13 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
   pokazywania okna.
 - Powiadomienia i portal Background wymagają zainstalowanego pliku `.desktop`, więc do prób służy
   Flatpak w profilu Devel.
+- Zamknięcie okna albo Ctrl+Q w trakcie przesyłania pyta „Czy przerwać przesyłanie?” (przy działaniu
+  w tle zamknięcie okna niczego nie przerywa, więc nie pyta). Przed wyjściem Beam mówi drugiej
+  stronie, że anulował, i czeka na to najwyżej 2 s; tak samo przy wylogowaniu.
+- Po wysłaniu bez okna przychodzi powiadomienie z wynikiem, a okno jest zwalniane z pamięci.
+- Nieudane przesyłanie podaje powód: brak miejsca na dysku, folder bez możliwości zapisu, nieczytelny
+  plik (z nazwą), błąd zgłoszony przez drugą stronę. „Połączenie zostało przerwane” tylko wtedy, gdy
+  naprawdę zostało.
 - Zapory nie wykrywamy. Jest tylko wskazówka „Nie widzisz urządzeń?” przy pustej liście.
 - „Odebrano N plików” ma przycisk „Otwórz folder” (przy folderze otwiera odebrany folder), a kliknięcie
   powiadomienia otwiera okno na stronie wyniku. Powiadomienie jest pilne, bo GNOME tylko w takich

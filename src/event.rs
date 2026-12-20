@@ -53,6 +53,19 @@ pub enum Update {
     /// From 0 to 1.
     Progress(f64),
     /// `saved` is less than the number of files if the transfer was interrupted. `folder` is where
-    /// they are.
-    Done { saved: usize, folder: PathBuf },
+    /// they are. `problem` is why the first of the other ones could not be saved, if it was our
+    /// fault.
+    Done {
+        saved: usize,
+        folder: PathBuf,
+        problem: Option<Problem>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub enum Problem {
+    /// The disk is full.
+    NoSpace,
+    /// It is impossible to save in this folder, for example because its disk is disconnected.
+    Folder(PathBuf),
 }

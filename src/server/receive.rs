@@ -38,7 +38,7 @@ use super::{
 };
 use crate::{
     client::Client,
-    event::{Device, Event, Request, Update},
+    event::{Device, Event, Problem, Request, Update},
     pace::Pace,
     protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
 };
@@ -104,6 +104,7 @@ struct Transfer {
     waiting: HashMap<String, File>,
     uploading: usize,
     saved: usize,
+    problem: Option<Problem>,
     bytes: u64,
     received: u64,
     pace: Pace,
@@ -174,7 +175,7 @@ async fn prepare_upload(
 
     let (reply, answer) = oneshot::channel();
     let (updates, update_receiver) = async_channel::unbounded();
-    let cancel = CancellationToken::new();
+    let cancel = receiver.client.closing.child_token();
     let device = Device {
         info: request.info,
         ip: peer.ip(),
@@ -192,6 +193,7 @@ async fn prepare_upload(
     let accepted = tokio::select! {
         answer = time::timeout(REPLY_TIMEOUT, answer) => matches!(answer, Ok(Ok(true))),
         _ = &mut cancelled => false,
+        () = cancel.cancelled() => false,
     };
     if !accepted {
         log::debug!("Rejected files from {}", peer.ip());
@@ -227,11 +229,13 @@ async fn prepare_upload(
         waiting,
         uploading: 0,
         saved: 0,
+        problem: None,
         bytes,
         received: 0,
         pace: Pace::default(),
     }));
-    tokio::spawn(receiver.watch(id, device, cancel));
+    let transfers = receiver.client.transfers.clone();
+    transfers.spawn(receiver.watch(id, device, cancel));
 
     Ok(Json(response).into_response())
 }
@@ -328,6 +332,7 @@ impl Receiver {
             let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
                 folder: transfer.destination.path(),
+                problem: transfer.problem,
             });
         }
     }
@@ -395,6 +400,7 @@ impl Receiver {
             path: None,
             received: 0,
             outcome: Outcome::Failed,
+            problem: None,
         })
     }
 }
@@ -418,6 +424,8 @@ struct Upload {
     path: Option<PathBuf>,
     received: u64,
     outcome: Outcome,
+    /// If the file could not be saved.
+    problem: Option<Problem>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -429,7 +437,8 @@ enum Outcome {
 
 impl Upload {
     async fn save(&mut self, body: Body) -> io::Result<()> {
-        let (path, file) = self.destination.create(&self.file.info.file_name)?;
+        let created = self.destination.create(&self.file.info.file_name);
+        let (path, file) = self.disk(created)?;
         self.path = Some(path);
 
         let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));
@@ -444,10 +453,12 @@ impl Upload {
             if self.file.info.sha256.is_some() {
                 hasher.update(&chunk);
             }
-            file.write_all(&chunk).await?;
+            let written = file.write_all(&chunk).await;
+            self.disk(written)?;
             self.report_progress(chunk.len() as u64);
         }
-        file.flush().await?;
+        let written = file.flush().await;
+        self.disk(written)?;
 
         if self.received < self.file.info.size {
             return Err(io::Error::other("less data than announced"));
@@ -465,6 +476,17 @@ impl Upload {
         }
         self.outcome = Outcome::Saved;
         Ok(())
+    }
+
+    /// Remembers that it was the disk that has failed, and not the sender.
+    fn disk<T>(&mut self, result: io::Result<T>) -> io::Result<T> {
+        if let Err(e) = &result {
+            self.problem = Some(match e.kind() {
+                io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => Problem::NoSpace,
+                _ => Problem::Folder(self.destination.root().to_owned()),
+            });
+        }
+        result
     }
 
     fn report_progress(&self, bytes: u64) {
@@ -494,6 +516,7 @@ impl Drop for Upload {
             return;
         };
         transfer.uploading -= 1;
+        transfer.problem = transfer.problem.take().or(self.problem.take());
         match self.outcome {
             Outcome::Saved => transfer.saved += 1,
             Outcome::WrongChecksum if self.file.attempts < MAX_ATTEMPTS => {

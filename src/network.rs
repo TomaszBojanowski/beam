@@ -2,15 +2,16 @@
 
 //! The thread that runs everything network-related.
 
-use std::{cell::RefCell, io, path::PathBuf, sync::Arc, thread};
+use std::{cell::RefCell, io, path::PathBuf, pin::pin, sync::Arc, thread, time::Duration};
 
 use async_channel::{Receiver, Sender};
 use tokio::{
     runtime::{self, Handle},
     sync::watch,
     task::JoinHandle,
+    time,
 };
-use tokio_util::sync::CancellationToken;
+use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
 use crate::{
     client::{Client, Error, File, Sent, Sessions},
@@ -20,13 +21,14 @@ use crate::{
     server,
 };
 
+const CLOSING_TIME: Duration = Duration::from_secs(2);
+
 pub struct Network {
     runtime: Handle,
     client: Client,
     events: Sender<Event>,
     own: watch::Sender<DeviceInfo>,
     folder: watch::Sender<PathBuf>,
-    stop: CancellationToken,
     thread: RefCell<Option<thread::JoinHandle<()>>>,
 }
 
@@ -54,18 +56,14 @@ impl Network {
             own: own_receiver,
             identity: Arc::new(identity),
             sessions: Sessions::default(),
+            closing: CancellationToken::new(),
+            transfers: TaskTracker::new(),
         };
-        let stop = CancellationToken::new();
 
         let thread = {
-            let (client, events, stop) = (client.clone(), events.clone(), stop.clone());
+            let (client, events) = (client.clone(), events.clone());
             thread::spawn(move || {
-                let result = runtime.block_on(async {
-                    tokio::select! {
-                        result = run(client, folder_receiver, &events) => result,
-                        () = stop.cancelled() => Ok(()),
-                    }
-                });
+                let result = runtime.block_on(run(client, folder_receiver, &events));
                 if let Err(e) = result {
                     let _ = events.send_blocking(Event::Failed(e));
                 }
@@ -78,7 +76,6 @@ impl Network {
             events,
             own,
             folder,
-            stop,
             thread: RefCell::new(Some(thread)),
         };
         (network, receiver)
@@ -114,7 +111,7 @@ impl Network {
 
     pub fn send(&self, device: Device, files: Arc<[File]>) -> Transfer {
         let (sender, progress) = async_channel::unbounded();
-        let cancel = CancellationToken::new();
+        let cancel = self.client.closing.child_token();
         let task = self
             .client
             .clone()
@@ -122,13 +119,14 @@ impl Network {
         Transfer {
             progress,
             cancel,
-            result: self.runtime.spawn(task),
+            result: self.client.transfers.spawn_on(task, &self.runtime),
         }
     }
 
-    /// Interrupts everything and waits until incomplete files are removed.
+    /// Interrupts everything, and waits until other devices know about it and incomplete files are
+    /// removed.
     pub fn stop(&self) {
-        self.stop.cancel();
+        self.client.closing.cancel();
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();
         }
@@ -142,8 +140,25 @@ async fn run(
 ) -> io::Result<()> {
     // Devices connect back as soon as they hear us, so the server has to be ready first.
     let listener = server::bind()?;
+    let running = async {
+        tokio::select! {
+            result = server::run(listener, &client, folder, events.clone()) => result,
+            result = discovery::run(&client, events) => result,
+        }
+    };
+    let mut running = pin!(running);
     tokio::select! {
-        result = server::run(listener, &client, folder, events.clone()) => result,
-        result = discovery::run(&client, events) => result,
+        result = &mut running => result,
+        () = client.closing.cancelled() => {
+            client.transfers.close();
+            // A device that does not answer must not keep Beam open.
+            let ending = time::timeout(CLOSING_TIME, async {
+                tokio::join!(client.transfers.wait(), running)
+            });
+            if ending.await.is_err() {
+                log::warn!("Some transfers have not ended properly");
+            }
+            Ok(())
+        }
     }
 }

@@ -23,7 +23,7 @@ impl Window {
     /// Creates the window without showing it.
     pub fn new(ui: &Rc<Ui>) -> Rc<Self> {
         let toasts = adw::ToastOverlay::new();
-        let send = Send::new(ui.network.clone(), ui.devices.clone(), toasts.clone());
+        let send = Send::new(ui, toasts.clone());
         let receive = Receive::new(&ui.app, ui.unread.clone());
 
         let stack = adw::ViewStack::new();
@@ -119,7 +119,11 @@ impl Window {
             glib::Propagation::Proceed,
             move |window| {
                 if !ui.settings.borrow().background {
-                    return glib::Propagation::Proceed;
+                    if !ui.is_transferring() {
+                        return glib::Propagation::Proceed;
+                    }
+                    ui.quit();
+                    return glib::Propagation::Stop;
                 }
                 window.set_visible(false);
                 ui.release_window(true);

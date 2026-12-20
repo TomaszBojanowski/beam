@@ -7,6 +7,7 @@ use std::{
     io,
     net::IpAddr,
     path::PathBuf,
+    pin::pin,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
@@ -21,7 +22,7 @@ use reqwest::{
     header::{CONTENT_LENGTH, CONTENT_TYPE},
 };
 use tokio::{io::AsyncReadExt, sync::watch};
-use tokio_util::{io::ReaderStream, sync::CancellationToken};
+use tokio_util::{io::ReaderStream, sync::CancellationToken, task::TaskTracker};
 use uuid::Uuid;
 
 use crate::{
@@ -46,6 +47,10 @@ pub struct Client {
     pub own: watch::Receiver<DeviceInfo>,
     pub identity: Arc<Identity>,
     pub sessions: Sessions,
+    /// Every transfer has a child of it, as they all end when Beam closes.
+    pub closing: CancellationToken,
+    /// What has to end before that: telling other devices about it.
+    pub transfers: TaskTracker,
 }
 
 #[derive(Debug, PartialEq)]
@@ -66,6 +71,8 @@ pub enum Content {
 pub struct Sent {
     pub saved: usize,
     pub accepted: usize,
+    /// What has happened to the first file that was not saved.
+    pub problem: Option<Error>,
 }
 
 #[derive(Debug)]
@@ -80,7 +87,11 @@ pub enum Error {
     Unexpected(StatusCode),
     CancelledByUs,
     CancelledByReceiver,
-    File(io::Error),
+    /// Our file cannot be read.
+    File {
+        name: String,
+        kind: io::ErrorKind,
+    },
 }
 
 impl From<reqwest::Error> for Error {
@@ -131,7 +142,7 @@ impl Client {
         progress: Sender<f64>,
         cancel: CancellationToken,
     ) -> Result<Sent, Error> {
-        let offer = Offer::new(&files).await.map_err(Error::File)?;
+        let offer = Offer::new(&files).await?;
         let http = self.connect(&device)?;
 
         let info = self.own.borrow().clone();
@@ -155,6 +166,7 @@ impl Client {
                 return Ok(Sent {
                     saved: 1,
                     accepted: 1,
+                    problem: None,
                 });
             }
             StatusCode::NO_CONTENT | StatusCode::FORBIDDEN => return Err(Error::Rejected),
@@ -169,9 +181,12 @@ impl Client {
 
         let id = &session.session_id;
         let receiver_cancel = self.sessions.add(id, device.ip);
+        // Lives until the receiver knows that we have cancelled. Otherwise it could notice the closed
+        // connection first, and take it for an error.
+        let mut upload = pin!(upload(&http, &device, &session, &offer, progress));
         let result = tokio::select! {
             biased;
-            sent = upload(&http, &device, &session, &offer, progress) => Ok(sent),
+            sent = &mut upload => Ok(sent),
             () = cancel.cancelled() => Err(Error::CancelledByUs),
             () = receiver_cancel.cancelled() => Err(Error::CancelledByReceiver),
         };
@@ -203,8 +218,10 @@ impl Client {
 
     /// The client works only with this device, as it checks the certificate.
     fn connect(&self, device: &Device) -> Result<reqwest::Client, Error> {
-        let tls = tls::client_config(&self.identity, &device.info.fingerprint)
-            .map_err(|e| Error::File(io::Error::other(e)))?;
+        let tls = tls::client_config(&self.identity, &device.info.fingerprint).map_err(|e| {
+            log::error!("Our certificate does not work: {e}");
+            Error::Unreachable
+        })?;
         Ok(reqwest::Client::builder()
             .tls_backend_preconfigured(tls)
             .no_proxy()
@@ -228,13 +245,16 @@ struct Offer<'a> {
 }
 
 impl<'a> Offer<'a> {
-    async fn new(files: &'a [File]) -> io::Result<Self> {
+    async fn new(files: &'a [File]) -> Result<Self, Error> {
         let mut infos = HashMap::new();
         let mut contents = Vec::new();
         for file in files {
             let id = Uuid::new_v4().to_string();
             let (size, preview) = match &file.content {
-                Content::Path(path) => (tokio::fs::metadata(path).await?.len(), None),
+                Content::Path(path) => {
+                    let metadata = tokio::fs::metadata(path).await;
+                    (metadata.map_err(unreadable(&file.name))?.len(), None)
+                }
                 // The receiver shows a short text without downloading anything.
                 Content::Text(text) => (
                     text.len() as u64,
@@ -281,9 +301,10 @@ async fn upload(
     progress.report(0.0);
 
     let mut saved = 0;
+    let mut problem = None;
     for (info, content, token) in &accepted {
         let request = async {
-            let body = body(content, info.size, progress.clone()).await?;
+            let body = body(content, info, progress.clone()).await?;
             let response = http
                 .post(url(device, "upload"))
                 .query(&[
@@ -309,7 +330,9 @@ async fn upload(
             Err(e) => {
                 log::warn!("Could not send {:?}: {e:?}", info.file_name);
                 // Trying the other files would only take more time.
-                if matches!(e, Error::Unreachable | Error::WrongCertificate) {
+                let is_gone = matches!(e, Error::Unreachable | Error::WrongCertificate);
+                problem.get_or_insert(e);
+                if is_gone {
                     break;
                 }
             }
@@ -318,24 +341,34 @@ async fn upload(
     Sent {
         saved,
         accepted: accepted.len(),
+        problem,
     }
 }
 
-async fn body(content: &Content, size: u64, progress: Arc<Progress>) -> Result<Body, Error> {
+fn unreadable(name: &str) -> impl FnOnce(io::Error) -> Error {
+    move |e| Error::File {
+        name: name.to_owned(),
+        kind: e.kind(),
+    }
+}
+
+async fn body(content: &Content, info: &FileInfo, progress: Arc<Progress>) -> Result<Body, Error> {
     let path = match content {
         Content::Path(path) => path,
         Content::Text(text) => {
-            progress.add(size);
+            progress.add(info.size);
             return Ok(text.clone().into());
         }
     };
-    let file = tokio::fs::File::open(path).await.map_err(Error::File)?;
+    let file = tokio::fs::File::open(path).await;
+    let file = file.map_err(unreadable(&info.file_name))?;
     // The file may have grown since we announced its size.
-    let chunks = ReaderStream::with_capacity(file.take(size), READ_BUFFER).inspect(move |chunk| {
-        if let Ok(chunk) = chunk {
-            progress.add(chunk.len() as u64);
-        }
-    });
+    let chunks =
+        ReaderStream::with_capacity(file.take(info.size), READ_BUFFER).inspect(move |chunk| {
+            if let Ok(chunk) = chunk {
+                progress.add(chunk.len() as u64);
+            }
+        });
     Ok(Body::wrap_stream(chunks))
 }
 

@@ -5,7 +5,8 @@
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
-    rc::Rc,
+    io,
+    rc::{Rc, Weak},
     sync::Arc,
     time::Duration,
 };
@@ -15,7 +16,7 @@ use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    Devices, describe_files, help,
+    Devices, Ui, describe_files, help, notifications,
     pages::{Pages, TransferPage},
     pill_button, status_page, suggested_button, text_area,
 };
@@ -54,6 +55,7 @@ pub struct Send {
     sending: Cell<bool>,
     network: Rc<Network>,
     toasts: adw::ToastOverlay,
+    ui: Weak<Ui>,
 }
 
 #[derive(Clone)]
@@ -94,7 +96,7 @@ struct ResultPage {
 }
 
 impl Send {
-    pub fn new(network: Rc<Network>, found: Devices, toasts: adw::ToastOverlay) -> Rc<Self> {
+    pub fn new(ui: &Rc<Ui>, toasts: adw::ToastOverlay) -> Rc<Self> {
         let choose = suggested_button(&gettext("Choose Files"));
         let choose_folder = pill_button(&gettext("Choose Folder"));
         let write = pill_button(&gettext("Send Text"));
@@ -163,14 +165,15 @@ impl Send {
             list,
             transfer,
             result,
-            found,
+            found: ui.devices.clone(),
             search: Cell::default(),
             searches: Cell::default(),
             rows: RefCell::default(),
             payload: RefCell::new(Payload::Text(String::new())),
             sending: Cell::default(),
-            network,
+            network: ui.network.clone(),
             toasts,
+            ui: Rc::downgrade(ui),
         });
 
         choose.connect_clicked(clone!(
@@ -429,8 +432,10 @@ impl Send {
 
     fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
         let name = &device.info.alias;
-        let (title, description) = match result {
-            Ok(Sent { saved, accepted }) if saved == accepted => {
+        let (icon, title, description) = match result {
+            Ok(Sent {
+                saved, accepted, ..
+            }) if saved == accepted => {
                 let what = match &*self.payload.borrow() {
                     // The receiver may have accepted only some files.
                     Payload::Files { files, .. } if saved < files.len() => {
@@ -438,33 +443,42 @@ impl Send {
                     }
                     _ => what.to_owned(),
                 };
-                self.show_result(
+                (
                     "object-select-symbolic",
-                    &gettext("Sent"),
-                    &describe_receiver(&what, name),
-                );
-                return;
+                    gettext("Sent"),
+                    describe_receiver(&what, name),
+                )
             }
             Err(Error::CancelledByUs) => {
                 self.pages.nav.pop_to_page(&self.start);
                 self.toast(&gettext("Sending canceled"));
                 return;
             }
-            Ok(Sent { saved: 0, .. }) => (
-                gettext("Sending Failed"),
-                gettext("The connection to the device was lost"),
-            ),
-            Ok(Sent { saved, accepted }) => (
-                fill(
-                    &ngettext(
+            Ok(Sent {
+                saved,
+                accepted,
+                problem,
+            }) => {
+                let title = if saved == 0 {
+                    gettext("Sending Failed")
+                } else {
+                    let title = ngettext(
                         "Sent {saved} of {n} File",
                         "Sent {saved} of {n} Files",
                         number(accepted),
-                    ),
-                    &[("saved", &saved.to_string()), ("n", &accepted.to_string())],
-                ),
-                gettext("The rest could not be sent"),
-            ),
+                    );
+                    let (saved, n) = (saved.to_string(), accepted.to_string());
+                    fill(&title, &[("saved", &saved), ("n", &n)])
+                };
+                let reason = match problem {
+                    // It was there a moment ago.
+                    None | Some(Error::Unreachable) => {
+                        gettext("The connection to the device was lost")
+                    }
+                    Some(error) => explain(&error, name).1,
+                };
+                ("dialog-error-symbolic", title, reason)
+            }
             Err(error) => {
                 if matches!(error, Error::WrongCertificate | Error::Unreachable) {
                     self.found
@@ -472,10 +486,16 @@ impl Send {
                         .retain(|known| known.info.fingerprint != device.info.fingerprint);
                     self.remove_lost_devices();
                 }
-                explain(&error, name)
+                let (title, description) = explain(&error, name);
+                ("dialog-error-symbolic", title, description)
             }
         };
-        self.show_result("dialog-error-symbolic", &title, &description);
+        self.show_result(icon, &title, &description);
+        if let Some(ui) = self.ui.upgrade() {
+            notifications::sent(&ui.app, &title, &description);
+            // The notification has said everything.
+            ui.release_window(true);
+        }
     }
 
     fn show_result(&self, icon: &str, title: &str, description: &str) {
@@ -544,7 +564,16 @@ fn explain(error: &Error, name: &str) -> (String, String) {
                 "The certificate does not match {device}, so nothing was sent",
             )),
         ),
-        Error::File(e) => (gettext("Cannot Read the File"), e.to_string()),
+        Error::File { name, kind } => {
+            let text = match kind {
+                io::ErrorKind::NotFound => gettext("“{file}” does not exist any more"),
+                _ => gettext("“{file}” cannot be read"),
+            };
+            (
+                gettext("Cannot Read the File"),
+                fill(&text, &[("file", name)]),
+            )
+        }
         Error::Unexpected(status) => {
             let text = gettext("{device} responded with the error {code}");
             let code = status.as_u16().to_string();

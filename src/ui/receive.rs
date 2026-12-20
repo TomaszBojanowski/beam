@@ -22,7 +22,7 @@ use super::{
     status_page, suggested_button, text_area,
 };
 use crate::{
-    event::{Request, Update},
+    event::{Problem, Request, Update},
     i18n::{fill, number},
 };
 
@@ -49,6 +49,8 @@ pub struct Outcome {
     cancelled: bool,
     /// Where the files are, if any have been saved.
     folder: Option<PathBuf>,
+    /// Why some of them are missing, if it is known.
+    problem: Option<Problem>,
 }
 
 impl Outcome {
@@ -76,16 +78,34 @@ impl Outcome {
             )
         } else {
             let missing = files - saved;
-            let title = ngettext(
-                "{n} File Not Received — Transfer Interrupted",
-                "{n} Files Not Received — Transfer Interrupted",
-                number(missing),
-            );
+            let title = if self.problem.is_some() {
+                ngettext(
+                    "{n} File Not Received",
+                    "{n} Files Not Received",
+                    number(missing),
+                )
+            } else {
+                ngettext(
+                    "{n} File Not Received — Transfer Interrupted",
+                    "{n} Files Not Received — Transfer Interrupted",
+                    number(missing),
+                )
+            };
             (
                 "dialog-error-symbolic",
                 fill(&title, &[("n", &missing.to_string())]),
             )
         }
+    }
+
+    fn describe_problem(&self) -> Option<String> {
+        Some(match self.problem.as_ref()? {
+            Problem::NoSpace => gettext("There is not enough space on the disk"),
+            Problem::Folder(path) => fill(
+                &gettext("Files cannot be saved in {path}"),
+                &[("path", &describe_path(path))],
+            ),
+        })
     }
 
     fn describe_folder(&self) -> Option<String> {
@@ -187,9 +207,14 @@ impl Receive {
         this
     }
 
-    /// Whether there is a transfer.
+    /// Whether there is a transfer, or a question about it.
     pub fn is_busy(&self) -> bool {
         self.busy.get()
+    }
+
+    /// Whether files are coming.
+    pub fn is_receiving(&self) -> bool {
+        self.busy.get() && self.answer.borrow().is_none()
     }
 
     /// How other devices see us.
@@ -292,13 +317,19 @@ impl Receive {
         );
         self.pages.push(&self.receiving.page).await;
 
-        let mut result = None;
+        let (mut result, mut problem) = (None, None);
         // Closes when the transfer ends, also if the sender has disappeared.
         while let Ok(update) = updates.recv().await {
             match update {
                 Update::Progress(fraction) => self.receiving.set_progress(&title, fraction),
-                Update::Done { saved, folder } if saved > 0 => result = Some((saved, folder)),
-                Update::Done { .. } => {}
+                Update::Done {
+                    saved,
+                    folder,
+                    problem: reason,
+                } => {
+                    result = (saved > 0).then_some((saved, folder));
+                    problem = reason;
+                }
             }
         }
         let (saved, folder) = result.unzip();
@@ -307,13 +338,19 @@ impl Receive {
             files,
             cancelled: cancel.is_cancelled(),
             folder,
+            problem,
         };
         self.pages.settled().await;
         // Another transfer may have taken the place of this one.
         if self.transfer.get() != transfer {
             return;
         }
-        notifications::result(&self.app, &outcome.describe().1, outcome.folder.as_deref());
+        notifications::result(
+            &self.app,
+            &outcome.describe().1,
+            outcome.describe_problem().as_deref(),
+            outcome.folder.as_deref(),
+        );
         let page = Rc::new(Page::Result(outcome));
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
@@ -389,7 +426,11 @@ impl Receive {
                 status_page(
                     Some(icon),
                     &title,
-                    &outcome.describe_folder().unwrap_or_default(),
+                    &[outcome.describe_problem(), outcome.describe_folder()]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join("\n"),
                     &[open.upcast_ref(), done.upcast_ref()],
                 )
             }
