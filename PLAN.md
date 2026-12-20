@@ -137,6 +137,8 @@ Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji
 | W tle od logowania, bez okna | 0,0 ms | 0,0 ms | 0 | 0 | 13 MiB | 13 MiB |
 | W tle, po odebraniu pliku 2 GB | — | — | — | — | 16 MiB | 14 MiB |
 
+- Po zwolnieniu okna prosimy glibc o oddanie wolnej pamięci (`malloc_trim`). Bez tego zostaje 77 MiB,
+  z tym 38 MiB (PSS, ten sam przebieg). Osobnego procesu do pracy w tle nie robimy.
 - RSS (razem z bibliotekami wspólnymi z innymi programami): z oknem 138 MiB, po jego zamknięciu
   100 MiB (przed: 140), od logowania 44 MiB. Program zajmuje 6,1 MB (przed: 11,6 MB).
 - Wątki: 6 w tle od logowania, 11–13 po otwarciu okna (dochodzą wątki sterownika grafiki). Wszystkie
@@ -144,6 +146,29 @@ Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji
 - Większość pamięci z oknem to sterownik grafiki (Vulkan), a nie Beam.
 - W prawdziwej sesji z otwartym oknem dochodzi do 50 wybudzeń na minutę (0,005% rdzenia): usługa
   dostępności GNOME odpytuje każdą aplikację z oknem.
+
+#### Porównanie z oficjalną aplikacją
+
+2026-12-20, Fedora 45, GNOME 51.2. Beam 0.1.0 (wydawniczy Flatpak) i LocalSend 1.19.1 (Flatpak
+z Flathuba), oba w świeżej, prywatnej sesji GNOME z czystymi ustawieniami, bez innych urządzeń w sieci.
+Skrypt `build-aux/pomiar-lekkosci.py`: CPU i wybudzenia przez 5 minut, pamięć (PSS) w osobnych
+przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
+
+| Stan | | Beam | LocalSend |
+| --- | --- | --- | --- |
+| Start w tle, bez okna | pamięć (PSS) | 26 MiB | 158 MiB |
+| | CPU / wybudzenia w 5 minut | 0,0 ms / 0 | 0,2 ms / 14 |
+| | wątki | 6 | 66 |
+| W tle, po zamknięciu okna | pamięć (PSS) | 54 MiB | 172 MiB |
+| | CPU / wybudzenia w 5 minut | 0,2 ms / 2 | 0,2 ms / 14 |
+| | wątki | 14 | 68 |
+| Okno otwarte | pamięć (PSS) | 90 MiB | 168 MiB |
+| | CPU / wybudzenia w 5 minut | 0,4 ms / 3 | 0,1 ms / 14 |
+| | wątki | 15 | 70 |
+
+- Procesora w spoczynku nie używa praktycznie żadna z nich. Różnica jest w pamięci.
+- We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
+  z nikim, kto działa obok.
 
 ### Ustawienia, działanie w tle i powiadomienia
 

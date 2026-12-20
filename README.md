@@ -26,7 +26,9 @@ checks it every time: a device that pretends to be another is not shown, and
 nothing is sent to it.
 
 If you turn it on in Preferences, Beam keeps receiving in the background after
-its window is closed, and can start when you log in.
+its window is closed, and can start when you log in. Started in the background,
+it uses about 26 MiB of memory; the LocalSend app 1.19.1 uses about 158 MiB
+(measured on Fedora 45 with GNOME 51, both from Flatpak).
 
 Website: <https://beam.bojanowski.me>
 
