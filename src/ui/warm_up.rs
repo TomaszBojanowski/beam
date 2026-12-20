@@ -18,8 +18,13 @@ const SIZE: f32 = 64.0;
 /// Just above what is skipped as invisible.
 const FAINT: f32 = 0.7 / 255.0;
 
-/// Shows the shapes over `overlay`, for a moment after the window has appeared.
+/// Shows the shapes over `overlay`, for a moment after the window has appeared. Not with Cairo,
+/// which draws without programs of the graphics driver.
 pub fn warm_up(overlay: &gtk::Overlay) {
+    let renderer = overlay.native().and_then(|native| native.renderer());
+    if renderer.is_some_and(|renderer| renderer.is::<gsk::CairoRenderer>()) {
+        return;
+    }
     glib::timeout_add_local_once(
         START,
         clone!(

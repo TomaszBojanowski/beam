@@ -14,6 +14,9 @@ finish-args:
   - --socket=wayland
   - --socket=fallback-x11
   - --device=dri
+  # Cairo draws the window with about 75 MiB less than Vulkan, and as smoothly (audit nr 17).
+  # Another renderer: flatpak override --user --env=GSK_RENDERER=vulkan me.bojanowski.Beam
+  - --env=GSK_RENDERER=cairo
   # Other devices.
   - --share=network
   # Where received files go unless another folder is chosen.
