@@ -5,7 +5,7 @@
 # in the private session of sesja.sh, with three made up devices
 # (tests/peer.py) on its network. Nothing of the user is used.
 #
-# In OUT, for each of send, devices, request and received:
+# In OUT, for each of send, devices, sent, request and received:
 #   NAME.png                the window with its shadow, English and light, for
 #                           the metainfo;
 #   NAME[-dark][-pl].webp   the window alone, with transparent corners, for the
@@ -92,6 +92,23 @@ start() { # [VARIABLE=VALUE...]
 
 stop() { kill "$app"; wait "$app" || true; }
 
+click() { # X Y: a click in the window, in its own pixels; then the pointer leaves it
+    shell "(() => {
+        const {Clutter, GLib} = imports.gi;
+        const seat = global.stage.context.get_backend().get_default_seat();
+        const pointer = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        const frame = global.display.focus_window.get_frame_rect();
+        const later = (ms, f) => GLib.timeout_add(0, ms, () => { f(); return false; });
+        const now = () => GLib.get_monotonic_time();
+        // A new device takes a moment before its events count.
+        later(100, () => pointer.notify_absolute_motion(now(), frame.x + $1, frame.y + $2));
+        later(200, () => pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED));
+        later(260, () => pointer.notify_button(now(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED));
+        later(500, () => pointer.notify_absolute_motion(now(), frame.x + frame.width + 100, frame.y));
+        return true;
+    })()" > /dev/null
+}
+
 for ui in en pl; do
     if [ $ui = en ]; then
         export LANG=en_US.UTF-8; folder=Mountains downloads=Downloads pc="Windows PC"
@@ -112,10 +129,13 @@ for ui in en pl; do
 
         start BEAM_DEBUG_OFFER="$PWD/$folder"
         sleep 0.5
-        device 1 iPhone mobile iPhone 53317; sleep 0.8
+        device 1 iPhone mobile iPhone 53317 --accept; sleep 0.8
         device 2 "$pc" desktop Windows 53317; sleep 0.8
         device 3 MacBook desktop macOS 53317; sleep 1
-        shot devices; stop; pkill -f tests/peer.py || true
+        shot devices
+        # The iPhone, the first row of the list, takes the files.
+        click 230 401; sleep 1
+        shot sent; stop; pkill -f tests/peer.py || true
 
         start; sleep 0.5
         device 1 iPhone mobile iPhone 53317 --send "$folder" 24 58300000 192.168.1.10; sleep 1.5
