@@ -2,8 +2,9 @@
 
 use std::{
     cell::{Cell, RefCell},
-    path::Path,
+    path::PathBuf,
     rc::Rc,
+    sync::atomic::{AtomicU32, Ordering},
 };
 
 use adw::prelude::*;
@@ -17,12 +18,25 @@ use crate::event::{Request, Update};
 
 const ICON: &str = "folder-download-symbolic";
 
+/// Numbers of transfers do not repeat, as an old notification may still be there.
+static NEXT_TRANSFER: AtomicU32 = AtomicU32::new(1);
+
+/// What the user has received and not closed yet, from the oldest.
+pub type Unread = Rc<RefCell<Vec<Rc<Page>>>>;
+
+pub enum Page {
+    Text { sender: String, text: String },
+    Result(Outcome),
+}
+
 /// How a transfer has ended.
-struct Outcome {
+pub struct Outcome {
     saved: usize,
     files: usize,
     /// By the user.
     cancelled: bool,
+    /// Where the files are, if any have been saved.
+    folder: Option<PathBuf>,
 }
 
 impl Outcome {
@@ -44,39 +58,68 @@ impl Outcome {
             ("dialog-error-symbolic", title)
         }
     }
+
+    fn describe_folder(&self) -> Option<String> {
+        let path = describe_path(self.folder.as_ref()?);
+        Some(if self.saved < self.files && !self.cancelled {
+            // The title says only what is missing.
+            let received = count_files(self.saved);
+            format!("Odebrano {received} i zapisano w {path}")
+        } else {
+            format!("Zapisano w {path}")
+        })
+    }
+}
+
+/// A page that the user can close.
+struct Shown {
+    page: Rc<Page>,
+    /// Where to go back from it.
+    back: adw::NavigationPage,
 }
 
 pub struct Receive {
     pub nav: adw::NavigationView,
     app: adw::Application,
     idle: adw::StatusPage,
+    unread: Unread,
+    /// Pages that are already in `nav`.
+    shown: RefCell<Vec<Shown>>,
+    /// Pages that came during a transfer.
+    waiting: RefCell<Vec<Rc<Page>>>,
     /// Where to go back after the current transfer. Without it, there is no transfer.
     base: RefCell<Option<adw::NavigationPage>>,
-    /// The page with the last result, and where to go back from it.
-    result: RefCell<Option<(adw::NavigationPage, adw::NavigationPage)>>,
-    /// Counts transfers, so that an old one does not change pages of a newer one.
+    /// The number of the current transfer, so that an old one does not change its pages.
     transfer: Cell<u32>,
     /// Where the current transfer waits for the user.
     answer: RefCell<Option<async_channel::Sender<bool>>>,
-    /// Texts that came during a transfer.
-    texts: RefCell<Vec<(String, String)>>,
 }
 
 impl Receive {
-    pub fn new(app: &adw::Application) -> Rc<Self> {
+    pub fn new(app: &adw::Application, unread: Unread) -> Rc<Self> {
         let idle = status_page(Some(ICON), "Gotowy do odbioru", "", &[]);
         let nav = adw::NavigationView::new();
         nav.add(&adw::NavigationPage::new(&idle, "Odbierz"));
-        Rc::new(Self {
+        let this = Rc::new(Self {
             nav,
             app: app.clone(),
             idle,
+            unread,
+            shown: RefCell::default(),
+            waiting: RefCell::default(),
             base: RefCell::default(),
-            result: RefCell::default(),
             transfer: Cell::default(),
             answer: RefCell::default(),
-            texts: RefCell::default(),
-        })
+        });
+        for page in &*this.unread.borrow() {
+            this.show(page.clone());
+        }
+        this
+    }
+
+    /// Whether there is a transfer.
+    pub fn is_busy(&self) -> bool {
+        self.base.borrow().is_some()
     }
 
     /// How other devices see us.
@@ -86,33 +129,13 @@ impl Receive {
             .set_description(Some(&glib::markup_escape_text(&description)));
     }
 
-    pub fn show_text(&self, sender: String, text: String) {
-        if self.base.borrow().is_some() {
-            self.texts.borrow_mut().push((sender, text));
-            return;
+    /// Shows a page now, or after the current transfer.
+    pub fn show(self: &Rc<Self>, page: Rc<Page>) {
+        if self.is_busy() {
+            self.waiting.borrow_mut().push(page);
+        } else {
+            self.push(page, self.visible_page());
         }
-
-        let (frame, view) = text_area();
-        view.set_editable(false);
-        view.set_cursor_visible(false);
-        view.buffer().set_text(&text);
-        let copy = suggested_button("Kopiuj");
-        copy.connect_clicked(move |button| button.clipboard().set_text(&text));
-        let done = pill_button("Gotowe");
-        done.connect_clicked(clone!(
-            #[weak(rename_to = nav)]
-            self.nav,
-            move |_| {
-                nav.pop();
-            }
-        ));
-        let status = status_page(
-            None,
-            "Odebrano tekst",
-            &format!("Od: {sender}"),
-            &[frame.upcast_ref(), copy.upcast_ref(), done.upcast_ref()],
-        );
-        self.nav.push(&locked_page(&status));
     }
 
     /// Asks whether to receive files, then shows their progress and the result.
@@ -189,14 +212,21 @@ impl Receive {
                 Update::Done { .. } => {}
             }
         }
-        if self.transfer.get() == transfer {
+        // Another transfer may have taken the place of this one.
+        if self.transfer.get() == transfer
+            && let Some(base) = self.base.take()
+        {
             let (saved, folder) = result.unzip();
             let outcome = Outcome {
                 saved: saved.unwrap_or_default(),
                 files,
                 cancelled: cancel.is_cancelled(),
+                folder,
             };
-            self.show_result(&outcome, folder.as_deref());
+            notifications::result(&self.app, &outcome.describe().1, outcome.folder.as_deref());
+            let page = Rc::new(Page::Result(outcome));
+            self.unread.borrow_mut().push(page.clone());
+            self.push(page, base);
         }
     }
 
@@ -210,77 +240,95 @@ impl Receive {
         }
     }
 
-    /// `folder` is where the files are, if any have been saved.
-    fn show_result(self: &Rc<Self>, outcome: &Outcome, folder: Option<&Path>) {
-        let (icon, title) = outcome.describe();
-        let interrupted = outcome.saved < outcome.files && !outcome.cancelled;
-        let description = match folder.map(describe_path) {
-            // The title says only what is missing.
-            Some(path) if interrupted => {
-                let received = count_files(outcome.saved);
-                format!("Odebrano {received} i zapisano w {path}")
-            }
-            Some(path) => format!("Zapisano w {path}"),
-            None => String::new(),
-        };
-
-        // The transfer is over, so from now on it is a page like any other.
-        let Some(base) = self.base.take() else { return };
-        notifications::result(&self.app, &title, folder);
-
-        let open = suggested_button("Otwórz folder");
-        open.set_visible(folder.is_some());
-        if let Some(folder) = folder {
-            open.set_action_target_value(Some(&notifications::folder_target(folder)));
-            open.set_action_name(Some("app.open-folder"));
-        }
+    /// Shows a page over the visible one. It goes back to `back`.
+    fn push(self: &Rc<Self>, page: Rc<Page>, back: adw::NavigationPage) {
         let done = pill_button("Gotowe");
         done.connect_clicked(clone!(
-            #[strong(rename_to = this)]
+            #[weak(rename_to = this)]
             self,
-            #[strong]
-            base,
-            move |_| this.go_back(&base)
+            move |_| {
+                this.close_top();
+                this.show_waiting();
+            }
         ));
-        let status = status_page(
-            Some(icon),
-            &title,
-            &description,
-            &[open.upcast_ref(), done.upcast_ref()],
-        );
-        let page = locked_page(&status);
-        self.nav.push(&page);
-        self.result.replace(Some((page, base)));
+        let status = match &*page {
+            Page::Text { sender, text } => {
+                let (frame, view) = text_area();
+                view.set_editable(false);
+                view.set_cursor_visible(false);
+                view.buffer().set_text(text);
+                let copy = suggested_button("Kopiuj");
+                let text = text.clone();
+                copy.connect_clicked(move |button| button.clipboard().set_text(&text));
+                status_page(
+                    None,
+                    "Odebrano tekst",
+                    &format!("Od: {sender}"),
+                    &[frame.upcast_ref(), copy.upcast_ref(), done.upcast_ref()],
+                )
+            }
+            Page::Result(outcome) => {
+                let open = suggested_button("Otwórz folder");
+                open.set_visible(outcome.folder.is_some());
+                if let Some(folder) = &outcome.folder {
+                    open.set_action_target_value(Some(&notifications::folder_target(folder)));
+                    open.set_action_name(Some("app.open-folder"));
+                }
+                let (icon, title) = outcome.describe();
+                status_page(
+                    Some(icon),
+                    &title,
+                    &outcome.describe_folder().unwrap_or_default(),
+                    &[open.upcast_ref(), done.upcast_ref()],
+                )
+            }
+        };
+        self.nav.push(&locked_page(&status));
+        self.shown.borrow_mut().push(Shown { page, back });
+    }
+
+    fn close_top(&self) {
+        if let Some(Shown { page, back }) = self.shown.borrow_mut().pop() {
+            self.unread
+                .borrow_mut()
+                .retain(|unread| !Rc::ptr_eq(unread, &page));
+            self.nav.pop_to_page(&back);
+        }
+    }
+
+    fn show_waiting(self: &Rc<Self>) {
+        for page in self.waiting.take() {
+            self.show(page);
+        }
     }
 
     /// Closes pages of the previous transfer, unless there is something new on top of them.
     fn begin(&self) -> u32 {
-        let visible = self.nav.visible_page();
-        let base = match (self.base.take(), self.result.take()) {
-            (Some(base), _) => Some(base),
-            (None, Some((page, base))) if visible.as_ref() == Some(&page) => Some(base),
-            _ => visible,
-        };
-        if let Some(base) = &base {
-            self.nav.pop_to_page(base);
+        if let Some(base) = self.base.take() {
+            self.nav.pop_to_page(&base);
         }
-        self.base.replace(base);
-        self.transfer.set(self.transfer.get() + 1);
-        self.transfer.get()
+        let top = self.shown.borrow().last().map(|shown| shown.page.clone());
+        if top.is_some_and(|page| matches!(*page, Page::Result(_))) {
+            self.close_top();
+        }
+        self.base.replace(Some(self.visible_page()));
+        let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
+        self.transfer.set(transfer);
+        transfer
     }
 
-    fn finish(&self, transfer: u32) {
+    fn finish(self: &Rc<Self>, transfer: u32) {
         if self.transfer.get() == transfer
             && let Some(base) = self.base.take()
         {
-            self.go_back(&base);
+            self.nav.pop_to_page(&base);
+            self.show_waiting();
         }
     }
 
-    fn go_back(&self, base: &adw::NavigationPage) {
-        self.nav.pop_to_page(base);
-        for (sender, text) in self.texts.take() {
-            self.show_text(sender, text);
-        }
+    fn visible_page(&self) -> adw::NavigationPage {
+        self.nav
+            .visible_page()
+            .expect("there is always the idle page")
     }
 }

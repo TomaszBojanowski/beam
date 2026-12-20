@@ -1,0 +1,209 @@
+//! The window: two tabs, and each step in them is a separate page.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use gtk::{gdk, gio, glib, glib::clone};
+
+use super::{Ui, notifications, receive::Receive, send::Send};
+
+pub struct Window {
+    pub widget: adw::ApplicationWindow,
+    pub send: Rc<Send>,
+    pub receive: Rc<Receive>,
+    stack: adw::ViewStack,
+    banner: adw::Banner,
+}
+
+impl Window {
+    /// Creates the window without showing it.
+    pub fn new(ui: &Rc<Ui>) -> Rc<Self> {
+        let toasts = adw::ToastOverlay::new();
+        let send = Send::new(ui.network.clone(), ui.devices.clone(), toasts.clone());
+        let receive = Receive::new(&ui.app, ui.unread.clone());
+
+        let stack = adw::ViewStack::new();
+        stack.add_titled_with_icon(&send.nav, Some("send"), "Wyślij", "send-to-symbolic");
+        stack.add_titled_with_icon(
+            &receive.nav,
+            Some("receive"),
+            "Odbierz",
+            "folder-download-symbolic",
+        );
+        if !ui.unread.borrow().is_empty() {
+            stack.set_visible_child_name("receive");
+        }
+        toasts.set_child(Some(&stack));
+
+        let switcher = adw::ViewSwitcher::builder()
+            .stack(&stack)
+            .policy(adw::ViewSwitcherPolicy::Wide)
+            .build();
+        let header = adw::HeaderBar::builder().title_widget(&switcher).build();
+        header.pack_start(&back_button(&stack, [&send.nav, &receive.nav]));
+        header.pack_end(&main_menu());
+        let switcher_bar = adw::ViewSwitcherBar::builder().stack(&stack).build();
+        let banner = adw::Banner::builder().use_markup(false).build();
+
+        let view = adw::ToolbarView::builder().content(&toasts).build();
+        view.add_top_bar(&header);
+        view.add_top_bar(&banner);
+        view.add_bottom_bar(&switcher_bar);
+
+        let widget = adw::ApplicationWindow::builder()
+            .application(&ui.app)
+            .title("Beam")
+            .default_width(460)
+            .default_height(600)
+            .width_request(360)
+            .height_request(200)
+            .content(&view)
+            .build();
+
+        let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            400.0,
+            adw::LengthUnit::Sp,
+        ));
+        narrow.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
+        narrow.add_setter(
+            &header,
+            "title-widget",
+            Some(&None::<gtk::Widget>.to_value()),
+        );
+        widget.add_breakpoint(narrow);
+
+        let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
+        drop.connect_drop(clone!(
+            #[weak]
+            send,
+            #[weak]
+            stack,
+            #[upgrade_or]
+            false,
+            move |_, value, _, _| {
+                let Ok(files) = value.get::<gdk::FileList>() else {
+                    return false;
+                };
+                stack.set_visible_child_name("send");
+                glib::spawn_future_local(send.offer(files.files()));
+                true
+            }
+        ));
+        widget.add_controller(drop);
+
+        widget.connect_is_active_notify(clone!(
+            #[weak(rename_to = app)]
+            ui.app,
+            move |window| {
+                if window.is_active() {
+                    notifications::withdraw_all(&app);
+                }
+            }
+        ));
+        widget.connect_close_request(clone!(
+            #[weak]
+            ui,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |window| {
+                if !ui.settings.borrow().background {
+                    return glib::Propagation::Proceed;
+                }
+                window.set_visible(false);
+                ui.release_window(true);
+                glib::Propagation::Stop
+            }
+        ));
+
+        let window = Rc::new(Self {
+            widget,
+            send,
+            receive,
+            stack,
+            banner,
+        });
+        window.show_problem(ui.problem.get());
+        window
+    }
+
+    /// Goes to the "Odbierz" tab.
+    pub fn show_received(&self) {
+        // Dialogs would cover the page.
+        if let Some(dialog) = self.widget.visible_dialog() {
+            dialog.force_close();
+        }
+        self.stack.set_visible_child_name("receive");
+    }
+
+    /// Shows what is wrong with the network.
+    pub fn show_problem(&self, problem: Option<&str>) {
+        if let Some(problem) = problem {
+            self.banner.set_title(problem);
+        }
+        self.banner.set_revealed(problem.is_some());
+    }
+}
+
+impl Drop for Window {
+    fn drop(&mut self) {
+        self.widget.destroy();
+    }
+}
+
+fn main_menu() -> gtk::MenuButton {
+    let menu = gio::Menu::new();
+    menu.append(Some("Ustawienia"), Some("app.settings"));
+    menu.append(Some("Zakończ"), Some("app.quit"));
+    gtk::MenuButton::builder()
+        .icon_name("open-menu-symbolic")
+        .tooltip_text("Menu główne")
+        .menu_model(&menu)
+        .primary(true)
+        .build()
+}
+
+/// Goes to the previous page of the visible tab, if there is one.
+fn back_button(stack: &adw::ViewStack, tabs: [&adw::NavigationView; 2]) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .icon_name("go-previous-symbolic")
+        .tooltip_text("Wstecz")
+        .visible(false)
+        .build();
+
+    let visible_tab = |stack: &adw::ViewStack| {
+        stack
+            .visible_child()
+            .and_downcast::<adw::NavigationView>()
+            .expect("every tab is a navigation view")
+    };
+    let update = clone!(
+        #[weak]
+        stack,
+        #[weak]
+        button,
+        move || {
+            let nav = visible_tab(&stack);
+            let can_go_back = nav
+                .visible_page()
+                .is_some_and(|page| page.can_pop() && nav.previous_page(&page).is_some());
+            button.set_visible(can_go_back);
+        }
+    );
+    for nav in tabs {
+        nav.connect_visible_page_notify(clone!(
+            #[strong]
+            update,
+            move |_| update()
+        ));
+    }
+    stack.connect_visible_child_notify(move |_| update());
+    button.connect_clicked(clone!(
+        #[weak]
+        stack,
+        move |_| {
+            visible_tab(&stack).pop();
+        }
+    ));
+    button
+}

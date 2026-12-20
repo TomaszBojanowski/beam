@@ -1,15 +1,11 @@
 //! The settings dialog.
 
-use std::{
-    cell::{Cell, RefCell},
-    path::Path,
-    rc::Rc,
-};
+use std::{cell::Cell, path::Path, rc::Rc};
 
 use adw::prelude::*;
 use gtk::{gio, glib, glib::clone};
 
-use super::add_quit_shortcut;
+use super::{Ui, add_quit_shortcut};
 use crate::{
     background,
     settings::{self, Settings},
@@ -18,23 +14,8 @@ use crate::{
 /// The name has to fit in a single datagram, along with everything else.
 const MAX_NAME_LEN: i32 = 64;
 
-/// Stores the settings and puts them into effect.
-pub struct Editor {
-    settings: RefCell<Settings>,
-    apply: Box<dyn Fn(&Settings)>,
-}
-
-impl Editor {
-    /// `apply` is called now, and after every change.
-    pub fn new(settings: Settings, apply: impl Fn(&Settings) + 'static) -> Rc<Self> {
-        apply(&settings);
-        Rc::new(Self {
-            settings: RefCell::new(settings),
-            apply: Box::new(apply),
-        })
-    }
-
-    pub fn show_dialog(self: &Rc<Self>, parent: &impl IsA<gtk::Widget>) {
+impl Ui {
+    pub fn show_settings(self: &Rc<Self>) {
         let dialog = adw::PreferencesDialog::builder()
             .title("Ustawienia")
             .build();
@@ -46,14 +27,14 @@ impl Editor {
         page.add(&self.background_group(&dialog));
         dialog.add(&page);
         add_quit_shortcut(&dialog);
-        dialog.present(Some(parent));
+        dialog.present(Some(&self.window().widget));
     }
 
-    fn change(&self, dialog: &adw::PreferencesDialog, change: impl FnOnce(&mut Settings)) {
-        let mut settings = self.settings.borrow_mut();
-        change(&mut settings);
-        (self.apply)(&settings);
-        if let Err(e) = settings.save(&settings::dir()) {
+    /// Stores the settings and puts them into effect.
+    fn change_settings(&self, dialog: &adw::PreferencesDialog, change: impl FnOnce(&mut Settings)) {
+        change(&mut self.settings.borrow_mut());
+        self.apply_settings();
+        if let Err(e) = self.settings.borrow().save(&settings::dir()) {
             log::error!("Could not save the settings: {e}");
             toast(dialog, "Nie udało się zapisać ustawień");
         }
@@ -72,7 +53,7 @@ impl Editor {
             #[weak]
             dialog,
             move |row| {
-                this.change(&dialog, |settings| settings.set_name(&row.text()));
+                this.change_settings(&dialog, |settings| settings.set_name(&row.text()));
                 // An empty name has been replaced with the default one.
                 let name = this.settings.borrow().name();
                 if row.text() != name {
@@ -119,7 +100,7 @@ impl Editor {
         match folder.path() {
             Some(path) if is_writable(&folder) => {
                 row.set_subtitle(&describe_path(&path));
-                self.change(&dialog, |settings| settings.folder = Some(path));
+                self.change_settings(&dialog, |settings| settings.folder = Some(path));
             }
             _ => {
                 log::warn!("Cannot write to {}", folder.uri());
@@ -205,7 +186,7 @@ impl Editor {
                 true
             };
             if agreed {
-                self.change(dialog, |settings| {
+                self.change_settings(dialog, |settings| {
                     (settings.background, settings.autostart) = wanted;
                 });
             } else {

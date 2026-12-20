@@ -208,6 +208,7 @@ dependencies = [
  "glib-unix",
  "gtk4",
  "libadwaita",
+ "libc",
  "log",
  "rcgen",
  "reqwest",

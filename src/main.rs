@@ -18,6 +18,7 @@ use gtk::{gio, glib, glib::clone};
 use network::Network;
 use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
 use settings::Settings;
+use ui::Ui;
 
 const APP_ID: &str = "me.bojanowski.Beam";
 const SIGINT: i32 = 2;
@@ -28,12 +29,10 @@ fn main() -> glib::ExitCode {
 
     let app = adw::Application::builder().application_id(APP_ID).build();
     // Only the first instance starts up. When it starts with the session, it is not activated, so
-    // the window stays hidden.
-    app.connect_startup(start);
-    app.connect_activate(|app| {
-        if let Some(window) = app.active_window() {
-            window.present();
-        }
+    // there is no window.
+    app.connect_startup(|app| {
+        let ui = start(app);
+        app.connect_activate(move |_| ui.present());
     });
     // Closes the app properly, so that incomplete files are removed.
     for signal in [SIGINT, SIGTERM] {
@@ -54,7 +53,7 @@ fn main() -> glib::ExitCode {
     app.run()
 }
 
-fn start(app: &adw::Application) {
+fn start(app: &adw::Application) -> Rc<Ui> {
     let dir = settings::dir();
     let settings = Settings::load(&dir);
     let identity =
@@ -73,7 +72,7 @@ fn start(app: &adw::Application) {
         network,
         move |_| network.stop()
     ));
-    ui::start(app, network, events, settings);
+    Ui::start(app, network, events, settings)
 }
 
 fn own_info(alias: String, fingerprint: String) -> DeviceInfo {

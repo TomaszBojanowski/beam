@@ -10,8 +10,8 @@ use adw::prelude::*;
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    count_files, describe_files, help, locked_page, pill_button, progress_bar, status_page,
-    suggested_button, text_area,
+    Devices, count_files, describe_files, help, locked_page, pill_button, progress_bar,
+    status_page, suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -31,8 +31,9 @@ pub struct Send {
     devices_stack: gtk::Stack,
     list_status: adw::StatusPage,
     list: gtk::ListBox,
+    found: Devices,
     /// By fingerprint.
-    rows: RefCell<HashMap<String, (adw::ActionRow, Device)>>,
+    rows: RefCell<HashMap<String, adw::ActionRow>>,
     payload: RefCell<Payload>,
     sending: Cell<bool>,
     network: Rc<Network>,
@@ -79,7 +80,7 @@ impl Payload {
 }
 
 impl Send {
-    pub fn new(network: Rc<Network>, toasts: adw::ToastOverlay) -> Rc<Self> {
+    pub fn new(network: Rc<Network>, found: Devices, toasts: adw::ToastOverlay) -> Rc<Self> {
         let choose = suggested_button("Wybierz pliki");
         let choose_folder = pill_button("Wybierz folder");
         let write = pill_button("Wyślij tekst");
@@ -132,6 +133,7 @@ impl Send {
             devices_stack,
             list_status,
             list,
+            found,
             rows: RefCell::default(),
             payload: RefCell::new(Payload::Text(String::new())),
             sending: Cell::default(),
@@ -140,25 +142,37 @@ impl Send {
         });
 
         choose.connect_clicked(clone!(
-            #[strong]
+            #[weak]
             this,
             move |_| {
                 glib::spawn_future_local(this.clone().choose_files());
             }
         ));
         choose_folder.connect_clicked(clone!(
-            #[strong]
+            #[weak]
             this,
             move |_| {
                 glib::spawn_future_local(this.clone().choose_folder());
             }
         ));
         write.connect_clicked(clone!(
-            #[strong]
+            #[weak]
             this,
             move |_| this.write_text()
         ));
+        for device in &*this.found.borrow() {
+            this.show_device(device);
+        }
         this
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.sending.get()
+    }
+
+    /// Whether there is anything more than the first page.
+    pub fn has_pages(&self) -> bool {
+        self.nav.visible_page().as_ref() != Some(&self.start)
     }
 
     async fn choose_files(self: Rc<Self>) {
@@ -218,7 +232,7 @@ impl Send {
             move |buffer| next.set_sensitive(buffer.char_count() > 0)
         ));
         next.connect_clicked(clone!(
-            #[strong(rename_to = this)]
+            #[weak(rename_to = this)]
             self,
             move |_| {
                 let text = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
@@ -242,34 +256,39 @@ impl Send {
         self.nav.push(&self.devices);
     }
 
-    pub fn add_device(self: &Rc<Self>, device: Device) {
+    /// Adds a device to the list, or updates it.
+    pub fn show_device(self: &Rc<Self>, device: &Device) {
         let mut rows = self.rows.borrow_mut();
         let fingerprint = device.info.fingerprint.clone();
-        let (row, known) = rows.entry(fingerprint.clone()).or_insert_with(|| {
+        let row = rows.entry(fingerprint.clone()).or_insert_with(|| {
             // Names come from the network, so they must not be parsed as markup.
             let row = adw::ActionRow::builder()
                 .use_markup(false)
                 .title_lines(1)
                 .activatable(true)
                 .build();
-            row.add_prefix(&gtk::Image::from_icon_name(icon(&device)));
+            row.add_prefix(&gtk::Image::from_icon_name(icon(device)));
             row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
             row.connect_activated(clone!(
-                #[strong(rename_to = this)]
+                #[weak(rename_to = this)]
                 self,
                 move |_| this.send_to(&fingerprint)
             ));
             self.list.append(&row);
-            (row, device.clone())
+            row
         });
         row.set_title(&device.info.alias);
-        row.set_subtitle(&describe(&device));
-        *known = device;
+        row.set_subtitle(&describe(device));
         self.devices_stack.set_visible_child(&self.list_status);
     }
 
     fn send_to(self: &Rc<Self>, fingerprint: &str) {
-        let device = self.rows.borrow().get(fingerprint).map(|row| row.1.clone());
+        let device = self
+            .found
+            .borrow()
+            .iter()
+            .find(|device| device.info.fingerprint == fingerprint)
+            .cloned();
         let Some(device) = device else { return };
         if self.sending.replace(true) {
             return;
@@ -349,7 +368,7 @@ impl Send {
     fn show_result(self: &Rc<Self>, icon: &str, title: &str, description: &str) {
         let done = suggested_button("Gotowe");
         done.connect_clicked(clone!(
-            #[strong(rename_to = this)]
+            #[weak(rename_to = this)]
             self,
             move |_| {
                 this.nav.pop_to_page(&this.start);
@@ -360,7 +379,10 @@ impl Send {
     }
 
     fn remove_device(&self, fingerprint: &str) {
-        if let Some((row, _)) = self.rows.borrow_mut().remove(fingerprint) {
+        self.found
+            .borrow_mut()
+            .retain(|device| device.info.fingerprint != fingerprint);
+        if let Some(row) = self.rows.borrow_mut().remove(fingerprint) {
             self.list.remove(&row);
         }
     }

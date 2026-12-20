@@ -118,6 +118,33 @@ Tam, gdzie specyfikacja milczy:
 - Oficjalna aplikacja nie usuwa niepełnego pliku po anulowaniu (localsend/localsend#2493). Beam nie
   ma na to wpływu, bo protokół nie ma takiego polecenia.
 
+### Lekkość
+
+- Część sieciowa działa w jednym wątku. Nie ma żadnych cyklicznych liczników: ogłoszenia idą tylko
+  po starcie (3 razy), po zmianie nazwy lub sieci i w odpowiedzi na innych.
+- Przy działaniu w tle zamknięcie okna zwalnia je razem z widżetami. Zostaje to, co musi przetrwać:
+  znalezione urządzenia oraz teksty i wyniki, których użytkownik jeszcze nie zamknął. Okno powstaje
+  od nowa przy otwarciu albo gdy przychodzi prośba o odbiór.
+- Pliki płyną strumieniem, w obie strony. W pamięci są tylko bufory (do 512 KiB).
+- Pomiar: `build-aux/pomiar-lekkosci.py [SEKUNDY] [PID]` na uruchomionym Beam (300 s domyślnie).
+
+Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji bez innych urządzeń:
+
+| Stan | CPU przed | CPU po | Wybudzenia przed | Wybudzenia po | PSS przed | PSS po |
+| --- | --- | --- | --- | --- | --- | --- |
+| Okno otwarte | 0,3 ms | 0,3 ms | 3 | 3 | 67 MiB | 69 MiB |
+| W tle, po zamknięciu okna | 0,2 ms | 0,3 ms | 3 | 3 | 70 MiB | 30 MiB |
+| W tle od logowania, bez okna | 0,0 ms | 0,0 ms | 0 | 0 | 13 MiB | 13 MiB |
+| W tle, po odebraniu pliku 2 GB | — | — | — | — | 16 MiB | 14 MiB |
+
+- RSS (razem z bibliotekami wspólnymi z innymi programami): z oknem 138 MiB, po jego zamknięciu
+  100 MiB (przed: 140), od logowania 44 MiB. Program zajmuje 6,1 MB (przed: 11,6 MB).
+- Wątki: 6 w tle od logowania, 11–13 po otwarciu okna (dochodzą wątki sterownika grafiki). Wszystkie
+  śpią.
+- Większość pamięci z oknem to sterownik grafiki (Vulkan), a nie Beam.
+- W prawdziwej sesji z otwartym oknem dochodzi do 50 wybudzeń na minutę (0,005% rdzenia): usługa
+  dostępności GNOME odpytuje każdą aplikację z oknem.
+
 ### Ustawienia, działanie w tle i powiadomienia
 
 - Ustawienia są w `~/.config/beam/settings.json`. Puste pola oznaczają wartości domyślne.

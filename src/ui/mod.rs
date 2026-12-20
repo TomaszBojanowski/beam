@@ -1,226 +1,232 @@
-//! The window: two tabs, and each step in them is a separate page.
+//! What the user sees: the window, its dialogs and notifications.
 
 mod help;
 mod notifications;
 mod receive;
 mod send;
 mod settings;
+mod window;
 
-use std::{io, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    io,
+    rc::Rc,
+};
 
 use adw::prelude::*;
 use async_channel::Receiver;
-use gtk::{gdk, gio, glib, glib::clone};
+use gtk::{gio, glib, glib::clone};
 
-use crate::{event::Event, network::Network, settings::Settings};
-use receive::Receive;
-use send::Send;
-use settings::Editor;
+use crate::{
+    event::{Device, Event},
+    network::Network,
+    settings::Settings,
+};
+use receive::{Page, Unread};
+use window::Window;
 
-/// Creates the window, without showing it, and handles `events`.
-pub fn start(
-    app: &adw::Application,
+/// Devices that have been found, in this order.
+type Devices = Rc<RefCell<Vec<Device>>>;
+
+/// Everything that has to be kept without the window. Beam may run in the background for weeks, so
+/// the window exists only when it is needed.
+pub struct Ui {
+    app: adw::Application,
     network: Rc<Network>,
-    events: Receiver<Event>,
-    settings: Settings,
-) {
-    let toasts = adw::ToastOverlay::new();
-    let send = Send::new(network.clone(), toasts.clone());
-    let receive = Receive::new(app);
+    settings: RefCell<Settings>,
+    devices: Devices,
+    unread: Unread,
+    /// What is wrong with the network.
+    problem: Cell<Option<&'static str>>,
+    window: RefCell<Option<Rc<Window>>>,
+    /// Keeps Beam running without the window.
+    hold: RefCell<Option<gio::ApplicationHoldGuard>>,
+}
 
-    let stack = adw::ViewStack::new();
-    stack.add_titled_with_icon(&send.nav, Some("send"), "Wyślij", "send-to-symbolic");
-    stack.add_titled_with_icon(
-        &receive.nav,
-        Some("receive"),
-        "Odbierz",
-        "folder-download-symbolic",
-    );
-    toasts.set_child(Some(&stack));
+impl Ui {
+    /// Handles `events`, without showing the window.
+    pub fn start(
+        app: &adw::Application,
+        network: Rc<Network>,
+        events: Receiver<Event>,
+        settings: Settings,
+    ) -> Rc<Self> {
+        let ui = Rc::new(Self {
+            app: app.clone(),
+            network,
+            settings: RefCell::new(settings),
+            devices: Devices::default(),
+            unread: Unread::default(),
+            problem: Cell::default(),
+            window: RefCell::default(),
+            hold: RefCell::default(),
+        });
+        ui.apply_settings();
+        ui.add_actions();
+        app.connect_shutdown(notifications::withdraw_all);
+        glib::spawn_future_local(ui.clone().handle(events));
+        ui
+    }
 
-    let switcher = adw::ViewSwitcher::builder()
-        .stack(&stack)
-        .policy(adw::ViewSwitcherPolicy::Wide)
-        .build();
-    let header = adw::HeaderBar::builder().title_widget(&switcher).build();
-    header.pack_start(&back_button(&stack, [&send.nav, &receive.nav]));
-    header.pack_end(&main_menu());
-    let switcher_bar = adw::ViewSwitcherBar::builder().stack(&stack).build();
-    let banner = adw::Banner::builder().use_markup(false).build();
+    /// Shows the window.
+    pub fn present(self: &Rc<Self>) {
+        self.window().widget.present();
+    }
 
-    let view = adw::ToolbarView::builder().content(&toasts).build();
-    view.add_top_bar(&header);
-    view.add_top_bar(&banner);
-    view.add_bottom_bar(&switcher_bar);
-
-    let window = adw::ApplicationWindow::builder()
-        .application(app)
-        .title("Beam")
-        .default_width(460)
-        .default_height(600)
-        .width_request(360)
-        .height_request(200)
-        .content(&view)
-        .build();
-
-    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-        adw::BreakpointConditionLengthType::MaxWidth,
-        400.0,
-        adw::LengthUnit::Sp,
-    ));
-    narrow.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
-    narrow.add_setter(
-        &header,
-        "title-widget",
-        Some(&None::<gtk::Widget>.to_value()),
-    );
-    window.add_breakpoint(narrow);
-
-    let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
-    drop.connect_drop(clone!(
-        #[strong]
-        send,
-        #[weak]
-        stack,
-        #[upgrade_or]
-        false,
-        move |_, value, _, _| {
-            let Ok(files) = value.get::<gdk::FileList>() else {
-                return false;
-            };
-            stack.set_visible_child_name("send");
-            glib::spawn_future_local(send.clone().offer(files.files()));
-            true
+    /// The window, also if it is hidden. Creates it if needed.
+    fn window(self: &Rc<Self>) -> Rc<Window> {
+        if let Some(window) = &*self.window.borrow() {
+            return window.clone();
         }
-    ));
-    window.add_controller(drop);
+        let window = Window::new(self);
+        window.receive.set_name(&self.settings.borrow().name());
+        self.window.replace(Some(window.clone()));
+        window
+    }
 
-    let editor = Editor::new(
-        settings,
-        clone!(
-            #[strong]
-            receive,
-            #[weak]
-            window,
-            move |settings| {
-                network.set_name(settings.name());
-                network.set_folder(settings.folder());
-                receive.set_name(&settings.name());
-                window.set_hide_on_close(settings.background);
-            }
-        ),
-    );
-    // Dialogs would cover the page.
-    let show_received = clone!(
-        #[weak]
-        window,
-        #[weak]
-        stack,
-        move || {
-            if let Some(dialog) = window.visible_dialog() {
-                dialog.force_close();
-            }
-            stack.set_visible_child_name("receive");
+    /// Frees the window if it is hidden and nothing is going on in it. `seen` is whether the user
+    /// has seen its current pages.
+    fn release_window(&self, seen: bool) {
+        let needed = self.window.borrow().as_ref().is_some_and(|window| {
+            window.widget.is_visible()
+                || window.receive.is_busy()
+                || window.send.is_busy()
+                || (!seen && window.send.has_pages())
+        });
+        if !needed && self.window.take().is_some() {
+            // Drawing takes most of the memory of Beam. It is free now, but the allocator would keep
+            // it. In a moment, as the window may still be in use here.
+            glib::idle_add_local_once(|| {
+                // SAFETY: it can be called at any time, from any thread.
+                unsafe { libc::malloc_trim(0) };
+            });
         }
-    );
-    add_actions(app, &window, &receive, editor, show_received.clone());
-    window.connect_is_active_notify(clone!(
-        #[weak]
-        app,
-        move |window| {
-            if window.is_active() {
-                notifications::withdraw_all(&app);
-            }
-        }
-    ));
-    app.connect_shutdown(notifications::withdraw_all);
+    }
 
-    let app = app.clone();
-    glib::spawn_future_local(async move {
+    /// Puts the settings into effect.
+    fn apply_settings(&self) {
+        let settings = self.settings.borrow();
+        self.network.set_name(settings.name());
+        self.network.set_folder(settings.folder());
+        if let Some(window) = &*self.window.borrow() {
+            window.receive.set_name(&settings.name());
+        }
+        self.hold
+            .replace(settings.background.then(|| self.app.hold()));
+    }
+
+    async fn handle(self: Rc<Self>, events: Receiver<Event>) {
         while let Ok(event) = events.recv().await {
             match event {
-                Event::Found(device) => send.add_device(device),
+                Event::Found(device) => self.add_device(device),
                 Event::Online(online) => {
-                    banner.set_title("Brak połączenia z siecią");
-                    banner.set_revealed(!online);
+                    self.set_problem((!online).then_some("Brak połączenia z siecią"));
                 }
                 Event::Failed(error) => {
                     log::error!("Network failed: {error}");
-                    banner.set_title(match error.kind() {
+                    self.set_problem(Some(match error.kind() {
                         io::ErrorKind::AddrInUse => {
                             "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom \
                              Beam ponownie"
                         }
                         _ => "Sieć nie działa. Uruchom Beam ponownie",
-                    });
-                    banner.set_revealed(true);
+                    }));
                 }
                 Event::Text { sender, text } => {
-                    show_received();
-                    notifications::text(&app, &sender);
-                    receive.show_text(sender, text);
+                    notifications::text(&self.app, &sender);
+                    let page = Rc::new(Page::Text { sender, text });
+                    self.unread.borrow_mut().push(page.clone());
+                    if let Some(window) = &*self.window.borrow() {
+                        window.show_received();
+                        window.receive.show(page);
+                    }
                 }
                 Event::Request(request) => {
-                    show_received();
-                    glib::spawn_future_local(receive.clone().handle(request));
+                    let ui = self.clone();
+                    glib::spawn_future_local(async move {
+                        let window = ui.window();
+                        window.show_received();
+                        window.receive.clone().handle(request).await;
+                        ui.release_window(false);
+                    });
                 }
             }
         }
-    });
-}
+    }
 
-/// What the menu, the buttons and the notifications do.
-fn add_actions(
-    app: &adw::Application,
-    window: &adw::ApplicationWindow,
-    receive: &Rc<Receive>,
-    editor: Rc<Editor>,
-    show_received: impl Fn() + 'static,
-) {
-    let settings = gio::ActionEntry::builder("settings")
-        .activate(clone!(
-            #[weak]
-            window,
-            move |_: &adw::Application, _, _| editor.show_dialog(&window)
-        ))
-        .build();
-    let quit = gio::ActionEntry::builder("quit")
-        .activate(|app: &adw::Application, _, _| app.quit())
-        .build();
-    let show_received = gio::ActionEntry::builder("show-received")
-        .activate(clone!(
-            #[weak]
-            window,
-            move |_: &adw::Application, _, _| {
-                show_received();
-                window.present();
-            }
-        ))
-        .build();
-    // The number of the transfer, and whether it is accepted.
-    let answer = gio::ActionEntry::builder("answer")
-        .parameter_type(Some(&<(u32, bool)>::static_variant_type()))
-        .activate(clone!(
-            #[strong]
-            receive,
-            move |_: &adw::Application, _, parameter| {
-                if let Some((transfer, accepted)) = parameter.and_then(glib::Variant::get) {
-                    receive.answer(transfer, accepted);
+    fn add_device(&self, device: Device) {
+        if let Some(window) = &*self.window.borrow() {
+            window.send.show_device(&device);
+        }
+        let mut devices = self.devices.borrow_mut();
+        let fingerprint = &device.info.fingerprint;
+        match devices
+            .iter_mut()
+            .find(|known| known.info.fingerprint == *fingerprint)
+        {
+            Some(known) => *known = device,
+            None => devices.push(device),
+        }
+    }
+
+    fn set_problem(&self, problem: Option<&'static str>) {
+        self.problem.set(problem);
+        if let Some(window) = &*self.window.borrow() {
+            window.show_problem(problem);
+        }
+    }
+
+    /// What the menu, the buttons and the notifications do.
+    fn add_actions(self: &Rc<Self>) {
+        let settings = gio::ActionEntry::builder("settings")
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| ui.show_settings()
+            ))
+            .build();
+        let quit = gio::ActionEntry::builder("quit")
+            .activate(|app: &adw::Application, _, _| app.quit())
+            .build();
+        let show_received = gio::ActionEntry::builder("show-received")
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| {
+                    ui.window().show_received();
+                    ui.present();
                 }
-            }
-        ))
-        .build();
-    let open_folder = gio::ActionEntry::builder("open-folder")
-        .parameter_type(Some(&String::static_variant_type()))
-        .activate(|app: &adw::Application, _, parameter| {
-            if let Some(uri) = parameter.and_then(glib::Variant::str) {
-                open_folder(app, &gio::File::for_uri(uri));
-            }
-        })
-        .build();
-    app.add_action_entries([settings, quit, show_received, answer, open_folder]);
-    app.set_accels_for_action("app.settings", &["<Control>comma"]);
-    app.set_accels_for_action("app.quit", &["<Control>q"]);
+            ))
+            .build();
+        // The number of the transfer, and whether it is accepted.
+        let answer = gio::ActionEntry::builder("answer")
+            .parameter_type(Some(&<(u32, bool)>::static_variant_type()))
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, parameter| {
+                    if let Some((transfer, accepted)) = parameter.and_then(glib::Variant::get)
+                        && let Some(window) = &*ui.window.borrow()
+                    {
+                        window.receive.answer(transfer, accepted);
+                    }
+                }
+            ))
+            .build();
+        let open_folder = gio::ActionEntry::builder("open-folder")
+            .parameter_type(Some(&String::static_variant_type()))
+            .activate(|app: &adw::Application, _, parameter| {
+                if let Some(uri) = parameter.and_then(glib::Variant::str) {
+                    open_folder(app, &gio::File::for_uri(uri));
+                }
+            })
+            .build();
+        self.app
+            .add_action_entries([settings, quit, show_received, answer, open_folder]);
+        self.app
+            .set_accels_for_action("app.settings", &["<Control>comma"]);
+        self.app.set_accels_for_action("app.quit", &["<Control>q"]);
+    }
 }
 
 fn open_folder(app: &adw::Application, folder: &gio::File) {
@@ -244,63 +250,6 @@ fn add_quit_shortcut(dialog: &impl IsA<gtk::Widget>) {
         Some(gtk::NamedAction::new("app.quit")),
     ));
     dialog.add_controller(shortcuts);
-}
-
-fn main_menu() -> gtk::MenuButton {
-    let menu = gio::Menu::new();
-    menu.append(Some("Ustawienia"), Some("app.settings"));
-    menu.append(Some("Zakończ"), Some("app.quit"));
-    gtk::MenuButton::builder()
-        .icon_name("open-menu-symbolic")
-        .tooltip_text("Menu główne")
-        .menu_model(&menu)
-        .primary(true)
-        .build()
-}
-
-/// Goes to the previous page of the visible tab, if there is one.
-fn back_button(stack: &adw::ViewStack, tabs: [&adw::NavigationView; 2]) -> gtk::Button {
-    let button = gtk::Button::builder()
-        .icon_name("go-previous-symbolic")
-        .tooltip_text("Wstecz")
-        .visible(false)
-        .build();
-
-    let visible_tab = |stack: &adw::ViewStack| {
-        stack
-            .visible_child()
-            .and_downcast::<adw::NavigationView>()
-            .expect("every tab is a navigation view")
-    };
-    let update = clone!(
-        #[weak]
-        stack,
-        #[weak]
-        button,
-        move || {
-            let nav = visible_tab(&stack);
-            let can_go_back = nav
-                .visible_page()
-                .is_some_and(|page| page.can_pop() && nav.previous_page(&page).is_some());
-            button.set_visible(can_go_back);
-        }
-    );
-    for nav in tabs {
-        nav.connect_visible_page_notify(clone!(
-            #[strong]
-            update,
-            move |_| update()
-        ));
-    }
-    stack.connect_visible_child_notify(move |_| update());
-    button.connect_clicked(clone!(
-        #[weak]
-        stack,
-        move |_| {
-            visible_tab(&stack).pop();
-        }
-    ));
-    button
 }
 
 /// A page with an icon, a title, a description and some widgets below. The description may
