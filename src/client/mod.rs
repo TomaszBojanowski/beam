@@ -16,7 +16,7 @@ use std::{
 };
 
 use async_channel::Sender;
-use futures_util::{StreamExt, stream};
+use futures_util::{StreamExt, future, stream};
 use reqwest::{
     Body, StatusCode,
     header::{CONTENT_LENGTH, CONTENT_TYPE},
@@ -381,8 +381,17 @@ async fn body(
         })
         // A canceled upload stops, but the connection stays open, so that the receiver learns
         // about the cancel before it notices a broken upload. The network is free for it then.
-        .take_until(cancel.cancelled_owned())
-        .chain(stream::pending());
+        // A file that ends early still ends the upload.
+        .take_until(cancel.clone().cancelled_owned())
+        .chain(
+            stream::once(async move {
+                if cancel.is_cancelled() {
+                    future::pending::<()>().await;
+                }
+                None
+            })
+            .filter_map(future::ready),
+        );
     Ok(Body::wrap_stream(chunks))
 }
 
