@@ -25,7 +25,7 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 ### Wydanie 0.2
 
 Najpierw testy i odporność (pakiet 5 z audytu z 2026-12-20), bo PIN i szybki zapis zmieniają te same
-miejsca. Zrobione 2026-12-21, jeszcze nie wydane:
+miejsca. Zrobione 2026-12-20, jeszcze nie wydane:
 
 - **Testy sieci** (`src/server/tests.rs`): serwer i klient Beam rozmawiają ze sobą przez pętlę
   zwrotną, na portach od systemu: dobry plik, zły certyfikat po obu stronach, za krótki plik, zły
@@ -81,6 +81,8 @@ Na koniec 0.2:
   tekst to sam link (http lub https), powiadomienie ma przycisk „Otwórz” (przez portal OpenURI).
 - **Powiadomienie o odebranym zdjęciu** pokazuje jego miniaturę i przycisk „Pokaż w folderze”.
   Miniaturę tworzymy tylko wtedy, gdy przyszło jedno zdjęcie, małą i bez wpływu na pamięć w tle.
+- **Przy wydaniu:** zmierzyć pamięć tak samo (`build-aux/porownanie-pamieci.sh`), już z Cairo,
+  i zaktualizować liczby na stronie i w README.
 
 ### Wydanie 0.3
 
@@ -235,13 +237,17 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 
 - Procesora w spoczynku nie używa praktycznie żadna z nich. Różnica jest w pamięci.
 - Beam 0.1.1 (wydawniczy Flatpak), ten sam pomiar startu w tle, bez okna (2026-12-20): 26,2 MiB PSS,
-  0,0 ms CPU i 0 wybudzeń w 5 minut, 6 wątków; tyle samo co 0.1.0. Te liczby są na stronie.
-- **PSS zależy od innych aplikacji na tym samym środowisku Flatpaka** (2026-12-21): sam Beam w tle
+  0,0 ms CPU i 0 wybudzeń w 5 minut, 6 wątków; tyle samo co 0.1.0. Obok działała wtedy inna
+  aplikacja na tym samym środowisku (niżej), więc PSS jest zaniżone, także w tabeli wyżej.
+- **PSS zależy od innych aplikacji na tym samym środowisku Flatpaka** (2026-12-20): sam Beam w tle
   ma 41,6 MiB PSS, a obok drugiej aplikacji na GNOME 51 26,6 MiB, przy tym samym RSS (około 42 MiB).
   Pliki środowiska w testowej instalacji są wspólne z instalacją użytkownika, więc izolowana sesja
   tego nie wyklucza: liczby 26 MiB powyżej i na stronie są z chwili, gdy na komputerze działała taka
-  aplikacja. Do decyzji: zmierzyć Beam i LocalSend w tych samych, opisanych warunkach i poprawić
-  stronę.
+  aplikacja.
+- **Porównanie na stronie** (`build-aux/porownanie-pamieci.sh`, 2026-12-21): Beam 0.1.1 i LocalSend
+  1.19.1 z instalacji Flatpak, każda aplikacja sama w świeżej sesji GNOME, bez innych aplikacji
+  Flatpak na komputerze, start w tle bez okna, 5 minut, 2 przebiegi. PSS: Beam 40,5 i 40,3 MiB,
+  LocalSend 175,3 i 175,6 MiB. Na stronie i w README: 40 i 175 MiB, „4 razy lżejszy”.
 - We Flatpaku PSS jest wyższe niż w tabeli wyżej, bo bibliotek środowiska GNOME z Flathuba nie dzieli
   z nikim, kto działa obok.
 

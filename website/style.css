@@ -348,7 +348,7 @@ h1 {
 }
 
 .bar-beam .fill {
-    height: calc(var(--bar-max) * 26 / 158);
+    height: calc(var(--bar-max) * 40 / 175);
     background: var(--accent-bg);
 }
 
