@@ -38,14 +38,27 @@
 </nav>
 </div>
 <div class="intro">
-<div class="icon"><img src="icon.svg" alt="" width="128" height="128"></div>
-<p class="badge">Version 0.1.1</p>
+<div class="intro-text">
+<div class="title">
+<div class="icon"><img src="icon.svg" alt="" width="96" height="96"></div>
+<div>
 <h1>Beam</h1>
-<p class="lead">Beam sends files, folders and text between devices on the same network, without the Internet and without an account.</p>
-<p class="lead-note">It is compatible with LocalSend, so the other device can be a phone, a Windows PC, a Mac or another computer with Linux.</p>
+<p class="badge">Version 0.1.1</p>
+</div>
+</div>
+<p class="lead">Beam sends files between a computer with GNOME and your phone, and works with the LocalSend app on iPhone, Android, Windows and Mac.</p>
 <div class="actions">
 <a class="button install" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Install</a>
 <a class="button source" href="https://github.com/TomaszBojanowski/beam">Source on GitHub</a>
+</div>
+</div>
+<div class="weight">
+<p class="weight-title"><strong>6 times lighter</strong> in the background</p>
+<dl class="bars">
+<div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">26&nbsp;MiB</span><span class="fill"></span></dd></div>
+<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">158&nbsp;MiB</span><span class="fill"></span></dd></div>
+</dl>
+<p class="method">Memory of the app’s own process (PSS) after starting in the background, without a window. Beam 0.1.0 and LocalSend 1.19.1, both from Flatpak, each alone in a fresh GNOME session on Fedora 45, 20 December 2026.</p>
 </div>
 </div>
 </div>
@@ -53,29 +66,26 @@
 
 <div class="wrap">
 <main id="main">
-<section id="story" class="browser" aria-labelledby="story-title">
-<h2 id="story-title" class="visually-hidden">From one device to another</h2>
+<section id="how" class="browser" aria-labelledby="how-title">
+<h2 id="how-title">How it works</h2>
 <fieldset class="pick">
 <legend class="visually-hidden">Steps</legend>
 <input type="radio" name="step" id="pick-1" checked>
-<label id="step-1" for="pick-1"><span class="number">1</span> <span class="name">Choose what to send</span></label>
+<label id="step-1" for="pick-1"><span class="number">1</span> <span class="name">Choose files</span></label>
 <input type="radio" name="step" id="pick-2">
 <label id="step-2" for="pick-2"><span class="number">2</span> <span class="name">Choose a device</span></label>
 <input type="radio" name="step" id="pick-3">
-<label id="step-3" for="pick-3"><span class="number">3</span> <span class="name">Accept on the other side</span></label>
-<input type="radio" name="step" id="pick-4">
-<label id="step-4" for="pick-4"><span class="number">4</span> <span class="name">Received</span></label>
+<label id="step-3" for="pick-3"><span class="number">3</span> <span class="name">Done</span></label>
 </fieldset>
 <div class="panels">
 <div class="panel panel-1">
-<h3 id="step-title-1">Choose what to send</h3>
 <figure class="shot">
 <div class="zoomable">
 <picture>
-<source srcset="screenshots/0.1.0/send-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+<source srcset="screenshots/0.1.1/send-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
 </picture>
-<a class="zoom-file" href="screenshots/0.1.0/send.webp" aria-labelledby="caption-send"></a>
+<a class="zoom-file" href="screenshots/0.1.1/send.webp" aria-labelledby="caption-send"></a>
 <button class="zoom" type="button" popovertarget="zoom-send" aria-labelledby="caption-send"></button>
 </div>
 <figcaption id="caption-send">Choose files or a folder, or drag them into the window</figcaption>
@@ -83,26 +93,28 @@
 <button class="zoom-close" type="button" popovertarget="zoom-send" popovertargetaction="hide" aria-label="Close">×</button>
 <button class="zoom-shade" type="button" popovertarget="zoom-send" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
-<source srcset="screenshots/0.1.0/send-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+<source srcset="screenshots/0.1.1/send-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
 </picture>
 <p id="zoom-caption-send">Choose files or a folder, or drag them into the window</p>
 </dialog>
 </figure>
+<div class="step-body">
+<h3 id="step-title-1">Choose files</h3>
 <div class="step-text">
 <p>Choose files or a whole folder, or drag them from Files anywhere into the window. Text can be sent too.</p>
-<p class="guards">Folders are sent with everything inside and arrive with the same subfolders.</p>
+<p class="guards">Nothing goes through the Internet: there is no server and no account.</p>
+</div>
 </div>
 </div>
 <div class="panel panel-2">
-<h3 id="step-title-2">Choose a device</h3>
 <figure class="shot">
 <div class="zoomable">
 <picture>
-<source srcset="screenshots/0.1.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
+<source srcset="screenshots/0.1.1/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
 </picture>
-<a class="zoom-file" href="screenshots/0.1.0/devices.webp" aria-labelledby="caption-devices"></a>
+<a class="zoom-file" href="screenshots/0.1.1/devices.webp" aria-labelledby="caption-devices"></a>
 <button class="zoom" type="button" popovertarget="zoom-devices" aria-labelledby="caption-devices"></button>
 </div>
 <figcaption id="caption-devices">Choose one of the devices found on the network</figcaption>
@@ -110,108 +122,104 @@
 <button class="zoom-close" type="button" popovertarget="zoom-devices" popovertargetaction="hide" aria-label="Close">×</button>
 <button class="zoom-shade" type="button" popovertarget="zoom-devices" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
-<source srcset="screenshots/0.1.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
+<source srcset="screenshots/0.1.1/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
 </picture>
 <p id="zoom-caption-devices">Choose one of the devices found on the network</p>
 </dialog>
 </figure>
+<div class="step-body">
+<h3 id="step-title-2">Choose a device</h3>
 <div class="step-text">
 <p>Beam finds devices on the network by itself. Open LocalSend on the phone or the computer, and it appears on the list.</p>
 <p class="guards">Beam checks the certificate of every device: one that pretends to be another is not shown, and nothing is sent to it.</p>
 </div>
 </div>
+</div>
 <div class="panel panel-3">
-<h3 id="step-title-3">Accept on the other side</h3>
 <figure class="shot">
 <div class="zoomable">
 <picture>
-<source srcset="screenshots/0.1.0/request-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/request.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: an iPhone wants to send 24 files in the folder Mountains; the buttons Accept and Decline.">
+<source srcset="screenshots/0.1.1/sent-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the folder Mountains sent to the iPhone; the button Done.">
 </picture>
-<a class="zoom-file" href="screenshots/0.1.0/request.webp" aria-labelledby="caption-request"></a>
-<button class="zoom" type="button" popovertarget="zoom-request" aria-labelledby="caption-request"></button>
+<a class="zoom-file" href="screenshots/0.1.1/sent.webp" aria-labelledby="caption-sent"></a>
+<button class="zoom" type="button" popovertarget="zoom-sent" aria-labelledby="caption-sent"></button>
 </div>
-<figcaption id="caption-request">Nothing is received until you accept it</figcaption>
-<dialog class="zoom-view" id="zoom-request" popover aria-labelledby="zoom-caption-request">
-<button class="zoom-close" type="button" popovertarget="zoom-request" popovertargetaction="hide" aria-label="Close">×</button>
-<button class="zoom-shade" type="button" popovertarget="zoom-request" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<figcaption id="caption-sent">Sent: the files are on the phone</figcaption>
+<dialog class="zoom-view" id="zoom-sent" popover aria-labelledby="zoom-caption-sent">
+<button class="zoom-close" type="button" popovertarget="zoom-sent" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-sent" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
-<source srcset="screenshots/0.1.0/request-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/request.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: an iPhone wants to send 24 files in the folder Mountains; the buttons Accept and Decline.">
+<source srcset="screenshots/0.1.1/sent-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the folder Mountains sent to the iPhone; the button Done.">
 </picture>
-<p id="zoom-caption-request">Nothing is received until you accept it</p>
+<p id="zoom-caption-sent">Sent: the files are on the phone</p>
 </dialog>
 </figure>
+<div class="step-body">
+<h3 id="step-title-3">Done</h3>
 <div class="step-text">
-<p>When another device wants to send something, Beam says who, what and how much, and waits for your answer.</p>
-<p class="guards">With the window closed, a notification asks the same, with the buttons Accept and Decline.</p>
+<p>The phone asks whether to accept the files, and they are there. Beam says when everything has arrived, or why something has not.</p>
+<p class="guards">The other way round is just as simple: Beam asks before it receives anything, also with its window closed.</p>
 </div>
-</div>
-<div class="panel panel-4">
-<h3 id="step-title-4">Received</h3>
-<figure class="shot">
-<div class="zoomable">
-<picture>
-<source srcset="screenshots/0.1.0/received-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/received.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: 24 files received and saved in the folder Mountains; the button Open Folder.">
-</picture>
-<a class="zoom-file" href="screenshots/0.1.0/received.webp" aria-labelledby="caption-received"></a>
-<button class="zoom" type="button" popovertarget="zoom-received" aria-labelledby="caption-received"></button>
-</div>
-<figcaption id="caption-received">A folder arrives as a folder</figcaption>
-<dialog class="zoom-view" id="zoom-received" popover aria-labelledby="zoom-caption-received">
-<button class="zoom-close" type="button" popovertarget="zoom-received" popovertargetaction="hide" aria-label="Close">×</button>
-<button class="zoom-shade" type="button" popovertarget="zoom-received" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
-<picture>
-<source srcset="screenshots/0.1.0/received-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.0/received.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: 24 files received and saved in the folder Mountains; the button Open Folder.">
-</picture>
-<p id="zoom-caption-received">A folder arrives as a folder</p>
-</dialog>
-</figure>
-<div class="step-text">
-<p>Received files go to Downloads or to a folder you choose. A folder keeps its subfolders.</p>
-<p class="guards">Nothing is ever overwritten. A file that did not arrive whole is removed, and Beam says so.</p>
 </div>
 </div>
 </div>
 </section>
 
-<nav class="toc" aria-label="Contents">
-<ul>
-<li><a href="#localsend">Works with LocalSend</a></li>
-<li><a href="#light">Light</a></li>
-<li><a href="#more">What else</a></li>
-<li><a href="#install">Install</a></li>
-<li><a href="#next">Coming next</a></li>
-<li><a href="#untried">Not yet tried</a></li>
-<li><a href="#know">Good to know</a></li>
+<section id="why" aria-labelledby="why-title">
+<h2 id="why-title">Why Beam</h2>
+<ul class="features">
+<li class="feature feature-look">
+<svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><path d="M7 13h6M7 16h4"/></svg>
+<h3>Looks like GNOME</h3>
+<p>Made with GTK and libadwaita, Beam takes the light or dark style and the accent colour of your system.</p>
+</li>
+<li class="feature feature-background">
+<svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+<h3>Works in the background</h3>
+<p>If you turn it on, Beam keeps receiving with its window closed, and a notification asks before anything arrives. It can start when you log in.</p>
+</li>
+<li class="feature feature-folders">
+<svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M8 13h8"/></svg>
+<h3>Folders stay folders</h3>
+<p>Send a whole folder: it arrives with the same subfolders, in both directions.</p>
+</li>
+<li class="feature feature-secure">
+<svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/></svg>
+<h3>Encrypted and checked</h3>
+<p>Every connection is encrypted, and Beam checks the certificate of each device, so no other device on the network can take the place of your phone.</p>
+</li>
+<li class="feature feature-light">
+<svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/></svg>
+<h3>Light and smooth</h3>
+<p>About 26 MiB in the background, and practically no processor time while nothing arrives. Page transitions are smooth, checked frame by frame.</p>
+</li>
 </ul>
-</nav>
-
-<section id="localsend" aria-labelledby="localsend-title">
-<h2 id="localsend-title">Works with LocalSend</h2>
-<p>Beam speaks the LocalSend protocol, version 2. On the other device use the LocalSend app, which is available for iPhone, iPad, Android, Windows, macOS and Linux, or another Beam.</p>
-<p>Every connection is encrypted, and nothing leaves your network: there is no server and no account.</p>
-<p>Beam connects only to devices with encryption turned on, which is the default in LocalSend, and checks their certificates, so no other device on the network can take the place of your phone.</p>
-<p class="independent">Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
 </section>
 
-<section id="light" aria-labelledby="light-title">
-<h2 id="light-title">Light, also in the background</h2>
-<p>If you turn it on in Preferences, Beam keeps receiving after its window is closed, and can start when you log in. It does nothing while nothing is sent: no timers, no processor time.</p>
-<p>Started in the background, Beam uses about 26&nbsp;MiB of memory; the LocalSend app 1.19.1 uses about 158&nbsp;MiB. Measured on Fedora 45 with GNOME 51, both installed from Flatpak.</p>
-</section>
-
-<section id="more" aria-labelledby="more-title">
-<h2 id="more-title">What else</h2>
+<section id="next" aria-labelledby="next-title">
+<h2 id="next-title">Coming next</h2>
+<p>Planned for version 0.2:</p>
 <ul>
-<li>Both sides can cancel a transfer at any time; what has arrived whole stays.</li>
-<li>Text arrives in the window, ready to be copied.</li>
-<li>The name other devices see can be changed in Preferences.</li>
-<li>If no device is found, Beam suggests what to check, with a ready command for systems with firewalld.</li>
-<li>Beam is available in English and Polish.</li>
+<li>Sending to devices that require a PIN.</li>
+<li>Original dates of received files.</li>
+<li>Favorite devices.</li>
+<li>Quick save: receiving without a question, if you turn it on.</li>
+<li>A history of received files.</li>
+</ul>
+</section>
+
+<section id="know" aria-labelledby="know-title">
+<h2 id="know-title">Good to know</h2>
+<ul>
+<li>Beam and the LocalSend app use the same port, 53317, so only one of them runs on a computer at a time.</li>
+<li>Beam receives from one device at a time, as the LocalSend app does.</li>
+<li>Empty folders are not sent, as the protocol carries only files.</li>
+<li>After you cancel sending to a phone, the LocalSend app there may keep an unfinished file. You can delete it in the app Files.</li>
+<li>Beam connects only to devices with encryption turned on, which is the default in LocalSend.</li>
+<li>Beam has been tried with LocalSend on an iPhone, and in tests with the code of LocalSend itself. Android, Windows, macOS and networks with only IPv6 addresses are not yet tried.</li>
 </ul>
 </section>
 
@@ -236,37 +244,6 @@ cd beam
 meson setup build --buildtype=release
 ninja -C build
 meson devenv -C build ./src/beam</code></pre>
-</section>
-
-<section id="next" aria-labelledby="next-title">
-<h2 id="next-title">Coming next</h2>
-<p>Planned for version 0.2:</p>
-<ul>
-<li>Sending to devices that require a PIN.</li>
-<li>Original dates of received files.</li>
-<li>Favorite devices.</li>
-<li>Quick save: receiving without a question, if you turn it on.</li>
-<li>A history of received files.</li>
-</ul>
-</section>
-
-<section id="untried" aria-labelledby="untried-title">
-<h2 id="untried-title">Not yet tried</h2>
-<p>Beam has been tried with LocalSend on an iPhone, and in tests with the code of LocalSend itself. Not yet tried:</p>
-<ul>
-<li>Android, Windows and macOS.</li>
-<li>Networks where devices have only IPv6 addresses.</li>
-</ul>
-</section>
-
-<section id="know" aria-labelledby="know-title">
-<h2 id="know-title">Good to know</h2>
-<ul>
-<li>Beam and the LocalSend app use the same port, 53317, so only one of them runs on a computer at a time.</li>
-<li>Beam receives from one device at a time, as the LocalSend app does.</li>
-<li>Empty folders are not sent, as the protocol carries only files.</li>
-<li>After you cancel sending to a phone, the LocalSend app there may keep an unfinished file. You can delete it in the app Files.</li>
-</ul>
 </section>
 </main>
 
