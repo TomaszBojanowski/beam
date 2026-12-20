@@ -117,13 +117,13 @@ impl Network {
         }
     }
 
-    pub fn send(&self, device: Device, files: Arc<[File]>) -> Transfer {
+    pub fn send(&self, device: Device, files: Arc<[File]>, pin: Option<String>) -> Transfer {
         let (sender, progress) = async_channel::unbounded();
         let cancel = self.client.closing.child_token();
         let task = self
             .client
             .clone()
-            .send(device, files, sender, cancel.clone());
+            .send(device, files, sender, cancel.clone(), pin);
         Transfer {
             progress,
             cancel,

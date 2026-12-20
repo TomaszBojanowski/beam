@@ -406,27 +406,45 @@ impl Send {
         }
 
         let what = self.payload.borrow().describe();
-        let transfer = self
-            .network
-            .send(device.clone(), self.payload.borrow().files());
-
-        self.transfer.start(
-            &gettext("Waiting for Acceptance…"),
-            &describe_receiver(&what, &device.info.alias),
-            transfer.cancel,
-        );
+        let files = self.payload.borrow().files();
         let this = self.clone();
         glib::spawn_future_local(async move {
-            this.pages.push(&this.transfer.page).await;
-            let sending = gettext("Sending…");
-            while let Ok(fraction) = transfer.progress.recv().await {
-                this.transfer.set_progress(&sending, fraction);
+            let mut pin = None;
+            for attempt in 0.. {
+                let transfer = this
+                    .network
+                    .send(device.clone(), files.clone(), pin.clone());
+                this.transfer.start(
+                    &gettext("Waiting for Acceptance…"),
+                    &describe_receiver(&what, &device.info.alias),
+                    transfer.cancel,
+                );
+                if attempt == 0 {
+                    this.pages.push(&this.transfer.page).await;
+                }
+                let sending = gettext("Sending…");
+                while let Ok(fraction) = transfer.progress.recv().await {
+                    this.transfer.set_progress(&sending, fraction);
+                }
+                // The task fails only when the network has stopped.
+                let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
+                this.pages.settled().await;
+                // As in the official app: asked again until it is right, or the receiver has had
+                // enough of wrong ones.
+                if let Err(error @ (Error::PinRequired | Error::WrongPin)) = &result {
+                    let wrong = matches!(error, Error::WrongPin);
+                    pin = ask_pin(&this.pages.nav, &device.info.alias, wrong).await;
+                    if pin.is_some() {
+                        continue;
+                    }
+                    this.sending.set(false);
+                    this.pages.go_back(&this.devices).await;
+                    return;
+                }
+                this.sending.set(false);
+                this.finish(&device, &what, result);
+                return;
             }
-            // The task fails only when the network has stopped.
-            let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
-            this.pages.settled().await;
-            this.sending.set(false);
-            this.finish(&device, &what, result);
         });
     }
 
@@ -512,6 +530,50 @@ impl Send {
     }
 }
 
+/// Asks for the PIN that `device` requires, again if the last one was `wrong`. `None` if the user
+/// does not want to send any more.
+async fn ask_pin(parent: &impl IsA<gtk::Widget>, device: &str, wrong: bool) -> Option<String> {
+    let entry = gtk::PasswordEntry::builder()
+        .show_peek_icon(true)
+        .activates_default(true)
+        .build();
+    entry.update_property(&[gtk::accessible::Property::Label(&gettext("PIN"))]);
+    let heading = if wrong {
+        gettext("Wrong PIN")
+    } else {
+        gettext("Enter the PIN")
+    };
+    let dialog = adw::AlertDialog::builder()
+        .heading(heading)
+        .body(fill(&pin_needed(), &[("device", device)]))
+        .extra_child(&entry)
+        .close_response("cancel")
+        .default_response("send")
+        .build();
+    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("send", &gettext("Send"))]);
+    dialog.set_response_appearance("send", adw::ResponseAppearance::Suggested);
+    dialog.set_response_enabled("send", false);
+    entry.connect_changed(clone!(
+        #[weak]
+        dialog,
+        move |entry| dialog.set_response_enabled("send", !entry.text().trim().is_empty())
+    ));
+    // After the dialog has taken the focus for itself.
+    glib::idle_add_local_once(clone!(
+        #[weak]
+        entry,
+        move || {
+            entry.grab_focus();
+        }
+    ));
+    let response = dialog.choose_future(Some(parent)).await;
+    (response == "send").then(|| entry.text().trim().to_owned())
+}
+
+fn pin_needed() -> String {
+    gettext("{device} accepts files only with the PIN set in its LocalSend settings")
+}
+
 fn help_button(toasts: &adw::ToastOverlay) -> gtk::Button {
     let button = pill_button(&gettext("Don’t See Your Devices?"));
     button.connect_clicked(clone!(
@@ -548,12 +610,8 @@ fn explain(error: &Error, name: &str) -> (String, String) {
             gettext("Too Many Attempts"),
             gettext("Wait a moment and try again"),
         ),
-        Error::PinRequired => (
-            gettext("PIN Required"),
-            gettext(
-                "Beam does not support it. Turn the PIN off in the settings of LocalSend on the other device",
-            ),
-        ),
+        // Asked for before it comes to this.
+        Error::PinRequired | Error::WrongPin => (gettext("PIN Required"), about(pin_needed())),
         Error::CancelledByReceiver => (
             gettext("Transfer Interrupted"),
             about(gettext("{device} canceled the transfer")),

@@ -82,8 +82,10 @@ pub enum Error {
     Unreachable,
     Rejected,
     Busy,
+    /// Also after too many wrong PINs.
     TooManyRequests,
     PinRequired,
+    WrongPin,
     Unexpected(StatusCode),
     CancelledByUs,
     CancelledByReceiver,
@@ -134,20 +136,24 @@ impl Client {
     }
 
     /// Offers files and sends the accepted ones. `progress` goes from 0 to 1, and starts when the
-    /// receiver accepts them.
+    /// receiver accepts them. `pin` is for a receiver that requires one.
     pub async fn send(
         self,
         device: Device,
         files: Arc<[File]>,
         progress: Sender<f64>,
         cancel: CancellationToken,
+        pin: Option<String>,
     ) -> Result<Sent, Error> {
         let offer = Offer::new(&files).await?;
         let http = self.connect(&device)?;
 
         let info = self.own.borrow().clone();
-        let request = http
-            .post(url(&device, "prepare-upload"))
+        let mut request = http.post(url(&device, "prepare-upload"));
+        if let Some(pin) = &pin {
+            request = request.query(&[("pin", pin)]);
+        }
+        let request = request
             .json(&PrepareUploadRequest {
                 info,
                 files: offer.infos.clone(),
@@ -170,6 +176,7 @@ impl Client {
                 });
             }
             StatusCode::NO_CONTENT | StatusCode::FORBIDDEN => return Err(Error::Rejected),
+            StatusCode::UNAUTHORIZED if pin.is_some() => return Err(Error::WrongPin),
             StatusCode::UNAUTHORIZED => return Err(Error::PinRequired),
             StatusCode::CONFLICT => return Err(Error::Busy),
             StatusCode::TOO_MANY_REQUESTS => return Err(Error::TooManyRequests),

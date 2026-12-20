@@ -141,7 +141,7 @@ impl Side {
             })
             .collect();
         let (progress, fractions) = async_channel::unbounded();
-        let sending = self.client.clone().send(to, files, progress, cancel);
+        let sending = self.client.clone().send(to, files, progress, cancel, None);
         (tokio::spawn(sending), fractions)
     }
 }
