@@ -57,9 +57,7 @@ Potem nowe funkcje:
 - **Domyślna nazwa urządzenia:** ładna nazwa komputera z Ustawień GNOME (`PrettyHostname`
   z `org.freedesktop.hostname1`), a dopiero gdy jej brak, nazwa hosta. Nazwa ustawiona ręcznie
   w Preferencjach zawsze ma pierwszeństwo. Tę kolejność `src/settings.rs` ma od 0.1.0, a Flatpak ma
-  dostęp do `hostname1`. Do zrobienia: test tej kolejności, próba we Flatpaku po zmianie nazwy
-  w Ustawieniach GNOME i jedna poprawka: nazwa wpisana ręcznie, taka sama jak nazwa komputera, dziś
-  nie jest zapamiętywana, więc po zmianie nazwy komputera Beam przyjmuje nową. Ma zostać.
+  dostęp do `hostname1`. Do zrobienia: test tej kolejności (Preferencje → ładna nazwa → nazwa hosta).
 
 Przy okazji (pakiet 6 z audytu):
 
