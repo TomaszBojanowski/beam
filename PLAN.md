@@ -24,6 +24,19 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 
 ### Wydanie 0.2
 
+Najpierw testy i odporność (pakiet 5 z audytu z 2026-12-20), bo PIN i szybki zapis zmieniają te same
+miejsca:
+
+- **Testy sieci:** serwer i klient Beam rozmawiają ze sobą na jednym komputerze: dobry plik, zły
+  certyfikat, za krótki plik, zły token, anulowanie.
+- **Niepełny plik** zapisujemy jako „film.mov.part”, a nazwę zmieniamy po sprawdzeniu. Dziś po zaniku
+  prądu zostaje pod docelową nazwą i wygląda na cały.
+- **Uszkodzony certyfikat** nie może zatrzymać Beam: zapis w jednym kroku, nieczytelny zastępujemy
+  nowym, a gdy nie da się zapisać, mówimy o tym.
+- **Nazwy plików z urządzeń Apple** ujednolicamy do NFC („ę” jako jeden znak).
+
+Potem nowe funkcje:
+
 - **Wysyłanie do urządzenia wymagającego PIN-u:** okienko do wpisania PIN-u, ponowienie, czytelny
   komunikat przy złym PIN-ie.
 - **Oryginalne daty plików przy odbiorze.** Protokół je przesyła: od wersji 2.1 każdy plik
@@ -33,6 +46,17 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
   wszystkich. Domyślnie wyłączone.
 - **Historia odebranych plików:** prosta lista z możliwością otwarcia pliku i folderu oraz
   wyczyszczenia historii.
+
+Przy okazji (pakiet 6 z audytu):
+
+- **Rysowanie przez Cairo** zamiast Vulkana: do decyzji po próbach na prawdziwym ekranie. Okno zajmuje
+  wtedy około 60 MiB mniej, a rozgrzewka z `src/ui/warm_up.rs` jest zbędna.
+- **„Spróbuj ponownie”** po nieudanym wysłaniu, z tymi samymi plikami.
+- **Nazwa pliku w prośbie**, gdy jest tylko jeden.
+- **Nazwa komputera** pobierana raz, a nie przy każdym otwarciu okna.
+- **Bez `ashpd`:** około 50 linii przez GIO zamiast 12 bibliotek. Tylko jeśli zależy nam na rozmiarze.
+- **Porządki w kodzie:** podzielić cztery najdłuższe funkcje, nie używać tych samych nazw po stronie
+  wysyłania i odbierania, usunąć drobne resztki (nr 3, 4 i 6 z audytu).
 
 ### Wydanie 0.3
 
@@ -79,7 +103,7 @@ projektujemy w całości (wygląd według „Zasad wyglądu”, wzór: Warp), po
 ## Stan
 
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
-i beam.bojanowski.me. Następne jest wydanie 0.2.
+i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest gotowa do prób. Następne jest wydanie 0.2.
 
 ### Wykrywanie i tożsamość urządzeń
 
