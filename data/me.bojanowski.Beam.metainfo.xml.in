@@ -59,6 +59,20 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.1.1" date="2026-12-20">
+      <description>
+        <p>More reliable finding of devices, and clearer messages.</p>
+        <ul>
+          <li>Devices are found in all networks of the computer at once, also after switching between a cable and Wi-Fi</li>
+          <li>Choosing a device searches again, and devices that are gone disappear from the list</li>
+          <li>A key pressed while typing can no longer accept files</li>
+          <li>When a transfer fails, Beam says why, for example that the disk is full</li>
+          <li>Beam asks before closing it would interrupt a transfer, and tells the other device</li>
+          <li>A notification when sending ends without the window</li>
+          <li>Keyboard shortcuts, and names of text fields for screen readers</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-20">
       <description>
         <p>The first release.</p>

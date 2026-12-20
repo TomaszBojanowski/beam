@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-20 18:05+0100\n"
+"POT-Creation-Date: 2026-12-20 18:07+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -91,18 +91,64 @@ msgid "A folder arrives as a folder"
 msgstr "Folder dociera jako folder"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:64
+msgid "More reliable finding of devices, and clearer messages."
+msgstr "Pewniejsze wykrywanie urządzeń i jaśniejsze komunikaty."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:66
+msgid ""
+"Devices are found in all networks of the computer at once, also after "
+"switching between a cable and Wi-Fi"
+msgstr ""
+"Urządzenia są wykrywane we wszystkich sieciach komputera naraz, także po "
+"przełączeniu między kablem a Wi-Fi"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:67
+msgid ""
+"Choosing a device searches again, and devices that are gone disappear from "
+"the list"
+msgstr ""
+"Przy wyborze urządzenia Beam szuka ponownie, a urządzenia, których już nie "
+"ma, znikają z listy"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:68
+msgid "A key pressed while typing can no longer accept files"
+msgstr "Klawisz naciśnięty w trakcie pisania nie może już przyjąć plików"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:69
+msgid "When a transfer fails, Beam says why, for example that the disk is full"
+msgstr ""
+"Gdy przesyłanie się nie uda, Beam podaje powód, na przykład brak miejsca na "
+"dysku"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:70
+msgid ""
+"Beam asks before closing it would interrupt a transfer, and tells the other "
+"device"
+msgstr ""
+"Beam pyta, zanim zamknięcie okna przerwie przesyłanie, i informuje o tym "
+"drugie urządzenie"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:71
+msgid "A notification when sending ends without the window"
+msgstr "Powiadomienie, gdy wysyłanie skończy się bez otwartego okna"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:72
+msgid "Keyboard shortcuts, and names of text fields for screen readers"
+msgstr "Skróty klawiszowe i nazwy pól tekstowych dla czytników ekranu"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:78
 msgid "The first release."
 msgstr "Pierwsze wydanie."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:66
+#: data/me.bojanowski.Beam.metainfo.xml.in:80
 msgid "Sending files, folders and text to devices on the same network"
 msgstr "Wysyłanie plików, folderów i tekstu do urządzeń w tej samej sieci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:67
+#: data/me.bojanowski.Beam.metainfo.xml.in:81
 msgid "Receiving them after a question, with folders kept as folders"
 msgstr "Odbieranie po zapytaniu, z zachowaniem folderów"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:68
+#: data/me.bojanowski.Beam.metainfo.xml.in:82
 msgid "Running in the background, with notifications"
 msgstr "Działanie w tle, z powiadomieniami"
 
