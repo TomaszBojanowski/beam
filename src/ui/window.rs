@@ -1,11 +1,15 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The window: two tabs, and each step in them is a separate page.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gettextrs::gettext;
 use gtk::{gdk, gio, glib, glib::clone};
 
 use super::{Ui, notifications, receive::Receive, send::Send};
+use crate::config;
 
 pub struct Window {
     pub widget: adw::ApplicationWindow,
@@ -23,11 +27,16 @@ impl Window {
         let receive = Receive::new(&ui.app, ui.unread.clone());
 
         let stack = adw::ViewStack::new();
-        stack.add_titled_with_icon(&send.nav, Some("send"), "Wyślij", "send-to-symbolic");
+        stack.add_titled_with_icon(
+            &send.nav,
+            Some("send"),
+            &gettext("Send"),
+            "send-to-symbolic",
+        );
         stack.add_titled_with_icon(
             &receive.nav,
             Some("receive"),
-            "Odbierz",
+            &gettext("Receive"),
             "folder-download-symbolic",
         );
         if !ui.unread.borrow().is_empty() {
@@ -52,7 +61,7 @@ impl Window {
 
         let widget = adw::ApplicationWindow::builder()
             .application(&ui.app)
-            .title("Beam")
+            .title(config::app_name())
             .default_width(460)
             .default_height(600)
             .width_request(360)
@@ -123,11 +132,11 @@ impl Window {
             stack,
             banner,
         });
-        window.show_problem(ui.problem.get());
+        window.show_problem(ui.problem.borrow().as_deref());
         window
     }
 
-    /// Goes to the "Odbierz" tab.
+    /// Goes to the "Receive" tab.
     pub fn show_received(&self) {
         // Dialogs would cover the page.
         if let Some(dialog) = self.widget.visible_dialog() {
@@ -153,11 +162,12 @@ impl Drop for Window {
 
 fn main_menu() -> gtk::MenuButton {
     let menu = gio::Menu::new();
-    menu.append(Some("Ustawienia"), Some("app.settings"));
-    menu.append(Some("Zakończ"), Some("app.quit"));
+    menu.append(Some(&gettext("_Preferences")), Some("app.settings"));
+    menu.append(Some(&gettext("_About Beam")), Some("app.about"));
+    menu.append(Some(&gettext("_Quit")), Some("app.quit"));
     gtk::MenuButton::builder()
         .icon_name("open-menu-symbolic")
-        .tooltip_text("Menu główne")
+        .tooltip_text(gettext("Main Menu"))
         .menu_model(&menu)
         .primary(true)
         .build()
@@ -167,7 +177,7 @@ fn main_menu() -> gtk::MenuButton {
 fn back_button(stack: &adw::ViewStack, tabs: [&adw::NavigationView; 2]) -> gtk::Button {
     let button = gtk::Button::builder()
         .icon_name("go-previous-symbolic")
-        .tooltip_text("Wstecz")
+        .tooltip_text(gettext("Back"))
         .visible(false)
         .build();
 

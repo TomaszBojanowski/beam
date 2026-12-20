@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam: send files between devices</title>
+<meta name="description" content="A GNOME app that sends files, folders and text between devices on the same network. Compatible with the LocalSend protocol, light, and able to receive in the background.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://beam.bojanowski.me/">
+<meta property="og:title" content="Beam: send files between devices">
+<meta property="og:description" content="A GNOME app that sends files, folders and text between devices on the same network. Compatible with the LocalSend protocol, light, and able to receive in the background.">
+<meta property="og:image" content="https://beam.bojanowski.me/card.png">
+<meta property="og:image:width" content="1264">
+<meta property="og:image:height" content="664">
+<meta property="og:image:alt" content="Beam asks whether to receive a folder that an iPhone wants to send.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pl_PL">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#dcebfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14233a" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://beam.bojanowski.me/">
+<link rel="alternate" hreflang="en" href="https://beam.bojanowski.me/">
+<link rel="alternate" hreflang="pl" href="https://beam.bojanowski.me/pl/">
+<link rel="alternate" hreflang="x-default" href="https://beam.bojanowski.me/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero">
+<div class="wrap">
+<div class="top">
+<nav class="lang" aria-label="Language">
+<a href="./" hreflang="en" lang="en" aria-current="page">English</a>
+<a href="pl/" hreflang="pl" lang="pl">Polski</a>
+</nav>
+</div>
+<div class="intro">
+<div class="icon"><img src="icon.svg" alt="" width="128" height="128"></div>
+<p class="badge">Version 0.1.0</p>
+<h1>Beam</h1>
+<p class="lead">Beam sends files, folders and text between devices on the same network, without the Internet and without an account.</p>
+<p class="lead-note">It is compatible with LocalSend, so the other device can be a phone, a Windows PC, a Mac or another computer with Linux.</p>
+<div class="actions">
+<a class="button install" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Install</a>
+<a class="button source" href="https://github.com/TomaszBojanowski/beam">Source on GitHub</a>
+</div>
+</div>
+</div>
+</header>
+
+<div class="wrap">
+<main id="main">
+<section id="story" class="browser" aria-labelledby="story-title">
+<h2 id="story-title" class="visually-hidden">From one device to another</h2>
+<fieldset class="pick">
+<legend class="visually-hidden">Steps</legend>
+<input type="radio" name="step" id="pick-1" checked>
+<label id="step-1" for="pick-1"><span class="number">1</span> <span class="name">Choose what to send</span></label>
+<input type="radio" name="step" id="pick-2">
+<label id="step-2" for="pick-2"><span class="number">2</span> <span class="name">Choose a device</span></label>
+<input type="radio" name="step" id="pick-3">
+<label id="step-3" for="pick-3"><span class="number">3</span> <span class="name">Accept on the other side</span></label>
+<input type="radio" name="step" id="pick-4">
+<label id="step-4" for="pick-4"><span class="number">4</span> <span class="name">Received</span></label>
+</fieldset>
+<div class="panels">
+<div class="panel panel-1">
+<h3 id="step-title-1">Choose what to send</h3>
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.1.0/send-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+</picture>
+<a class="zoom-file" href="screenshots/0.1.0/send.webp" aria-labelledby="caption-send"></a>
+<button class="zoom" type="button" popovertarget="zoom-send" aria-labelledby="caption-send"></button>
+</div>
+<figcaption id="caption-send">Choose files or a folder, or drag them into the window</figcaption>
+<dialog class="zoom-view" id="zoom-send" popover aria-labelledby="zoom-caption-send">
+<button class="zoom-close" type="button" popovertarget="zoom-send" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-send" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.1.0/send-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+</picture>
+<p id="zoom-caption-send">Choose files or a folder, or drag them into the window</p>
+</dialog>
+</figure>
+<div class="step-text">
+<p>Choose files or a whole folder, or drag them from Files anywhere into the window. Text can be sent too.</p>
+<p class="guards">Folders are sent with everything inside and arrive with the same subfolders.</p>
+</div>
+</div>
+<div class="panel panel-2">
+<h3 id="step-title-2">Choose a device</h3>
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.1.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
+</picture>
+<a class="zoom-file" href="screenshots/0.1.0/devices.webp" aria-labelledby="caption-devices"></a>
+<button class="zoom" type="button" popovertarget="zoom-devices" aria-labelledby="caption-devices"></button>
+</div>
+<figcaption id="caption-devices">Choose one of the devices found on the network</figcaption>
+<dialog class="zoom-view" id="zoom-devices" popover aria-labelledby="zoom-caption-devices">
+<button class="zoom-close" type="button" popovertarget="zoom-devices" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-devices" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.1.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook.">
+</picture>
+<p id="zoom-caption-devices">Choose one of the devices found on the network</p>
+</dialog>
+</figure>
+<div class="step-text">
+<p>Beam finds devices on the network by itself. Open LocalSend on the phone or the computer, and it appears on the list.</p>
+<p class="guards">Beam checks the certificate of every device: one that pretends to be another is not shown, and nothing is sent to it.</p>
+</div>
+</div>
+<div class="panel panel-3">
+<h3 id="step-title-3">Accept on the other side</h3>
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.1.0/request-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/request.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: an iPhone wants to send 24 files in the folder Mountains; the buttons Accept and Decline.">
+</picture>
+<a class="zoom-file" href="screenshots/0.1.0/request.webp" aria-labelledby="caption-request"></a>
+<button class="zoom" type="button" popovertarget="zoom-request" aria-labelledby="caption-request"></button>
+</div>
+<figcaption id="caption-request">Nothing is received until you accept it</figcaption>
+<dialog class="zoom-view" id="zoom-request" popover aria-labelledby="zoom-caption-request">
+<button class="zoom-close" type="button" popovertarget="zoom-request" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-request" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.1.0/request-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/request.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: an iPhone wants to send 24 files in the folder Mountains; the buttons Accept and Decline.">
+</picture>
+<p id="zoom-caption-request">Nothing is received until you accept it</p>
+</dialog>
+</figure>
+<div class="step-text">
+<p>When another device wants to send something, Beam says who, what and how much, and waits for your answer.</p>
+<p class="guards">With the window closed, a notification asks the same, with the buttons Accept and Decline.</p>
+</div>
+</div>
+<div class="panel panel-4">
+<h3 id="step-title-4">Received</h3>
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.1.0/received-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/received.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: 24 files received and saved in the folder Mountains; the button Open Folder.">
+</picture>
+<a class="zoom-file" href="screenshots/0.1.0/received.webp" aria-labelledby="caption-received"></a>
+<button class="zoom" type="button" popovertarget="zoom-received" aria-labelledby="caption-received"></button>
+</div>
+<figcaption id="caption-received">A folder arrives as a folder</figcaption>
+<dialog class="zoom-view" id="zoom-received" popover aria-labelledby="zoom-caption-received">
+<button class="zoom-close" type="button" popovertarget="zoom-received" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-received" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.1.0/received-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.1.0/received.webp" width="920" height="1200" loading="lazy" alt="The Receive tab: 24 files received and saved in the folder Mountains; the button Open Folder.">
+</picture>
+<p id="zoom-caption-received">A folder arrives as a folder</p>
+</dialog>
+</figure>
+<div class="step-text">
+<p>Received files go to Downloads or to a folder you choose. A folder keeps its subfolders.</p>
+<p class="guards">Nothing is ever overwritten. A file that did not arrive whole is removed, and Beam says so.</p>
+</div>
+</div>
+</div>
+</section>
+
+<nav class="toc" aria-label="Contents">
+<ul>
+<li><a href="#localsend">Works with LocalSend</a></li>
+<li><a href="#light">Light</a></li>
+<li><a href="#more">What else</a></li>
+<li><a href="#install">Install</a></li>
+<li><a href="#limits">Known limits</a></li>
+<li><a href="#untried">Not yet tried</a></li>
+</ul>
+</nav>
+
+<section id="localsend" aria-labelledby="localsend-title">
+<h2 id="localsend-title">Works with LocalSend</h2>
+<p>Beam speaks the LocalSend protocol, version 2. On the other device use the LocalSend app, which is available for iPhone, iPad, Android, Windows, macOS and Linux, or another Beam.</p>
+<p>Every connection is encrypted, and nothing leaves your network: there is no server and no account.</p>
+<p class="independent">Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
+</section>
+
+<section id="light" aria-labelledby="light-title">
+<h2 id="light-title">Light, also in the background</h2>
+<p>If you turn it on in Preferences, Beam keeps receiving after its window is closed, and can start when you log in. It does nothing while nothing is sent: no timers, no processor time.</p>
+</section>
+
+<section id="more" aria-labelledby="more-title">
+<h2 id="more-title">What else</h2>
+<ul>
+<li>Both sides can cancel a transfer at any time; what has arrived whole stays.</li>
+<li>Text arrives in the window, ready to be copied.</li>
+<li>The name other devices see can be changed in Preferences.</li>
+<li>If no device is found, Beam suggests what to check, with a ready command for the firewall of Fedora.</li>
+<li>Beam is available in English and Polish.</li>
+</ul>
+</section>
+
+<section id="install" aria-labelledby="install-title">
+<h2 id="install-title">Install</h2>
+<p>Beam comes as a Flatpak.</p>
+<h3>From the bojanowski.me repository (recommended)</h3>
+<p>The repository is signed and shared with the author’s other apps. Updates come with a regular <code>flatpak update</code>; the GNOME runtime comes from Flathub.</p>
+<p>The Install button at the top downloads a file that opens in GNOME Software. Or in a terminal:</p>
+<pre><code>flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref</code></pre>
+<p>Or with the repository added once:</p>
+<pre><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
+flatpak install --user bojanowski me.bojanowski.Beam</code></pre>
+<h3>From the release file</h3>
+<p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it. Flatpak takes the GNOME runtime from Flathub. A package installed this way does not update itself; install a newer release the same way.</p>
+<pre><code>flatpak install --user me.bojanowski.Beam.flatpak</code></pre>
+<h3>From source</h3>
+<p>Requires GTK 4.16 and libadwaita 1.6 or newer, Rust 1.92 and Meson.</p>
+<pre><code>git clone https://github.com/TomaszBojanowski/beam.git
+cd beam
+meson setup build --buildtype=release
+ninja -C build
+meson devenv -C build ./src/beam</code></pre>
+</section>
+
+<section id="limits" aria-labelledby="limits-title">
+<h2 id="limits-title">Known limits</h2>
+<ul>
+<li>Beam does not show devices on which encryption is turned off in LocalSend, as it could not check who they are.</li>
+<li>Beam cannot send to a device that requires a PIN.</li>
+<li>Beam receives from one device at a time; another one is told that it is busy.</li>
+<li>Empty folders are not sent, and received files get the date they arrived. The original dates are planned.</li>
+<li>Beam and LocalSend use the same port, 53317, so on one computer only one of them can run.</li>
+<li>When sending to a phone is canceled, the LocalSend app keeps the unfinished file there. It can be deleted in the app Files.</li>
+</ul>
+</section>
+
+<section id="untried" aria-labelledby="untried-title">
+<h2 id="untried-title">Not yet tried</h2>
+<p>Beam has been tried with LocalSend on an iPhone, and in tests with the code of LocalSend itself. Not yet tried:</p>
+<ul>
+<li>Android, Windows and macOS.</li>
+<li>Networks where devices have only IPv6 addresses.</li>
+</ul>
+</section>
+</main>
+
+<footer>
+<ul>
+<li><a href="https://github.com/TomaszBojanowski/beam">Source code on GitHub</a></li>
+<li><a href="https://github.com/TomaszBojanowski/beam/issues">Report a problem</a></li>
+<li><a href="https://github.com/TomaszBojanowski/beam/blob/main/LICENSE">License: GPL-3.0-or-later</a></li>
+<li><a href="https://flatpak.bojanowski.me/">Flatpak repository</a></li>
+<li><a href="https://buymeacoffee.com/sojer2005">Buy me a coffee</a></li>
+</ul>
+<p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
+<p>This website is part of Beam and is licensed under GPL-3.0-or-later; the icon under CC-BY-SA-4.0. It uses no cookies, no tracking and no scripts.</p>
+<p>Made with substantial help from AI.</p>
+</footer>
+</div>
+</body>
+</html>

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Safe places for received files.
 
 use std::{
@@ -7,6 +9,8 @@ use std::{
     path::{Path, PathBuf},
     sync::Mutex,
 };
+
+use gettextrs::gettext;
 
 /// Keeps some space for " (1)" below the usual limit of 255 bytes.
 const MAX_NAME_LEN: usize = 240;
@@ -34,7 +38,7 @@ impl Destination {
     /// Creates a new file. The name from the sender may contain folders.
     pub fn create(&self, name: &str) -> io::Result<(PathBuf, File)> {
         let mut folders = clean(name);
-        let name = folders.pop().unwrap_or_else(|| "plik".to_owned());
+        let name = folders.pop().unwrap_or_else(|| gettext("file"));
         fs::create_dir_all(&self.root)?;
 
         let mut folders = folders.into_iter();
@@ -240,7 +244,7 @@ mod tests {
                 "a.tar (2).gz",
                 ".hidden",
                 ".hidden (1)",
-                "plik"
+                "file"
             ]
         );
         assert_eq!(long, ["ż".repeat(120), format!("{} (1)", "ż".repeat(120))]);

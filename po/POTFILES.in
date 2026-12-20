@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+data/me.bojanowski.Beam.desktop.in
+data/me.bojanowski.Beam.metainfo.xml.in
+src/background.rs
+src/server/files.rs
+src/ui/help.rs
+src/ui/mod.rs
+src/ui/notifications.rs
+src/ui/receive.rs
+src/ui/send.rs
+src/ui/settings.rs
+src/ui/window.rs

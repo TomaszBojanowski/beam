@@ -1,0 +1,831 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Beam website: as the website of Harvest, one column, GNOME colours,
+   light and dark from the system setting, no web fonts and no scripts;
+   the band at the top in a tint of the icon's blue. */
+
+:root {
+    color-scheme: light dark;
+    --bg: #fafafb;
+    --card: #ffffff;
+    --border: rgb(0 0 6 / 0.1);
+    --text: #222226;
+    --muted: #5e5c64;
+    /* GNOME Blue 4, which carries white text. */
+    --accent: #1c71d8;
+    --accent-bg: #1c71d8;
+    --accent-bg-hover: #1a5fb4;
+    --button: rgb(0 0 6 / 0.08);
+    --badge-bg: #f9f06b;
+    --badge-fg: #63452c;
+    --code: #f0f0f3;
+    /* The band at the top of the page, a tint of the icon's blue lit by
+       the lamp of the lighthouse; its commands; the shadow under the
+       screenshots. */
+    --hero-bg: #dcebfc;
+    --hero-glow: radial-gradient(ellipse 560px 380px at 50% 50%,
+        rgb(249 240 107 / 0.6), rgb(249 240 107 / 0.2) 50%, rgb(249 240 107 / 0) 78%);
+    --command-bg: rgb(255 255 255 / 0.7);
+    --command-border: rgb(0 0 6 / 0.18);
+    --shot-shadow: rgb(43 47 54 / 0.22);
+    font-family: "Adwaita Sans", Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 106.25%;
+    line-height: 1.6;
+    /* The column of the text, with its margins at the sides, and the
+       space between two sections. */
+    --column: 46rem;
+    --gutter: 1.25rem;
+    /* The width of the steps; the window in the screenshots is narrow. */
+    --shots: 56.5rem;
+    --window: 28.75rem;
+    --section-gap: 3.5rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #222226;
+        --card: #2e2e33;
+        --border: rgb(255 255 255 / 0.12);
+        --text: #ffffff;
+        --muted: #c0bfbc;
+        /* GNOME Blue 1 for links on the dark background. */
+        --accent: #99c1f1;
+        --accent-bg: #1c71d8;
+        --accent-bg-hover: #3584e4;
+        --button: rgb(255 255 255 / 0.1);
+        --badge-bg: #4d4113;
+        --badge-fg: #f9f06b;
+        --code: #2a2a2f;
+        /* The icon's yellow in the middle, its blue around it. */
+        --hero-bg: #14233a;
+        --hero-glow: radial-gradient(ellipse 560px 400px at 50% 50%,
+            rgb(246 211 45 / 0.24), rgb(26 95 180 / 0.3) 45%, rgb(26 95 180 / 0) 80%);
+        --command-bg: rgb(0 0 0 / 0.3);
+        --command-border: rgb(255 255 255 / 0.16);
+        --shot-shadow: rgb(0 0 0 / 0.55);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    .button {
+        transition: background-color 150ms ease-out;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+}
+
+a:hover {
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.skip {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 1;
+    padding: 0.5rem 1rem;
+    background: var(--card);
+    border-radius: 8px;
+}
+
+.skip:focus {
+    top: 1rem;
+}
+
+.wrap {
+    max-width: var(--column);
+    margin: 0 auto;
+    padding: 0 var(--gutter);
+}
+
+/* Top of the page: a band of colour that the large screenshot reaches up
+   into by --overlap. */
+
+:root {
+    --overlap: clamp(64px, 14vw, 160px);
+    /* The row of the switches of the steps, on the band above it. */
+    --pick: 4.25rem;
+}
+
+.hero {
+    /* The glow may reach past the sides of the screen; clip it there
+       without making the page scroll sideways. */
+    overflow-x: clip;
+    isolation: isolate;
+    background: var(--hero-bg);
+    padding-bottom: calc(var(--overlap) + 40px + var(--pick));
+}
+
+/* As wide as the screenshots, so that the switch of the languages stands
+   over their right edge. */
+.hero .wrap {
+    max-width: calc(var(--shots) + 2.5rem);
+}
+
+.top {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 1rem;
+}
+
+.lang {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.lang a {
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    text-decoration: none;
+    color: var(--text);
+}
+
+.lang a:hover {
+    background: var(--button);
+}
+
+.lang a[aria-current="page"] {
+    background: var(--button);
+    font-weight: 600;
+}
+
+.intro {
+    text-align: center;
+    padding-top: 0.5rem;
+}
+
+.icon {
+    position: relative;
+    width: 128px;
+    margin: 0 auto;
+}
+
+.icon img {
+    display: block;
+    width: 128px;
+    height: 128px;
+    filter: drop-shadow(0 4px 12px rgb(0 0 0 / 0.28));
+}
+
+/* The light behind the icon: an ellipse of 560 × 380 px (400 px in the
+   dark) around the icon, over the band. */
+.icon::before {
+    content: "";
+    position: absolute;
+    inset: -400px -560px;
+    z-index: -1;
+    background: var(--hero-glow);
+    pointer-events: none;
+}
+
+.badge {
+    display: inline-block;
+    margin: 1rem 0 0;
+    padding: 0.2rem 0.9rem;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: var(--badge-fg);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: 2.75rem;
+    line-height: 1.15;
+    margin: 0.5rem 0 0.4rem;
+}
+
+.lead {
+    font-size: 1.25rem;
+    color: var(--muted);
+    margin: 0 auto;
+    max-width: 44rem;
+    text-wrap: balance;
+}
+
+.lead-note {
+    color: var(--muted);
+    margin: 0.6rem auto 0;
+    max-width: 40rem;
+    text-wrap: balance;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+}
+
+/* Pill buttons: Install larger and in the accent colour, the source with
+   an outline. */
+.button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 10px 28px;
+    border-radius: 999px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.install {
+    padding: 10px 40px;
+    background: var(--accent-bg);
+    color: #ffffff;
+    font-size: 1.05rem;
+}
+
+.install:hover {
+    background: var(--accent-bg-hover);
+}
+
+.source {
+    border: 2px solid var(--command-border);
+    color: var(--text);
+}
+
+.source:hover {
+    background: var(--button);
+}
+
+.button:focus-visible {
+    border-radius: 999px;
+}
+
+/* On a phone the icon and the text under the title are smaller, the
+   spaces narrower and the two buttons share a row, so that the steps, the
+   title of the one chosen and the top of its screenshot show under them. */
+@media (max-width: 40rem) {
+    .hero {
+        padding-bottom: calc(var(--overlap) + 12px + var(--pick));
+    }
+
+    .top {
+        padding-top: 0.5rem;
+    }
+
+    .intro {
+        padding-top: 0;
+    }
+
+    .badge {
+        margin-top: 0.75rem;
+    }
+
+    .icon,
+    .icon img {
+        width: 96px;
+        height: 96px;
+    }
+
+    .lead {
+        font-size: 1.0625rem;
+        line-height: 1.5;
+    }
+
+    .lead-note {
+        font-size: 0.9375rem;
+    }
+
+    .actions {
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .button {
+        padding-inline: 18px;
+    }
+
+    .install {
+        padding-inline: 24px;
+    }
+}
+
+.shot {
+    max-width: var(--window);
+    margin: 0 auto;
+    text-align: center;
+}
+
+/* Each picture is the window alone, with transparent rounded corners and
+   without a shadow (screenshots/<version>/*.webp); the shadow is drawn
+   here. */
+.shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+    filter: drop-shadow(0 8px 18px var(--shot-shadow));
+}
+
+/* A screenshot opened large, without a script: with the popovers of HTML
+   its button opens it over the page, as large as the window lets it be,
+   on a dimmed background; a click beside it, Escape or the close button
+   closes it and the focus goes back to the screenshot. Without them its
+   link opens the picture itself. */
+.zoomable {
+    position: relative;
+}
+
+.zoom-file,
+.zoom {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    cursor: zoom-in;
+}
+
+.zoom,
+.zoom-view {
+    display: none;
+}
+
+@supports selector(:popover-open) {
+    .zoom-file {
+        display: none;
+    }
+
+    .zoom {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+    }
+
+    /* The page under it stays where it is, its scroll bar too. */
+    html:has(.zoom-view:popover-open) {
+        overflow: hidden;
+        scrollbar-gutter: stable;
+    }
+
+    .zoom-view:popover-open {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        position: fixed;
+        inset: 0;
+        width: auto;
+        height: auto;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 68px 16px 16px;
+        border: 0;
+        background: rgb(0 0 0 / 0.72);
+        color: #ffffff;
+        overflow: hidden;
+        overscroll-behavior: contain;
+    }
+
+    .zoom-view::backdrop {
+        background: none;
+    }
+
+    /* Beside the picture: a click there closes it. */
+    .zoom-shade {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: zoom-out;
+    }
+
+    .zoom-view picture,
+    .zoom-view p {
+        position: relative;
+    }
+
+    .zoom-view img {
+        display: block;
+        width: min(100vw - 32px, (100dvh - 160px) * 920 / 1200);
+        height: auto;
+        border-radius: 12px;
+        filter: drop-shadow(0 14px 30px var(--shot-shadow));
+    }
+
+    .zoom-view p {
+        max-width: 60ch;
+        margin: 0;
+        text-align: center;
+    }
+
+    .zoom-close {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 1;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 50%;
+        background: rgb(255 255 255 / 0.16);
+        color: #ffffff;
+        font: inherit;
+        font-size: 1.75rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .zoom-close:hover {
+        background: rgb(255 255 255 / 0.28);
+    }
+
+    /* On a phone the picture takes the width of the screen. */
+    @media (max-width: 40rem) {
+        .zoom-view:popover-open {
+            padding-inline: 0;
+        }
+
+        .zoom-view img {
+            width: min(100vw, (100dvh - 160px) * 920 / 1200);
+        }
+    }
+}
+
+/* In the column of the text, also under a screenshot wider than it. */
+figcaption {
+    max-width: calc(var(--column) - 2 * var(--gutter));
+    margin: 6px auto 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* Under the steps, as far from them as two sections are apart. */
+.toc {
+    margin-top: var(--section-gap);
+}
+
+.toc ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 1.1rem;
+    padding: 0;
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.toc a {
+    text-decoration: none;
+}
+
+.toc a:hover {
+    text-decoration: underline;
+}
+
+/* Sections */
+
+h2 {
+    font-size: 1.6rem;
+    line-height: 1.25;
+    margin: var(--section-gap) 0 1rem;
+}
+
+h3 {
+    font-size: 1.15rem;
+    margin: 2rem 0 0.5rem;
+}
+
+pre {
+    scrollbar-width: thin;
+    scrollbar-color: var(--muted) transparent;
+}
+
+code,
+pre {
+    font-family: "Adwaita Mono", ui-monospace, "DejaVu Sans Mono", monospace;
+    font-size: 0.9em;
+}
+
+code {
+    background: var(--code);
+    border-radius: 4px;
+    padding: 0.05em 0.3em;
+    white-space: nowrap;
+}
+
+pre {
+    background: var(--code);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    line-height: 1.5;
+}
+
+pre code {
+    background: none;
+    padding: 0;
+    font-size: 1em;
+    white-space: inherit;
+}
+
+/* Between the items of a list in a section; the contents, one row of
+   links, have no such space. */
+main section li + li {
+    margin-top: 0.3rem;
+}
+
+footer {
+    margin-top: 4rem;
+    padding: 2rem 0 3rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+footer ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    padding: 0;
+    margin: 0 0 1rem;
+}
+
+footer p {
+    margin: 0.5rem 0;
+}
+
+.guards,
+.independent {
+    color: var(--muted);
+}
+
+.independent {
+    font-size: 0.9rem;
+}
+
+/* Hidden from the eye, still read by a screen reader. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* The steps of sending and receiving, one at a time, without a
+   script: four switches, a group of radio buttons that the arrow keys
+   move through, sit on the band at the top; under them the screenshot of
+   the step chosen reaches over its lower edge, and its title and text
+   follow. The panel of the switch checked shows (:has). All four panels
+   are in one cell of a grid, so that the switches and the screenshot stay
+   where they are from one step to the next; the title and the text are as
+   high as those of the step shown, and what follows moves with them. The
+   screenshots of the other steps are not drawn, so that they load
+   (loading=lazy) only once chosen. Without styles, and on paper, the four
+   steps follow one another, each with its title first. */
+.browser {
+    margin-top: calc(-1 * var(--overlap) - var(--pick));
+    margin-inline: calc((100% - min(100vw, var(--shots) + 2 * var(--gutter))) / 2);
+    padding: 0 var(--gutter);
+}
+
+/* Positioned, so that it is drawn over the band, which isolates its glow,
+   as the screenshot is by its shadow. */
+.pick {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    border: 0;
+}
+
+/* The radio buttons themselves: out of sight, still in the order of Tab
+   and read as such; their labels are the switches. */
+.pick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.pick label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0.35rem 1rem 0.35rem 0.4rem;
+    border-radius: 999px;
+    background: var(--command-bg);
+    box-shadow: inset 0 0 0 1px var(--command-border);
+    color: var(--text);
+    font-size: 0.95rem;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+.pick label:hover {
+    background: var(--card);
+}
+
+.pick .number {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    background: var(--button);
+    font-weight: 600;
+}
+
+.pick input:checked + label {
+    background: var(--accent-bg);
+    box-shadow: none;
+    color: #ffffff;
+}
+
+.pick input:checked + label .number {
+    background: rgb(255 255 255 / 0.22);
+}
+
+.pick input:focus-visible + label {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+}
+
+.panel {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    visibility: hidden;
+    opacity: 0;
+}
+
+.panel .shot {
+    grid-row: 1;
+    width: 100%;
+}
+
+.panel h3,
+.panel .shot,
+.panel .step-text {
+    display: none;
+}
+
+.browser:has(#pick-1:checked) .panel-1,
+.browser:has(#pick-2:checked) .panel-2,
+.browser:has(#pick-3:checked) .panel-3,
+.browser:has(#pick-4:checked) .panel-4 {
+    visibility: visible;
+    opacity: 1;
+}
+
+.browser:has(#pick-1:checked) .panel-1 :is(h3, .shot, .step-text),
+.browser:has(#pick-2:checked) .panel-2 :is(h3, .shot, .step-text),
+.browser:has(#pick-3:checked) .panel-3 :is(h3, .shot, .step-text),
+.browser:has(#pick-4:checked) .panel-4 :is(h3, .shot, .step-text) {
+    display: block;
+}
+
+/* Under the screenshot, the title and the text of the step, in the
+   column of the text of the page. */
+.panel h3,
+.panel .step-text {
+    max-width: calc(var(--column) - 2 * var(--gutter));
+    width: 100%;
+    margin-inline: auto;
+}
+
+.panel h3 {
+    grid-row: 2;
+    margin-block: 1.5rem 0;
+}
+
+.panel .step-text {
+    grid-row: 3;
+}
+
+.panel .step-text > :last-child {
+    margin-bottom: 0;
+}
+
+/* A short fade from one step to the next, not for a visitor who wants
+   no motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .panel {
+        transition: opacity 180ms ease-out, visibility 180ms;
+    }
+}
+
+/* On a phone the switches are their numbers, the names still read by a
+   screen reader; the name of the step chosen is the title between them
+   and its screenshot, which is as wide as the text, as the other
+   screenshots are. The titles of the other steps are laid out unseen, so
+   that a title of two lines does not move the screenshot. */
+@media (max-width: 40rem) {
+    /* The switches and the title of the step, on the band. */
+    :root {
+        --pick: 5rem;
+    }
+
+    .browser {
+        margin-inline: 0;
+        padding: 0;
+    }
+
+    .pick {
+        margin-bottom: 0;
+    }
+
+    /* Positioned, as the switches are, so that it is drawn over the
+       band. */
+    .panel h3 {
+        position: relative;
+        display: block;
+        grid-row: 1;
+        margin-block: 0.25rem 0.5rem;
+        line-height: 1.3;
+        text-align: center;
+    }
+
+    .panel .shot {
+        grid-row: 2;
+    }
+
+    .panel .step-text {
+        grid-row: 3;
+        margin-top: 0.5rem;
+    }
+
+    .pick label {
+        padding: 0;
+        width: 44px;
+        justify-content: center;
+    }
+
+    .pick .number {
+        background: none;
+    }
+
+    .pick .name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@media print {
+    .pick {
+        display: none;
+    }
+
+    .panels {
+        display: block;
+    }
+
+    .panel,
+    .panel :is(h3, .shot, .step-text) {
+        display: block;
+        visibility: visible;
+        opacity: 1;
+    }
+}

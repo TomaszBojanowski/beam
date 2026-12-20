@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What to check when no devices are found.
 
 use adw::prelude::*;
+use gettextrs::gettext;
 
 use super::add_quit_shortcut;
 
@@ -18,18 +21,22 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
     for (icon, title, subtitle) in [
         (
             "network-wireless-symbolic",
-            "Ta sama sieć",
-            "Połącz oba urządzenia z tą samą siecią. Sieć dla gości i VPN nie zadziałają",
+            gettext("Same Network"),
+            gettext(
+                "Connect both devices to the same network. A guest network or a VPN will not work",
+            ),
         ),
         (
             "phone-symbolic",
-            "Zgoda na iPhonie",
-            "W ustawieniach iPhone’a włącz „Sieć lokalna” dla aplikacji LocalSend",
+            gettext("Permission on the iPhone"),
+            gettext("In the settings of the iPhone, turn on Local Network for LocalSend"),
         ),
         (
             "network-server-symbolic",
-            "Zapora",
-            "Musi przepuszczać port 53317 (TCP i UDP). W Fedorze otworzy go to polecenie:",
+            gettext("Firewall"),
+            gettext(
+                "It has to let port 53317 through (TCP and UDP). On Fedora, this command opens it:",
+            ),
         ),
     ] {
         let row = adw::ActionRow::builder()
@@ -53,16 +60,19 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
     content.append(&command);
 
     let dialog = adw::AlertDialog::builder()
-        .heading("Nie widzisz urządzeń?")
+        .heading(gettext("Don’t See Your Devices?"))
         .extra_child(&content)
         .prefer_wide_layout(true)
         .close_response("close")
         .default_response("close")
         .build();
-    dialog.add_responses(&[("copy", "Kopiuj polecenie"), ("close", "Zamknij")]);
+    dialog.add_responses(&[
+        ("copy", &gettext("Copy Command")),
+        ("close", &gettext("Close")),
+    ]);
     add_quit_shortcut(&dialog);
     if dialog.choose_future(Some(parent)).await == "copy" {
         parent.clipboard().set_text(FIREWALL_COMMAND);
-        toasts.add_toast(adw::Toast::new("Skopiowano polecenie"));
+        toasts.add_toast(adw::Toast::new(&gettext("Command copied")));
     }
 }

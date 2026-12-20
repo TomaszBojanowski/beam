@@ -1,8 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The settings dialog.
 
-use std::{cell::Cell, path::Path, rc::Rc};
+use std::{
+    cell::Cell,
+    ffi::{CString, OsString},
+    os::unix::ffi::{OsStrExt, OsStringExt},
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
 use adw::prelude::*;
+use gettextrs::gettext;
 use gtk::{gio, glib, glib::clone};
 
 use super::{Ui, add_quit_shortcut};
@@ -17,7 +26,7 @@ const MAX_NAME_LEN: i32 = 64;
 impl Ui {
     pub fn show_settings(self: &Rc<Self>) {
         let dialog = adw::PreferencesDialog::builder()
-            .title("Ustawienia")
+            .title(gettext("Preferences"))
             .build();
         let page = adw::PreferencesPage::new();
         let receiving = adw::PreferencesGroup::new();
@@ -36,13 +45,13 @@ impl Ui {
         self.apply_settings();
         if let Err(e) = self.settings.borrow().save(&settings::dir()) {
             log::error!("Could not save the settings: {e}");
-            toast(dialog, "Nie udało się zapisać ustawień");
+            toast(dialog, &gettext("Cannot save the preferences"));
         }
     }
 
     fn name_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::EntryRow {
         let row = adw::EntryRow::builder()
-            .title("Nazwa urządzenia")
+            .title(gettext("Device Name"))
             .text(self.settings.borrow().name())
             .max_length(MAX_NAME_LEN)
             .show_apply_button(true)
@@ -69,7 +78,7 @@ impl Ui {
 
     fn folder_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
-            .title("Folder zapisu")
+            .title(gettext("Destination Folder"))
             .subtitle(describe_path(&self.settings.borrow().folder()))
             .use_markup(false)
             .activatable(true)
@@ -90,7 +99,7 @@ impl Ui {
     async fn choose_folder(self: Rc<Self>, row: adw::ActionRow, dialog: adw::PreferencesDialog) {
         let window = row.root().and_downcast::<gtk::Window>();
         let chooser = gtk::FileDialog::builder()
-            .title("Folder zapisu")
+            .title(gettext("Destination Folder"))
             .initial_folder(&gio::File::for_path(self.settings.borrow().folder()))
             .build();
         // An error means that the user has closed the dialog.
@@ -104,18 +113,18 @@ impl Ui {
             }
             _ => {
                 log::warn!("Cannot write to {}", folder.uri());
-                toast(&dialog, "W tym folderze nie można zapisywać plików");
+                toast(&dialog, &gettext("Files cannot be saved in this folder"));
             }
         }
     }
 
     fn background_group(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::PreferencesGroup {
         let background = adw::SwitchRow::builder()
-            .title("Działaj w tle po zamknięciu okna")
+            .title(gettext("Run in the Background After Closing the Window"))
             .active(self.settings.borrow().background)
             .build();
         let autostart = adw::SwitchRow::builder()
-            .title("Uruchamiaj przy logowaniu")
+            .title(gettext("Start at Login"))
             .active(self.settings.borrow().autostart)
             .build();
         background
@@ -190,7 +199,7 @@ impl Ui {
                     (settings.background, settings.autostart) = wanted;
                 });
             } else {
-                toast(dialog, "System nie pozwolił na tę zmianę");
+                toast(dialog, &gettext("The system did not allow this change"));
                 background.set_active(current.0);
                 autostart.set_active(current.1);
                 return;
@@ -214,10 +223,61 @@ fn is_writable(folder: &gio::File) -> bool {
         .is_ok_and(|info| info.boolean(attribute))
 }
 
-/// Shortens the home directory to "~".
+/// The path for the user to read, with "~" for the home directory.
 pub fn describe_path(folder: &Path) -> String {
+    let folder = host_path(folder, portal_attribute);
     match folder.strip_prefix(glib::home_dir()) {
         Ok(rest) => Path::new("~").join(rest).display().to_string(),
         Err(_) => folder.display().to_string(),
+    }
+}
+
+/// The path on the computer. In Flatpak, a folder chosen by the user is somewhere else, in a mount
+/// of the portal, which says in an attribute where it really is.
+fn host_path(path: &Path, attribute: impl Fn(&Path) -> Option<PathBuf>) -> PathBuf {
+    path.ancestors()
+        .find_map(|folder| {
+            let rest = path.strip_prefix(folder).ok()?;
+            Some(attribute(folder)?.join(rest))
+        })
+        .unwrap_or_else(|| path.to_owned())
+}
+
+fn portal_attribute(path: &Path) -> Option<PathBuf> {
+    let path = CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut value = vec![0_u8; libc::PATH_MAX as usize];
+    // SAFETY: both strings end with NUL, and the buffer has the size given.
+    let length = unsafe {
+        libc::getxattr(
+            path.as_ptr(),
+            c"user.document-portal.host-path".as_ptr(),
+            value.as_mut_ptr().cast(),
+            value.len(),
+        )
+    };
+    value.truncate(usize::try_from(length).ok()?);
+    (!value.is_empty()).then(|| OsString::from_vec(value).into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folders_of_the_portal_have_their_real_paths() {
+        let attribute = |path: &Path| {
+            (path == Path::new("/run/user/1000/doc/ab12/Góry")).then(|| "/mnt/dysk/Góry".into())
+        };
+        let host = |path: &str| host_path(Path::new(path), attribute);
+        assert_eq!(
+            host("/run/user/1000/doc/ab12/Góry/Wakacje (1)"),
+            Path::new("/mnt/dysk/Góry/Wakacje (1)")
+        );
+        assert_eq!(
+            host("/run/user/1000/doc/ab12/Góry"),
+            Path::new("/mnt/dysk/Góry/")
+        );
+        assert_eq!(host("/home/x/Pobrane"), Path::new("/home/x/Pobrane"));
+        assert_eq!(portal_attribute(&std::env::temp_dir()), None);
     }
 }

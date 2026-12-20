@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Finds other devices and lets them find us (section 3.1 of the protocol).
 
 use std::{

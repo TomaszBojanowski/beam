@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What the network thread reports to the window.
 
 use std::{io, net::IpAddr, path::PathBuf};

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beam application icon. Copyright 2026 Tomasz Bojanowski. SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+<path fill="#2e3436" d="M8,0 C9.500,0 10.500,.800 10.500,2 H9 V5 H11 V6 H9.750 L10,8 H6 L6.250,6 H5 V5 H7 V2 H5.500 C5.500,.800 6.500,0 8,0 z M5.875,9 H10.125 L10.375,11 H5.625 z M5.500,12 H10.500 L10.750,14 H14 V16 H2 V14 H5.250 z"/>
+<path fill="#2e3436" d="M5,3 V5 L0.800,6.900 A.600,.600 0 0 1 0,6.400 V1.600 A.600,.600 0 0 1 0.800,1.100 z M11,3 V5 L15.200,6.900 A.600,.600 0 0 0 16,6.400 V1.600 A.600,.600 0 0 0 15.200,1.100 z"/>
+</svg>

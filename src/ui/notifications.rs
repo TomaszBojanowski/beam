@@ -1,9 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! System notifications. Shown only when the user is not looking at the window.
 
 use std::path::Path;
 
 use adw::prelude::*;
+use gettextrs::gettext;
 use gtk::gio::{self, NotificationPriority};
+
+use crate::i18n::fill;
 
 // A new notification replaces the previous one of the same kind.
 const REQUEST: &str = "request";
@@ -11,13 +16,13 @@ const RESULT: &str = "result";
 const TEXT: &str = "text";
 
 pub fn request(app: &adw::Application, transfer: u32, body: &str) {
-    let notification = gio::Notification::new("Odebrać pliki?");
+    let notification = gio::Notification::new(&gettext("Receive Files?"));
     notification.set_body(Some(body));
     // The user has only a minute to answer, so it has to stay on the screen.
     notification.set_priority(NotificationPriority::Urgent);
-    for (label, accepted) in [("Odrzuć", false), ("Przyjmij", true)] {
+    for (label, accepted) in [(gettext("Decline"), false), (gettext("Accept"), true)] {
         let target = (transfer, accepted).to_variant();
-        notification.add_button_with_target_value(label, "app.answer", Some(&target));
+        notification.add_button_with_target_value(&label, "app.answer", Some(&target));
     }
     show(app, REQUEST, &notification);
 }
@@ -32,7 +37,7 @@ pub fn result(app: &adw::Application, title: &str, folder: Option<&Path>) {
     if let Some(folder) = folder {
         let target = folder_target(folder);
         notification.add_button_with_target_value(
-            "Otwórz folder",
+            &gettext("Open Folder"),
             "app.open-folder",
             Some(&target),
         );
@@ -41,8 +46,11 @@ pub fn result(app: &adw::Application, title: &str, folder: Option<&Path>) {
 }
 
 pub fn text(app: &adw::Application, sender: &str) {
-    let notification = gio::Notification::new("Odebrano tekst");
-    notification.set_body(Some(&format!("Od: {sender}")));
+    let notification = gio::Notification::new(&gettext("Text Received"));
+    notification.set_body(Some(&fill(
+        &gettext("From: {device}"),
+        &[("device", sender)],
+    )));
     show(app, TEXT, &notification);
 }
 

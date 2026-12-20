@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[Desktop Entry]
+Name=Beam
+Comment=Send files between devices
+Exec=beam
+Icon=@app_id@
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;Network;FileTransfer;
+Keywords=file;share;send;receive;transfer;phone;iPhone;Android;LocalSend;
+StartupNotify=true
+X-GNOME-UsesNotifications=true

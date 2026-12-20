@@ -1,8 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 [package]
 name = "beam"
 version = "0.1.0"
 edition = "2024"
-description = "Share files with nearby devices, compatible with the LocalSend protocol"
+description = "Send files between devices, compatible with the LocalSend protocol"
+license = "GPL-3.0-or-later"
+publish = false
 
 [dependencies]
 adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
@@ -12,6 +16,7 @@ axum = { version = "0.8", default-features = false, features = ["http1", "json",
 axum-server = { version = "0.9", default-features = false, features = ["tls-rustls-no-provider"] }
 env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
 futures-util = { version = "0.3", default-features = false }
+gettext-rs = { version = "0.8", features = ["gettext-system"] }
 glib-unix = "0.22"
 gtk = { package = "gtk4", version = "0.11", features = ["v4_10"] }
 libc = "0.2"

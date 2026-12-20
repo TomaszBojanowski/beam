@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The app as another one next to it, with stripes on its icon.
+id: me.bojanowski.Beam.Devel
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: beam
+separate-locales: false
+finish-args:
+  # The window.
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Other devices.
+  - --share=network
+  # Where received files go unless another folder is chosen.
+  - --filesystem=xdg-download
+  # The name of the computer, which other devices see.
+  - --system-talk-name=org.freedesktop.hostname1
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+modules:
+  - name: beam
+    buildsystem: meson
+    builddir: true
+    # The license of the app and those of the crates built into it.
+    license-files:
+      - LICENSE
+      - THIRD-PARTY-LICENSES.md
+    # And the full texts of the licenses of those crates, from their sources.
+    post-install:
+      - python3 "$FLATPAK_BUILDER_BUILDDIR/build-aux/third-party-licenses.py" --texts
+        "$FLATPAK_DEST/share/licenses/$FLATPAK_ID/beam/THIRD-PARTY-LICENSE-TEXTS.txt"
+        "$FLATPAK_BUILDER_BUILDDIR"
+    config-opts:
+      - -Dbuildtype=debug
+      - -Dprofile=development
+    build-options:
+      env:
+        CARGO_HOME: /run/build/beam/cargo
+        CARGO_NET_OFFLINE: 'true'
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - build
+          - target
+      - cargo-sources.yml

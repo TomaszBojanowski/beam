@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>@app_id@</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Beam</name>
+  <summary>Send files between devices</summary>
+  <description>
+    <p>Beam sends files, folders and text between devices on the same network, without the Internet and without an account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer with the LocalSend app, or another computer with Beam.</p>
+    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and receives it only after you accept it. Folders arrive as folders, existing files are never overwritten, and a file that did not arrive whole is removed.</p>
+    <p>Every connection is encrypted, and Beam checks that the other device is the one it has found. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
+    <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
+  </description>
+  <url type="homepage">https://beam.bojanowski.me</url>
+  <url type="bugtracker">https://github.com/TomaszBojanowski/beam/issues</url>
+  <url type="vcs-browser">https://github.com/TomaszBojanowski/beam</url>
+  <url type="donation">https://buymeacoffee.com/sojer2005</url>
+  <developer id="me.bojanowski">
+    <name translate="no">Tomasz Bojanowski</name>
+  </developer>
+  <launchable type="desktop-id">@app_id@.desktop</launchable>
+  <provides>
+    <binary>beam</binary>
+  </provides>
+  <translation type="gettext">beam</translation>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <!-- Screenshots at addresses that never change: a new release gets a
+       folder of its own on the website (build-aux/zrzuty.sh). -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Choose files or a folder, or drag them into the window</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.1.0/send.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choose one of the devices found on the network</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.1.0/devices.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Nothing is received until you accept it</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.1.0/request.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A folder arrives as a folder</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.1.0/received.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#99c1f1</color>
+    <color type="primary" scheme_preference="dark">#1a5fb4</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+  <!-- The date of a release is the day of its tag. -->
+  <releases>
+    <release version="0.1.0" date="2026-12-20">
+      <description>
+        <p>The first release.</p>
+        <ul>
+          <li>Sending files, folders and text to devices on the same network</li>
+          <li>Receiving them after a question, with folders kept as folders</li>
+          <li>Running in the background, with notifications</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

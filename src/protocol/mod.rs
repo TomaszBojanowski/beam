@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! LocalSend protocol v2, as specified in <https://github.com/localsend/protocol>.
 //!
 //! This module must not depend on GTK.

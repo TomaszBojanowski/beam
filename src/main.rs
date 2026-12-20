@@ -1,8 +1,12 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 mod background;
 mod client;
+mod config;
 mod discovery;
 mod event;
 mod files;
+mod i18n;
 mod network;
 mod protocol;
 mod server;
@@ -13,6 +17,7 @@ mod ui;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
 use gtk::{gio, glib, glib::clone};
 
 use network::Network;
@@ -20,14 +25,22 @@ use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
 use settings::Settings;
 use ui::Ui;
 
-const APP_ID: &str = "me.bojanowski.Beam";
 const SIGINT: i32 = 2;
 const SIGTERM: i32 = 15;
 
 fn main() -> glib::ExitCode {
+    // SAFETY: called first thing in main, before any other thread exists.
+    unsafe {
+        setlocale(LocaleCategory::LcAll, "");
+    }
+    let _ = bindtextdomain(config::GETTEXT_PACKAGE, config::localedir());
+    let _ = bind_textdomain_codeset(config::GETTEXT_PACKAGE, "UTF-8");
+    let _ = textdomain(config::GETTEXT_PACKAGE);
     env_logger::init_from_env(env_logger::Env::default().default_filter_or("warn"));
 
-    let app = adw::Application::builder().application_id(APP_ID).build();
+    let app = adw::Application::builder()
+        .application_id(config::APP_ID)
+        .build();
     // Only the first instance starts up. When it starts with the session, it is not activated, so
     // there is no window.
     app.connect_startup(|app| {

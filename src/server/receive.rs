@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Receiving files and text (section 4 of the protocol).
 
 use std::{

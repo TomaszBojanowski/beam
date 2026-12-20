@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! TLS between devices. There are no authorities: a device is identified by the SHA-256 hash of
 //! its self-signed certificate, and the handshake proves that it has the private key.
 

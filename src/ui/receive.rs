@@ -1,4 +1,6 @@
-//! The "Odbierz" tab.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The "Receive" tab.
 
 use std::{
     cell::{Cell, RefCell},
@@ -8,13 +10,17 @@ use std::{
 };
 
 use adw::prelude::*;
+use gettextrs::{gettext, ngettext};
 use gtk::{glib, glib::clone};
 
 use super::{
-    count_files, describe_files, locked_page, notifications, of_files, pill_button, progress_bar,
-    settings::describe_path, status_page, suggested_button, text_area,
+    describe_files, locked_page, notifications, pill_button, progress_bar, settings::describe_path,
+    status_page, suggested_button, text_area,
 };
-use crate::event::{Request, Update};
+use crate::{
+    event::{Request, Update},
+    i18n::{fill, number},
+};
 
 const ICON: &str = "folder-download-symbolic";
 
@@ -44,18 +50,35 @@ impl Outcome {
     fn describe(&self) -> (&'static str, String) {
         let Self { saved, files, .. } = *self;
         if saved == files {
-            let title = format!("Odebrano {}", count_files(saved));
-            ("object-select-symbolic", title)
+            let title = ngettext("Received {n} File", "Received {n} Files", number(files));
+            (
+                "object-select-symbolic",
+                fill(&title, &[("n", &files.to_string())]),
+            )
         } else if self.cancelled {
-            let title = format!(
-                "Przerwano odbieranie — odebrano {saved} z {}",
-                of_files(files)
+            let title = ngettext(
+                "Receiving Interrupted — {saved} of {n} File Received",
+                "Receiving Interrupted — {saved} of {n} Files Received",
+                number(files),
             );
-            ("process-stop-symbolic", title)
+            (
+                "process-stop-symbolic",
+                fill(
+                    &title,
+                    &[("saved", &saved.to_string()), ("n", &files.to_string())],
+                ),
+            )
         } else {
-            let missing = of_files(files - saved);
-            let title = format!("Nie odebrano {missing} — przesyłanie przerwane");
-            ("dialog-error-symbolic", title)
+            let missing = files - saved;
+            let title = ngettext(
+                "{n} File Not Received — Transfer Interrupted",
+                "{n} Files Not Received — Transfer Interrupted",
+                number(missing),
+            );
+            (
+                "dialog-error-symbolic",
+                fill(&title, &[("n", &missing.to_string())]),
+            )
         }
     }
 
@@ -63,10 +86,14 @@ impl Outcome {
         let path = describe_path(self.folder.as_ref()?);
         Some(if self.saved < self.files && !self.cancelled {
             // The title says only what is missing.
-            let received = count_files(self.saved);
-            format!("Odebrano {received} i zapisano w {path}")
+            let text = ngettext(
+                "Received {n} file and saved it in {path}",
+                "Received {n} files and saved them in {path}",
+                number(self.saved),
+            );
+            fill(&text, &[("n", &self.saved.to_string()), ("path", &path)])
         } else {
-            format!("Zapisano w {path}")
+            fill(&gettext("Saved in {path}"), &[("path", &path)])
         })
     }
 }
@@ -97,9 +124,9 @@ pub struct Receive {
 
 impl Receive {
     pub fn new(app: &adw::Application, unread: Unread) -> Rc<Self> {
-        let idle = status_page(Some(ICON), "Gotowy do odbioru", "", &[]);
+        let idle = status_page(Some(ICON), &gettext("Ready to Receive"), "", &[]);
         let nav = adw::NavigationView::new();
-        nav.add(&adw::NavigationPage::new(&idle, "Odbierz"));
+        nav.add(&adw::NavigationPage::new(&idle, &gettext("Receive")));
         let this = Rc::new(Self {
             nav,
             app: app.clone(),
@@ -124,7 +151,7 @@ impl Receive {
 
     /// How other devices see us.
     pub fn set_name(&self, name: &str) {
-        let description = format!("Widoczny jako „{name}”");
+        let description = fill(&gettext("Visible as “{name}”"), &[("name", name)]);
         self.idle
             .set_description(Some(&glib::markup_escape_text(&description)));
     }
@@ -154,17 +181,23 @@ impl Receive {
 
         let (answer, answered) = async_channel::bounded(1);
         self.answer.replace(Some(answer));
-        let accept = suggested_button("Przyjmij");
-        let reject = pill_button("Odrzuć");
+        let accept = suggested_button(&gettext("Accept"));
+        let reject = pill_button(&gettext("Decline"));
         for (button, accepted) in [(&accept, true), (&reject, false)] {
             button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
             button.set_action_name(Some("app.answer"));
         }
         let what = describe_files(files, folder.as_deref());
-        let body = format!("{sender} chce wysłać {what} ({})", glib::format_size(bytes));
+        // Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
+        let body = gettext("{device} wants to send {what} ({size})");
+        let size = glib::format_size(bytes);
+        let body = fill(
+            &body,
+            &[("device", &sender), ("what", &what), ("size", &size)],
+        );
         let status = status_page(
             Some(ICON),
-            "Odebrać pliki?",
+            &gettext("Receive Files?"),
             &body,
             &[accept.upcast_ref(), reject.upcast_ref()],
         );
@@ -185,7 +218,7 @@ impl Receive {
         }
 
         let bar = progress_bar();
-        let stop = pill_button("Anuluj");
+        let stop = pill_button(&gettext("Cancel"));
         stop.connect_clicked(clone!(
             #[strong]
             cancel,
@@ -197,8 +230,12 @@ impl Receive {
         ));
         let status = status_page(
             Some(ICON),
-            "Odbieranie…",
-            &format!("{what} od: {sender}"),
+            &gettext("Receiving…"),
+            // Translators: {what} is “3 files”.
+            &fill(
+                &gettext("{what} from: {device}"),
+                &[("what", &what), ("device", &sender)],
+            ),
             &[bar.upcast_ref(), stop.upcast_ref()],
         );
         self.nav.push(&locked_page(&status));
@@ -242,7 +279,7 @@ impl Receive {
 
     /// Shows a page over the visible one. It goes back to `back`.
     fn push(self: &Rc<Self>, page: Rc<Page>, back: adw::NavigationPage) {
-        let done = pill_button("Gotowe");
+        let done = pill_button(&gettext("Done"));
         done.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
@@ -257,18 +294,18 @@ impl Receive {
                 view.set_editable(false);
                 view.set_cursor_visible(false);
                 view.buffer().set_text(text);
-                let copy = suggested_button("Kopiuj");
+                let copy = suggested_button(&gettext("Copy"));
                 let text = text.clone();
                 copy.connect_clicked(move |button| button.clipboard().set_text(&text));
                 status_page(
                     None,
-                    "Odebrano tekst",
-                    &format!("Od: {sender}"),
+                    &gettext("Text Received"),
+                    &fill(&gettext("From: {device}"), &[("device", sender)]),
                     &[frame.upcast_ref(), copy.upcast_ref(), done.upcast_ref()],
                 )
             }
             Page::Result(outcome) => {
-                let open = suggested_button("Otwórz folder");
+                let open = suggested_button(&gettext("Open Folder"));
                 open.set_visible(outcome.folder.is_some());
                 if let Some(folder) = &outcome.folder {
                     open.set_action_target_value(Some(&notifications::folder_target(folder)));

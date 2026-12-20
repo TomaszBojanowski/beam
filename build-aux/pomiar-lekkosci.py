@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Measures how light a running Beam is: CPU time, wakeups, memory and threads.
 
 Usage: build-aux/pomiar-lekkosci.py [SECONDS] [PID]

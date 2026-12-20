@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beam application icon. Copyright 2026 Tomasz Bojanowski. SPDX-License-Identifier: CC-BY-SA-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<linearGradient id="a" x1="54" x2="4" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f6d32d"/><stop offset="1" stop-color="#f9f06b"/></linearGradient>
+<linearGradient id="b" x1="74" x2="124" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f6d32d"/><stop offset="1" stop-color="#f9f06b"/></linearGradient>
+<path fill="url(#a)" d="M54,31 L9,16 a4,4 0 0 0 -5,4 V48 a4,4 0 0 0 5,4 L54,41 z"/>
+<path fill="url(#b)" d="M74,31 L119,16 a4,4 0 0 1 5,4 V48 a4,4 0 0 1 -5,4 L74,41 z"/>
+<clipPath id="t"><path d="M50,50 H78 L87,105 H41 z"/></clipPath>
+<g clip-path="url(#t)"><rect x="38" y="48" width="52" height="64" fill="#f6f5f4"/>
+<rect x="38" y="62" width="52" height="15" fill="#e01b24"/><rect x="38" y="92" width="52" height="16" fill="#e01b24"/>
+<path fill="#000" opacity=".1" d="M70,48 H92 V112 H76 z"/></g>
+<path fill="#1a5fb4" d="M24,108 H104 a8,8 0 0 1 8,8 v2 a4,4 0 0 1 -4,4 H20 a4,4 0 0 1 -4,-4 v-2 a8,8 0 0 1 8,-8 z"/>
+<path fill="#3584e4" d="M24,104 H104 a8,8 0 0 1 8,8 v2 a4,4 0 0 1 -4,4 H20 a4,4 0 0 1 -4,-4 v-2 a8,8 0 0 1 8,-8 z"/>
+<rect x="53" y="26" width="22" height="20" fill="#f9f06b"/><rect x="53" y="26" width="3" height="20" fill="#5e5c64"/><rect x="72" y="26" width="3" height="20" fill="#5e5c64"/>
+<rect x="45" y="48" width="38" height="6" rx="3" fill="#241f31"/><rect x="45" y="44" width="38" height="7" rx="3" fill="#5e5c64"/>
+<path fill="#c01c28" d="M48,27 Q50,12 64,10 Q78,12 80,27 z"/><circle cx="64" cy="9" r="4" fill="#c01c28"/>
+</svg>

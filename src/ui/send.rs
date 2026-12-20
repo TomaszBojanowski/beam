@@ -1,4 +1,6 @@
-//! The "Wyślij" tab.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The "Send" tab.
 
 use std::{
     cell::{Cell, RefCell},
@@ -7,16 +9,18 @@ use std::{
 };
 
 use adw::prelude::*;
+use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 
 use super::{
-    Devices, count_files, describe_files, help, locked_page, pill_button, progress_bar,
-    status_page, suggested_button, text_area,
+    Devices, describe_files, help, locked_page, pill_button, progress_bar, status_page,
+    suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
     event::Device,
     files::{self, Found},
+    i18n::{fill, number},
     network::Network,
     protocol::DeviceType,
 };
@@ -54,7 +58,7 @@ impl Payload {
     fn describe(&self) -> String {
         match self {
             Self::Files { files, folder } => describe_files(files.len(), folder.as_deref()),
-            Self::Text(_) => "Tekst".to_owned(),
+            Self::Text(_) => gettext("Text"),
         }
     }
 
@@ -81,29 +85,34 @@ impl Payload {
 
 impl Send {
     pub fn new(network: Rc<Network>, found: Devices, toasts: adw::ToastOverlay) -> Rc<Self> {
-        let choose = suggested_button("Wybierz pliki");
-        let choose_folder = pill_button("Wybierz folder");
-        let write = pill_button("Wyślij tekst");
+        let choose = suggested_button(&gettext("Choose Files"));
+        let choose_folder = pill_button(&gettext("Choose Folder"));
+        let write = pill_button(&gettext("Send Text"));
         let start = adw::NavigationPage::new(
             &status_page(
                 Some(ICON),
-                "Wyślij pliki",
-                "Przeciągnij pliki lub foldery tutaj albo wybierz je",
+                &gettext("Send Files"),
+                &gettext("Drag files or folders here, or choose them"),
                 &[
                     choose.upcast_ref(),
                     choose_folder.upcast_ref(),
                     write.upcast_ref(),
                 ],
             ),
-            "Wyślij",
+            &gettext("Send"),
         );
 
         let list = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
             .css_classes(["boxed-list"])
             .build();
-        let list_status = status_page(Some(ICON), "Wybierz urządzenie", "", &[list.upcast_ref()]);
-        let no_devices = pill_button("Nie widzisz urządzeń?");
+        let list_status = status_page(
+            Some(ICON),
+            &gettext("Choose a Device"),
+            "",
+            &[list.upcast_ref()],
+        );
+        let no_devices = pill_button(&gettext("Don’t See Your Devices?"));
         no_devices.connect_clicked(clone!(
             #[weak]
             toasts,
@@ -114,15 +123,15 @@ impl Send {
         ));
         let searching = status_page(
             None,
-            "Szukanie urządzeń…",
-            "Otwórz LocalSend na drugim urządzeniu w tej samej sieci",
+            &gettext("Searching for Devices…"),
+            &gettext("Open LocalSend on the other device, in the same network"),
             &[no_devices.upcast_ref()],
         );
         searching.set_paintable(Some(&adw::SpinnerPaintable::new(Some(&searching))));
         let devices_stack = gtk::Stack::new();
         devices_stack.add_child(&searching);
         devices_stack.add_child(&list_status);
-        let devices = adw::NavigationPage::new(&devices_stack, "Wybierz urządzenie");
+        let devices = adw::NavigationPage::new(&devices_stack, &gettext("Choose a Device"));
 
         let nav = adw::NavigationView::new();
         nav.add(&start);
@@ -177,7 +186,9 @@ impl Send {
 
     async fn choose_files(self: Rc<Self>) {
         let window = self.nav.root().and_downcast::<gtk::Window>();
-        let dialog = gtk::FileDialog::builder().title("Wybierz pliki").build();
+        let dialog = gtk::FileDialog::builder()
+            .title(gettext("Choose Files"))
+            .build();
         // An error means that the user has closed the dialog.
         if let Ok(files) = dialog.open_multiple_future(window.as_ref()).await {
             self.offer(files.iter::<gio::File>().flatten().collect())
@@ -187,7 +198,9 @@ impl Send {
 
     async fn choose_folder(self: Rc<Self>) {
         let window = self.nav.root().and_downcast::<gtk::Window>();
-        let dialog = gtk::FileDialog::builder().title("Wybierz folder").build();
+        let dialog = gtk::FileDialog::builder()
+            .title(gettext("Choose Folder"))
+            .build();
         if let Ok(folder) = dialog.select_folder_future(window.as_ref()).await {
             self.offer(vec![folder]).await;
         }
@@ -208,7 +221,7 @@ impl Send {
 
         // Listing takes a while, so another transfer may have started.
         if self.sending.get() {
-            self.toast("Poczekaj na koniec wysyłania");
+            self.toast(&gettext("Wait until sending ends"));
             return;
         }
         match files {
@@ -216,14 +229,14 @@ impl Send {
                 self.nav.pop_to_page(&self.start);
                 self.choose_device(Payload::Files { files, folder });
             }
-            Ok(_) if folder.is_some() => self.toast("W tym folderze nie ma plików"),
-            _ => self.toast("Nie można odczytać tych plików"),
+            Ok(_) if folder.is_some() => self.toast(&gettext("There are no files in this folder")),
+            _ => self.toast(&gettext("Cannot read these files")),
         }
     }
 
     fn write_text(self: &Rc<Self>) {
         let (frame, view) = text_area();
-        let next = suggested_button("Wyślij");
+        let next = suggested_button(&gettext("Send"));
         next.set_sensitive(false);
         let buffer = view.buffer();
         buffer.connect_changed(clone!(
@@ -241,12 +254,12 @@ impl Send {
         ));
         let status = status_page(
             None,
-            "Wyślij tekst",
+            &gettext("Send Text"),
             "",
             &[frame.upcast_ref(), next.upcast_ref()],
         );
         self.nav
-            .push(&adw::NavigationPage::new(&status, "Wyślij tekst"));
+            .push(&adw::NavigationPage::new(&status, &gettext("Send Text")));
         view.grab_focus();
     }
 
@@ -301,13 +314,13 @@ impl Send {
 
         let bar = progress_bar();
         bar.set_visible(false);
-        let cancel = pill_button("Anuluj");
+        let cancel = pill_button(&gettext("Cancel"));
         let token = transfer.cancel.clone();
         cancel.connect_clicked(move |_| token.cancel());
         let status = status_page(
             Some(ICON),
-            "Czekanie na akceptację…",
-            &format!("{what} do: {}", device.info.alias),
+            &gettext("Waiting for Acceptance…"),
+            &describe_receiver(&what, &device.info.alias),
             &[bar.upcast_ref(), cancel.upcast_ref()],
         );
         self.nav.push(&locked_page(&status));
@@ -315,7 +328,7 @@ impl Send {
         let this = self.clone();
         glib::spawn_future_local(async move {
             while let Ok(fraction) = transfer.progress.recv().await {
-                status.set_title("Wysyłanie…");
+                status.set_title(&gettext("Sending…"));
                 bar.set_visible(true);
                 bar.set_fraction(fraction);
             }
@@ -332,28 +345,37 @@ impl Send {
             Ok(Sent { saved, accepted }) if saved == accepted => {
                 let what = match &*self.payload.borrow() {
                     // The receiver may have accepted only some files.
-                    Payload::Files { files, .. } if saved < files.len() => count_files(saved),
+                    Payload::Files { files, .. } if saved < files.len() => {
+                        describe_files(saved, None)
+                    }
                     _ => what.to_owned(),
                 };
                 self.show_result(
                     "object-select-symbolic",
-                    "Wysłano",
-                    &format!("{what} do: {name}"),
+                    &gettext("Sent"),
+                    &describe_receiver(&what, name),
                 );
                 return;
             }
             Err(Error::CancelledByUs) => {
                 self.nav.pop_to_page(&self.start);
-                self.toast("Wysyłanie anulowane");
+                self.toast(&gettext("Sending canceled"));
                 return;
             }
             Ok(Sent { saved: 0, .. }) => (
-                "Nie udało się wysłać".to_owned(),
-                "Połączenie z urządzeniem zostało przerwane".to_owned(),
+                gettext("Sending Failed"),
+                gettext("The connection to the device was lost"),
             ),
             Ok(Sent { saved, accepted }) => (
-                format!("Wysłano {saved} z {accepted} plików"),
-                "Pozostałych nie udało się wysłać".to_owned(),
+                fill(
+                    &ngettext(
+                        "Sent {saved} of {n} File",
+                        "Sent {saved} of {n} Files",
+                        number(accepted),
+                    ),
+                    &[("saved", &saved.to_string()), ("n", &accepted.to_string())],
+                ),
+                gettext("The rest could not be sent"),
             ),
             Err(error) => {
                 if matches!(error, Error::WrongCertificate) {
@@ -366,7 +388,7 @@ impl Send {
     }
 
     fn show_result(self: &Rc<Self>, icon: &str, title: &str, description: &str) {
-        let done = suggested_button("Gotowe");
+        let done = suggested_button(&gettext("Done"));
         done.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
@@ -392,42 +414,61 @@ impl Send {
     }
 }
 
+/// "3 files to: iPhone".
+fn describe_receiver(what: &str, device: &str) -> String {
+    // Translators: {what} is “Text” or “3 files”.
+    let text = gettext("{what} to: {device}");
+    fill(&text, &[("what", what), ("device", device)])
+}
+
 /// Title and description for the user.
 fn explain(error: &Error, name: &str) -> (String, String) {
-    let (title, description) = match error {
-        Error::Rejected => ("Odmowa", format!("{name} nie przyjmuje tej przesyłki")),
+    let about = |text: String| fill(&text, &[("device", name)]);
+    match error {
+        Error::Rejected => (
+            gettext("Declined"),
+            about(gettext("{device} does not accept this transfer")),
+        ),
         Error::Busy => (
-            "Urządzenie jest zajęte",
-            "Trwa na nim inne przesyłanie. Spróbuj za chwilę".to_owned(),
+            gettext("Device Is Busy"),
+            gettext("Another transfer is in progress there. Try again in a moment"),
         ),
         Error::TooManyRequests => (
-            "Zbyt wiele prób",
-            "Odczekaj chwilę i spróbuj ponownie".to_owned(),
+            gettext("Too Many Attempts"),
+            gettext("Wait a moment and try again"),
         ),
         Error::PinRequired => (
-            "Wymagany kod PIN",
-            "Beam go nie obsługuje. Wyłącz PIN w ustawieniach LocalSend na drugim urządzeniu"
-                .to_owned(),
+            gettext("PIN Required"),
+            gettext(
+                "Beam does not support it. Turn the PIN off in the settings of LocalSend on the other device",
+            ),
         ),
         Error::CancelledByReceiver => (
-            "Przesyłanie przerwane",
-            format!("{name} anuluje przesyłanie"),
+            gettext("Transfer Interrupted"),
+            about(gettext("{device} canceled the transfer")),
         ),
         Error::WrongCertificate => (
-            "To nie jest to urządzenie",
-            format!("Certyfikat nie zgadza się z urządzeniem {name}, więc nic nie zostało wysłane"),
+            gettext("This Is Not the Right Device"),
+            about(gettext(
+                "The certificate does not match {device}, so nothing was sent",
+            )),
         ),
-        Error::File(e) => ("Nie można odczytać pliku", e.to_string()),
-        Error::Unexpected(status) => (
-            "Nie udało się wysłać",
-            format!("{name} odpowiada błędem {}", status.as_u16()),
-        ),
+        Error::File(e) => (gettext("Cannot Read the File"), e.to_string()),
+        Error::Unexpected(status) => {
+            let text = gettext("{device} responded with the error {code}");
+            let code = status.as_u16().to_string();
+            (
+                gettext("Sending Failed"),
+                fill(&text, &[("device", name), ("code", &code)]),
+            )
+        }
         Error::Unreachable | Error::CancelledByUs => (
-            "Nie można się połączyć",
-            format!("Sprawdź, czy {name} jest w tej samej sieci i ma otwartą aplikację LocalSend"),
+            gettext("Cannot Connect"),
+            about(gettext(
+                "Check that {device} is in the same network and has LocalSend open",
+            )),
         ),
-    };
-    (title.to_owned(), description)
+    }
 }
 
 fn icon(device: &Device) -> &'static str {
@@ -445,16 +486,20 @@ fn describe(device: &Device) -> String {
         .info
         .device_type
         .map(|device_type| match device_type {
-            DeviceType::Mobile => "Urządzenie mobilne",
-            DeviceType::Desktop => "Komputer",
-            DeviceType::Web => "Przeglądarka",
-            DeviceType::Headless => "Terminal",
-            DeviceType::Server => "Serwer",
+            DeviceType::Mobile => gettext("Mobile device"),
+            DeviceType::Desktop => gettext("Computer"),
+            DeviceType::Web => gettext("Web browser"),
+            DeviceType::Headless => gettext("Terminal"),
+            DeviceType::Server => gettext("Server"),
         });
     let ip = device.ip.to_string();
-    [device.info.device_model.as_deref(), type_name, Some(&ip)]
-        .into_iter()
-        .flatten()
-        .collect::<Vec<_>>()
-        .join(" · ")
+    [
+        device.info.device_model.as_deref(),
+        type_name.as_deref(),
+        Some(&ip),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" · ")
 }

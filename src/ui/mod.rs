@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What the user sees: the window, its dialogs and notifications.
 
 mod help;
@@ -7,18 +9,17 @@ mod send;
 mod settings;
 mod window;
 
-use std::{
-    cell::{Cell, RefCell},
-    io,
-    rc::Rc,
-};
+use std::{cell::RefCell, io, rc::Rc};
 
 use adw::prelude::*;
 use async_channel::Receiver;
+use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 
 use crate::{
+    config,
     event::{Device, Event},
+    i18n::{fill, number},
     network::Network,
     settings::Settings,
 };
@@ -37,7 +38,7 @@ pub struct Ui {
     devices: Devices,
     unread: Unread,
     /// What is wrong with the network.
-    problem: Cell<Option<&'static str>>,
+    problem: RefCell<Option<String>>,
     window: RefCell<Option<Rc<Window>>>,
     /// Keeps Beam running without the window.
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
@@ -57,7 +58,7 @@ impl Ui {
             settings: RefCell::new(settings),
             devices: Devices::default(),
             unread: Unread::default(),
-            problem: Cell::default(),
+            problem: RefCell::default(),
             window: RefCell::default(),
             hold: RefCell::default(),
         });
@@ -71,6 +72,18 @@ impl Ui {
     /// Shows the window.
     pub fn present(self: &Rc<Self>) {
         self.window().widget.present();
+        #[cfg(debug_assertions)]
+        self.offer_for_screenshot();
+    }
+
+    /// Debug builds only: `BEAM_DEBUG_OFFER=/path` is offered to devices as if it was dragged into
+    /// the window (`build-aux/zrzuty.sh`).
+    #[cfg(debug_assertions)]
+    fn offer_for_screenshot(self: &Rc<Self>) {
+        if let Some(path) = std::env::var_os("BEAM_DEBUG_OFFER") {
+            let send = self.window().send.clone();
+            glib::spawn_future_local(send.offer(vec![gio::File::for_path(path)]));
+        }
     }
 
     /// The window, also if it is hidden. Creates it if needed.
@@ -120,16 +133,17 @@ impl Ui {
             match event {
                 Event::Found(device) => self.add_device(device),
                 Event::Online(online) => {
-                    self.set_problem((!online).then_some("Brak połączenia z siecią"));
+                    self.set_problem((!online).then(|| gettext("No network connection")));
                 }
                 Event::Failed(error) => {
                     log::error!("Network failed: {error}");
                     self.set_problem(Some(match error.kind() {
                         io::ErrorKind::AddrInUse => {
-                            "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom \
-                             Beam ponownie"
+                            gettext(
+                                "Port 53317 is in use. Close the other LocalSend app and start Beam again",
+                            )
                         }
-                        _ => "Sieć nie działa. Uruchom Beam ponownie",
+                        _ => gettext("The network does not work. Start Beam again"),
                     }));
                 }
                 Event::Text { sender, text } => {
@@ -169,11 +183,31 @@ impl Ui {
         }
     }
 
-    fn set_problem(&self, problem: Option<&'static str>) {
-        self.problem.set(problem);
+    fn set_problem(&self, problem: Option<String>) {
         if let Some(window) = &*self.window.borrow() {
-            window.show_problem(problem);
+            window.show_problem(problem.as_deref());
         }
+        self.problem.replace(problem);
+    }
+
+    fn show_about(self: &Rc<Self>) {
+        let dialog = adw::AboutDialog::builder()
+            .application_name(config::app_name())
+            .application_icon(config::APP_ID)
+            .developer_name("Tomasz Bojanowski")
+            .version(config::VERSION)
+            .comments(gettext(
+                "Send files and text between devices on the same network. Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.",
+            ))
+            .copyright("© 2026 Tomasz Bojanowski")
+            .license_type(gtk::License::Gpl30)
+            .website("https://beam.bojanowski.me")
+            .issue_url("https://github.com/TomaszBojanowski/beam/issues")
+            // Translators: your name and email, one translator per line.
+            .translator_credits(gettext("translator-credits"))
+            .build();
+        add_quit_shortcut(&dialog);
+        dialog.present(Some(&self.window().widget));
     }
 
     /// What the menu, the buttons and the notifications do.
@@ -183,6 +217,13 @@ impl Ui {
                 #[strong(rename_to = ui)]
                 self,
                 move |_: &adw::Application, _, _| ui.show_settings()
+            ))
+            .build();
+        let about = gio::ActionEntry::builder("about")
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| ui.show_about()
             ))
             .build();
         let quit = gio::ActionEntry::builder("quit")
@@ -222,7 +263,7 @@ impl Ui {
             })
             .build();
         self.app
-            .add_action_entries([settings, quit, show_received, answer, open_folder]);
+            .add_action_entries([settings, about, quit, show_received, answer, open_folder]);
         self.app
             .set_accels_for_action("app.settings", &["<Control>comma"]);
         self.app.set_accels_for_action("app.quit", &["<Control>q"]);
@@ -320,54 +361,16 @@ fn text_area() -> (gtk::ScrolledWindow, gtk::TextView) {
     (frame, text)
 }
 
-/// "3 pliki w folderze „Wakacje”", or just "3 pliki".
+/// "3 files in the folder “Holidays”", or just "3 files".
 fn describe_files(count: usize, folder: Option<&str>) -> String {
-    let files = count_files(count);
-    match folder {
-        Some(folder) => format!("{files} w folderze „{folder}”"),
-        None => files,
-    }
-}
-
-/// For "not received" or "out of": the genitive.
-fn of_files(count: usize) -> String {
-    let noun = if count == 1 { "pliku" } else { "plików" };
-    format!("{count} {noun}")
-}
-
-fn count_files(count: usize) -> String {
-    let noun = match (count, count % 10, count % 100) {
-        (1, ..) => "plik",
-        (_, _, 12..=14) => "plików",
-        (_, 2..=4, _) => "pliki",
-        _ => "plików",
+    let text = match folder {
+        Some(_) => ngettext(
+            "{n} file in the folder “{folder}”",
+            "{n} files in the folder “{folder}”",
+            number(count),
+        ),
+        None => ngettext("{n} file", "{n} files", number(count)),
     };
-    format!("{count} {noun}")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn polish_plurals() {
-        let counted: Vec<_> = [1, 2, 4, 5, 12, 21, 22, 112, 122]
-            .into_iter()
-            .map(count_files)
-            .collect();
-        assert_eq!(
-            counted,
-            [
-                "1 plik",
-                "2 pliki",
-                "4 pliki",
-                "5 plików",
-                "12 plików",
-                "21 plików",
-                "22 pliki",
-                "112 plików",
-                "122 pliki"
-            ]
-        );
-    }
+    let folder = folder.unwrap_or_default();
+    fill(&text, &[("n", &count.to_string()), ("folder", folder)])
 }

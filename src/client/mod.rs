@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Requests to other devices: introducing ourselves and sending files (section 4 of the protocol).
 
 use std::{

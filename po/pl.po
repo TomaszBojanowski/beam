@@ -1,0 +1,555 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Polish translation for beam.
+# Copyright © 2026 the beam authors.
+# This file is distributed under the same license as the beam package.
+# Tomasz Bojanowski <tomasz@bojanowski.me>, 2026.
+msgid ""
+msgstr ""
+"Project-Id-Version: beam\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-20 09:34+0100\n"
+"PO-Revision-Date: 2026-12-20 13:00+0100\n"
+"Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
+"Language-Team: \n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
+"|| n%100>=20) ? 1 : 2);\n"
+
+#: data/me.bojanowski.Beam.desktop.in:4
+#: data/me.bojanowski.Beam.metainfo.xml.in:7
+msgid "Beam"
+msgstr "Beam"
+
+#: data/me.bojanowski.Beam.desktop.in:5
+#: data/me.bojanowski.Beam.metainfo.xml.in:8
+msgid "Send files between devices"
+msgstr "Przesyłanie plików między urządzeniami"
+
+#: data/me.bojanowski.Beam.desktop.in:11
+msgid "file;share;send;receive;transfer;phone;iPhone;Android;LocalSend;"
+msgstr "plik;udostępnianie;wysyłanie;odbieranie;przesyłanie;telefon;iPhone;Android;LocalSend;"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:10
+msgid ""
+"Beam sends files, folders and text between devices on the same network, "
+"without the Internet and without an account. It is compatible with the "
+"LocalSend protocol, so the other device can be a phone, a tablet or a "
+"computer with the LocalSend app, or another computer with Beam."
+msgstr ""
+"Beam przesyła pliki, katalogi i tekst między urządzeniami w tej samej sieci, "
+"bez Internetu i bez konta. Jest zgodny z protokołem LocalSend, więc drugim "
+"urządzeniem może być telefon, tablet albo komputer z aplikacją LocalSend lub "
+"inny komputer z aplikacją Beam."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:11
+msgid ""
+"Choose files or drag them into the window, then choose a device. Beam shows "
+"what another device wants to send and receives it only after you accept it. "
+"Folders arrive as folders, existing files are never overwritten, and a file "
+"that did not arrive whole is removed."
+msgstr ""
+"Wystarczy wybrać pliki albo przeciągnąć je do okna, a potem wybrać "
+"urządzenie. Beam wyświetla, co chce wysłać inne urządzenie, i odbiera to "
+"dopiero po przyjęciu. Katalogi docierają jako katalogi, istniejące pliki "
+"nigdy nie są zastępowane, a plik, który nie dotarł w całości, jest usuwany."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:12
+msgid ""
+"Every connection is encrypted, and Beam checks that the other device is the "
+"one it has found. If you want, Beam can keep receiving in the background "
+"after its window is closed, and start when you log in."
+msgstr ""
+"Każde połączenie jest szyfrowane, a Beam sprawdza, czy drugie urządzenie "
+"jest tym, które zostało znalezione. Można włączyć odbieranie w tle po "
+"zamknięciu okna oraz uruchamianie przy logowaniu."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:13
+msgid ""
+"Beam is an independent app compatible with the LocalSend protocol. It is not "
+"affiliated with or endorsed by the LocalSend project."
+msgstr ""
+"Beam to niezależna aplikacja zgodna z protokołem LocalSend. Nie jest "
+"powiązana z projektem LocalSend ani przez niego popierana."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:39
+msgid "Choose files or a folder, or drag them into the window"
+msgstr "Wybór plików albo katalogu; można je też przeciągnąć do okna"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:43
+msgid "Choose one of the devices found on the network"
+msgstr "Wybór jednego z urządzeń znalezionych w sieci"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:47
+msgid "Nothing is received until you accept it"
+msgstr "Nic nie jest odbierane bez przyjęcia"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:51
+msgid "A folder arrives as a folder"
+msgstr "Katalog dociera jako katalog"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:64
+msgid "The first release."
+msgstr "Pierwsze wydanie."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:66
+msgid "Sending files, folders and text to devices on the same network"
+msgstr "Wysyłanie plików, katalogów i tekstu do urządzeń w tej samej sieci"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:67
+msgid "Receiving them after a question, with folders kept as folders"
+msgstr "Odbieranie po zapytaniu, z zachowaniem katalogów"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:68
+msgid "Running in the background, with notifications"
+msgstr "Działanie w tle, z powiadomieniami"
+
+#: src/background.rs:31
+msgid "Beam also receives files after its window is closed"
+msgstr "Beam odbiera pliki także po zamknięciu okna"
+
+#: src/server/files.rs:41
+msgid "file"
+msgstr "plik"
+
+#: src/ui/help.rs:24
+msgid "Same Network"
+msgstr "Ta sama sieć"
+
+#: src/ui/help.rs:26
+msgid ""
+"Connect both devices to the same network. A guest network or a VPN will not "
+"work"
+msgstr ""
+"Połącz oba urządzenia z tą samą siecią. Sieć dla gości i VPN nie zadziałają"
+
+#: src/ui/help.rs:31
+msgid "Permission on the iPhone"
+msgstr "Zgoda na iPhonie"
+
+#: src/ui/help.rs:32
+msgid "In the settings of the iPhone, turn on Local Network for LocalSend"
+msgstr "W ustawieniach iPhone’a włącz „Sieć lokalna” dla aplikacji LocalSend"
+
+#: src/ui/help.rs:36
+msgid "Firewall"
+msgstr "Zapora sieciowa"
+
+#: src/ui/help.rs:38
+msgid ""
+"It has to let port 53317 through (TCP and UDP). On Fedora, this command "
+"opens it:"
+msgstr ""
+"Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora otworzy go to "
+"polecenie:"
+
+#: src/ui/help.rs:63 src/ui/send.rs:115
+msgid "Don’t See Your Devices?"
+msgstr "Nie widzisz urządzeń?"
+
+#: src/ui/help.rs:70
+msgid "Copy Command"
+msgstr "Kopiuj polecenie"
+
+#: src/ui/help.rs:71
+msgid "Close"
+msgstr "Zamknij"
+
+#: src/ui/help.rs:76
+msgid "Command copied"
+msgstr "Skopiowano polecenie"
+
+#: src/ui/mod.rs:136
+msgid "No network connection"
+msgstr "Brak połączenia z siecią"
+
+#: src/ui/mod.rs:143
+msgid ""
+"Port 53317 is in use. Close the other LocalSend app and start Beam again"
+msgstr ""
+"Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
+"ponownie"
+
+#: src/ui/mod.rs:146
+msgid "The network does not work. Start Beam again"
+msgstr "Sieć nie działa. Uruchom Beam ponownie"
+
+#: src/ui/mod.rs:200
+msgid ""
+"Send files and text between devices on the same network. Beam is an "
+"independent app compatible with the LocalSend protocol. It is not affiliated "
+"with or endorsed by the LocalSend project."
+msgstr ""
+"Przesyłanie plików i tekstu między urządzeniami w tej samej sieci. Beam to "
+"niezależna aplikacja zgodna z protokołem LocalSend. Nie jest powiązana "
+"z projektem LocalSend ani przez niego popierana."
+
+#. Translators: your name and email, one translator per line.
+#: src/ui/mod.rs:207
+msgid "translator-credits"
+msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
+
+#: src/ui/mod.rs:368
+#, rust-format
+msgid "{n} file in the folder “{folder}”"
+msgid_plural "{n} files in the folder “{folder}”"
+msgstr[0] "{n} plik w katalogu „{folder}”"
+msgstr[1] "{n} pliki w katalogu „{folder}”"
+msgstr[2] "{n} plików w katalogu „{folder}”"
+
+#: src/ui/mod.rs:372
+#, rust-format
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} plik"
+msgstr[1] "{n} pliki"
+msgstr[2] "{n} plików"
+
+#: src/ui/notifications.rs:19 src/ui/receive.rs:200
+msgid "Receive Files?"
+msgstr "Czy odebrać pliki?"
+
+#: src/ui/notifications.rs:23 src/ui/receive.rs:185
+msgid "Decline"
+msgstr "Odrzuć"
+
+#: src/ui/notifications.rs:23 src/ui/receive.rs:184
+msgid "Accept"
+msgstr "Przyjmij"
+
+#: src/ui/notifications.rs:40 src/ui/receive.rs:308
+msgid "Open Folder"
+msgstr "Otwórz katalog"
+
+#: src/ui/notifications.rs:49 src/ui/receive.rs:302
+msgid "Text Received"
+msgstr "Odebrano tekst"
+
+#: src/ui/notifications.rs:51 src/ui/receive.rs:303
+#, rust-format
+msgid "From: {device}"
+msgstr "Od: {device}"
+
+#: src/ui/receive.rs:53
+#, rust-format
+msgid "Received {n} File"
+msgid_plural "Received {n} Files"
+msgstr[0] "Odebrano {n} plik"
+msgstr[1] "Odebrano {n} pliki"
+msgstr[2] "Odebrano {n} plików"
+
+#: src/ui/receive.rs:60
+#, rust-format
+msgid "Receiving Interrupted — {saved} of {n} File Received"
+msgid_plural "Receiving Interrupted — {saved} of {n} Files Received"
+msgstr[0] "Przerwano odbieranie – odebrano {saved} z {n} pliku"
+msgstr[1] "Przerwano odbieranie – odebrano {saved} z {n} plików"
+msgstr[2] "Przerwano odbieranie – odebrano {saved} z {n} plików"
+
+#: src/ui/receive.rs:74
+#, rust-format
+msgid "{n} File Not Received — Transfer Interrupted"
+msgid_plural "{n} Files Not Received — Transfer Interrupted"
+msgstr[0] "Nie odebrano {n} pliku – przesyłanie przerwane"
+msgstr[1] "Nie odebrano {n} plików – przesyłanie przerwane"
+msgstr[2] "Nie odebrano {n} plików – przesyłanie przerwane"
+
+#: src/ui/receive.rs:90
+#, rust-format
+msgid "Received {n} file and saved it in {path}"
+msgid_plural "Received {n} files and saved them in {path}"
+msgstr[0] "Odebrano {n} plik i zapisano w {path}"
+msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
+msgstr[2] "Odebrano {n} plików i zapisano w {path}"
+
+#: src/ui/receive.rs:96
+#, rust-format
+msgid "Saved in {path}"
+msgstr "Zapisano w {path}"
+
+#: src/ui/receive.rs:127
+msgid "Ready to Receive"
+msgstr "Gotowy do odbioru"
+
+#: src/ui/receive.rs:129 src/ui/window.rs:39
+msgid "Receive"
+msgstr "Odbierz"
+
+#. / How other devices see us.
+#: src/ui/receive.rs:154
+#, rust-format
+msgid "Visible as “{name}”"
+msgstr "Widoczny jako „{name}”"
+
+#. Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
+#: src/ui/receive.rs:192
+#, rust-format
+msgid "{device} wants to send {what} ({size})"
+msgstr "{device} chce wysłać {what} ({size})"
+
+#: src/ui/receive.rs:221 src/ui/send.rs:317
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/ui/receive.rs:233
+msgid "Receiving…"
+msgstr "Odbieranie…"
+
+#: src/ui/receive.rs:236
+#, rust-format
+msgid "{what} from: {device}"
+msgstr "{what} od: {device}"
+
+#. / Shows a page over the visible one. It goes back to `back`.
+#: src/ui/receive.rs:282 src/ui/send.rs:391
+msgid "Done"
+msgstr "Gotowe"
+
+#: src/ui/receive.rs:297
+msgid "Copy"
+msgstr "Kopiuj"
+
+#: src/ui/send.rs:61
+msgid "Text"
+msgstr "Tekst"
+
+#: src/ui/send.rs:88 src/ui/send.rs:190
+msgid "Choose Files"
+msgstr "Wybierz pliki"
+
+#: src/ui/send.rs:89 src/ui/send.rs:202
+msgid "Choose Folder"
+msgstr "Wybierz katalog"
+
+#: src/ui/send.rs:90 src/ui/send.rs:257 src/ui/send.rs:262
+msgid "Send Text"
+msgstr "Wyślij tekst"
+
+#: src/ui/send.rs:94
+msgid "Send Files"
+msgstr "Wyślij pliki"
+
+#: src/ui/send.rs:95
+msgid "Drag files or folders here, or choose them"
+msgstr "Przeciągnij pliki lub katalogi tutaj albo wybierz je"
+
+#: src/ui/send.rs:102 src/ui/send.rs:239 src/ui/window.rs:33
+msgid "Send"
+msgstr "Wyślij"
+
+#: src/ui/send.rs:111 src/ui/send.rs:134
+msgid "Choose a Device"
+msgstr "Wybierz urządzenie"
+
+#: src/ui/send.rs:126
+msgid "Searching for Devices…"
+msgstr "Wyszukiwanie urządzeń…"
+
+#: src/ui/send.rs:127
+msgid "Open LocalSend on the other device, in the same network"
+msgstr "Otwórz aplikację LocalSend na drugim urządzeniu w tej samej sieci"
+
+#: src/ui/send.rs:224
+msgid "Wait until sending ends"
+msgstr "Poczekaj na koniec wysyłania"
+
+#: src/ui/send.rs:232
+msgid "There are no files in this folder"
+msgstr "W tym katalogu nie ma plików"
+
+#: src/ui/send.rs:233
+msgid "Cannot read these files"
+msgstr "Nie można odczytać tych plików"
+
+#: src/ui/send.rs:322
+msgid "Waiting for Acceptance…"
+msgstr "Czekanie na akceptację…"
+
+#: src/ui/send.rs:331
+msgid "Sending…"
+msgstr "Wysyłanie…"
+
+#: src/ui/send.rs:355
+msgid "Sent"
+msgstr "Wysłano"
+
+#: src/ui/send.rs:362
+msgid "Sending canceled"
+msgstr "Wysyłanie anulowane"
+
+#: src/ui/send.rs:366 src/ui/send.rs:461
+msgid "Sending Failed"
+msgstr "Nie udało się wysłać"
+
+#: src/ui/send.rs:367
+msgid "The connection to the device was lost"
+msgstr "Połączenie z urządzeniem zostało przerwane"
+
+#: src/ui/send.rs:372
+#, rust-format
+msgid "Sent {saved} of {n} File"
+msgid_plural "Sent {saved} of {n} Files"
+msgstr[0] "Wysłano {saved} z {n} pliku"
+msgstr[1] "Wysłano {saved} z {n} plików"
+msgstr[2] "Wysłano {saved} z {n} plików"
+
+#: src/ui/send.rs:378
+msgid "The rest could not be sent"
+msgstr "Pozostałych nie udało się wysłać"
+
+#. / "3 files to: iPhone".
+#. Translators: {what} is “Text” or “3 files”.
+#: src/ui/send.rs:420
+#, rust-format
+msgid "{what} to: {device}"
+msgstr "{what} do: {device}"
+
+#: src/ui/send.rs:429
+msgid "Declined"
+msgstr "Odmowa"
+
+#: src/ui/send.rs:430
+#, rust-format
+msgid "{device} does not accept this transfer"
+msgstr "{device} nie przyjmuje tej przesyłki"
+
+#: src/ui/send.rs:433
+msgid "Device Is Busy"
+msgstr "Urządzenie jest zajęte"
+
+#: src/ui/send.rs:434
+msgid "Another transfer is in progress there. Try again in a moment"
+msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
+
+#: src/ui/send.rs:437
+msgid "Too Many Attempts"
+msgstr "Zbyt wiele prób"
+
+#: src/ui/send.rs:438
+msgid "Wait a moment and try again"
+msgstr "Odczekaj chwilę i spróbuj ponownie"
+
+#: src/ui/send.rs:441
+msgid "PIN Required"
+msgstr "Wymagany kod PIN"
+
+#: src/ui/send.rs:443
+msgid ""
+"Beam does not support it. Turn the PIN off in the settings of LocalSend on "
+"the other device"
+msgstr ""
+"Beam go nie obsługuje. Wyłącz kod PIN w ustawieniach aplikacji LocalSend na "
+"drugim urządzeniu"
+
+#: src/ui/send.rs:447
+msgid "Transfer Interrupted"
+msgstr "Przesyłanie przerwane"
+
+#: src/ui/send.rs:448
+#, rust-format
+msgid "{device} canceled the transfer"
+msgstr "{device} anuluje przesyłanie"
+
+#: src/ui/send.rs:451
+msgid "This Is Not the Right Device"
+msgstr "To nie jest to urządzenie"
+
+#: src/ui/send.rs:453
+#, rust-format
+msgid "The certificate does not match {device}, so nothing was sent"
+msgstr ""
+"Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
+"wysłane"
+
+#: src/ui/send.rs:456
+msgid "Cannot Read the File"
+msgstr "Nie można odczytać pliku"
+
+#: src/ui/send.rs:458
+#, rust-format
+msgid "{device} responded with the error {code}"
+msgstr "{device} odpowiada błędem {code}"
+
+#: src/ui/send.rs:466
+msgid "Cannot Connect"
+msgstr "Nie można się połączyć"
+
+#: src/ui/send.rs:468
+#, rust-format
+msgid "Check that {device} is in the same network and has LocalSend open"
+msgstr ""
+"Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
+
+#: src/ui/send.rs:489
+msgid "Mobile device"
+msgstr "Urządzenie mobilne"
+
+#: src/ui/send.rs:490
+msgid "Computer"
+msgstr "Komputer"
+
+#: src/ui/send.rs:491
+msgid "Web browser"
+msgstr "Przeglądarka"
+
+#: src/ui/send.rs:492
+msgid "Terminal"
+msgstr "Terminal"
+
+#: src/ui/send.rs:493
+msgid "Server"
+msgstr "Serwer"
+
+#: src/ui/settings.rs:29
+msgid "Preferences"
+msgstr "Preferencje"
+
+#: src/ui/settings.rs:48
+msgid "Cannot save the preferences"
+msgstr "Nie można zapisać preferencji"
+
+#: src/ui/settings.rs:54
+msgid "Device Name"
+msgstr "Nazwa urządzenia"
+
+#: src/ui/settings.rs:81 src/ui/settings.rs:102
+msgid "Destination Folder"
+msgstr "Katalog docelowy"
+
+#: src/ui/settings.rs:116
+msgid "Files cannot be saved in this folder"
+msgstr "W tym katalogu nie można zapisywać plików"
+
+#: src/ui/settings.rs:123
+msgid "Run in the Background After Closing the Window"
+msgstr "Działaj w tle po zamknięciu okna"
+
+#: src/ui/settings.rs:127
+msgid "Start at Login"
+msgstr "Uruchamiaj przy logowaniu"
+
+#: src/ui/settings.rs:202
+msgid "The system did not allow this change"
+msgstr "System nie pozwolił na tę zmianę"
+
+#: src/ui/window.rs:165
+msgid "_Preferences"
+msgstr "_Preferencje"
+
+#: src/ui/window.rs:166
+msgid "_About Beam"
+msgstr "_O programie"
+
+#: src/ui/window.rs:167
+msgid "_Quit"
+msgstr "_Zakończ"
+
+#: src/ui/window.rs:170
+msgid "Main Menu"
+msgstr "Menu główne"
+
+#: src/ui/window.rs:180
+msgid "Back"
+msgstr "Wstecz"

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The thread that runs everything network-related.
 
 use std::{cell::RefCell, io, path::PathBuf, sync::Arc, thread};

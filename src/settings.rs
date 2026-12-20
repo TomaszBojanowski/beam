@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What the user can change, stored next to the certificate.
 
 use std::{
