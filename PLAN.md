@@ -51,8 +51,11 @@ Potem nowe funkcje:
   z polem na PIN (znaki ukryte, Enter wysyła), po złym PIN-ie „Nieprawidłowy kod PIN” i następna
   próba, Anuluj wraca do listy urządzeń. Oficjalny serwer liczy złe próby i odpowiada 429 na czwartą
   prośbę: wtedy „Zbyt wiele prób”. Sprawdzone z biblioteką LocalSend 1.19.1, która wymaga PIN-u.
-- **Oryginalne daty plików przy odbiorze.** Protokół je przesyła: od wersji 2.1 każdy plik
-  w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba nieobowiązkowe).
+- **Oryginalne daty plików przy odbiorze** (zrobione 2026-12-21, jeszcze nie wydane). Od wersji 2.1
+  protokołu każdy plik w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba
+  nieobowiązkowe, w RFC 3339; oficjalna aplikacja pisze je z nanosekundami). Odebrany plik dostaje
+  je, zanim zniknie „.part”; data, której nie da się odczytać, jest pomijana. Do decyzji: czy Beam
+  ma też wysyłać daty swoich plików.
 - **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
 - **Szybki zapis:** automatyczne przyjmowanie bez pytania: wyłączone / tylko od ulubionych / od
   wszystkich. Domyślnie wyłączone.
