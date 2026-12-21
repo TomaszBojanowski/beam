@@ -98,13 +98,14 @@ session, `build-aux/sesja.sh`, which cannot touch yours.
 
 ## Coming next
 
-Planned for version 0.2:
+Planned for version 0.3:
 
-- Sending to devices that require a PIN
-- Original dates of received files
 - Favorite devices
 - Quick save: receiving without a question, if you turn it on
 - A history of received files
+- Sending files from Files with “Open With”
+- Received text in the clipboard at once, and a button that opens a link
+- A thumbnail of a received photo in its notification
 
 ## Not yet tried
 
