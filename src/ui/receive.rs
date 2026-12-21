@@ -4,15 +4,15 @@
 
 use std::{
     cell::{Cell, RefCell},
-    path::PathBuf,
+    path::{Path, PathBuf},
     rc::{Rc, Weak},
     sync::atomic::{AtomicU32, Ordering},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use adw::prelude::*;
 use gettextrs::{gettext, ngettext};
-use gtk::{glib, glib::clone};
+use gtk::{gio, glib, glib::clone};
 use tokio::sync::oneshot;
 
 use super::{
@@ -24,6 +24,7 @@ use super::{
 };
 use crate::{
     event::{Problem, Request, Update},
+    history::{self, Received},
     i18n::{fill, number},
     settings::Settings,
 };
@@ -149,6 +150,9 @@ pub struct Receive {
     toasts: adw::ToastOverlay,
     first: adw::NavigationPage,
     idle: adw::StatusPage,
+    /// On the first page, the newest first.
+    history: adw::PreferencesGroup,
+    history_rows: RefCell<Vec<adw::ActionRow>>,
     ask: AskPage,
     receiving: TransferPage,
     unread: Unread,
@@ -170,7 +174,21 @@ pub struct Receive {
 impl Receive {
     pub fn new(ui: &Rc<Ui>, toasts: adw::ToastOverlay) -> Rc<Self> {
         let pages = Pages::default();
-        let idle = status_page(Some(ICON), &gettext("Ready to Receive"), "", &[]);
+        let clear = gtk::Button::builder()
+            .label(gettext("Clear"))
+            .valign(gtk::Align::Center)
+            .css_classes(["flat"])
+            .build();
+        let history = adw::PreferencesGroup::builder()
+            .title(gettext("Received Files"))
+            .header_suffix(&clear)
+            .build();
+        let idle = status_page(
+            Some(ICON),
+            &gettext("Ready to Receive"),
+            "",
+            &[history.upcast_ref()],
+        );
         let first = pages.page(&idle, &gettext("Receive"));
         pages.nav.add(&first);
 
@@ -203,6 +221,8 @@ impl Receive {
             toasts,
             first,
             idle,
+            history,
+            history_rows: RefCell::default(),
             ask,
             receiving,
             unread: ui.unread.clone(),
@@ -214,6 +234,19 @@ impl Receive {
             asking: RefCell::default(),
             ui: Rc::downgrade(ui),
         });
+        this.show_history(&history::load(&history::dir()));
+        clear.connect_clicked(clone!(
+            #[weak]
+            this,
+            move |_| {
+                if let Err(e) = history::clear(&history::dir()) {
+                    log::error!("Could not clear the history: {e}");
+                    this.toasts
+                        .add_toast(adw::Toast::new(&gettext("Cannot clear the history")));
+                }
+                this.show_history(&[]);
+            }
+        ));
         this.ask.star.connect_toggled(clone!(
             #[weak]
             this,
@@ -301,6 +334,7 @@ impl Receive {
         self.take_pages_back();
 
         let what = describe_files(files, folder.as_deref());
+        let folder_name = folder;
         let fingerprint = &device.info.fingerprint;
         let accepted = !ask
             || self
@@ -326,7 +360,7 @@ impl Receive {
         );
         self.pages.push(&self.receiving.page).await;
 
-        let (mut result, mut problem) = (None, None);
+        let (mut result, mut problem, mut file) = (None, None, None);
         // Closes when the transfer ends, also if the sender has disappeared.
         while let Ok(update) = updates.recv().await {
             match update {
@@ -334,10 +368,12 @@ impl Receive {
                 Update::Done {
                     saved,
                     folder,
+                    file: only,
                     problem: reason,
                 } => {
                     result = (saved > 0).then_some((saved, folder));
                     problem = reason;
+                    file = only;
                 }
             }
         }
@@ -349,6 +385,17 @@ impl Receive {
             folder,
             problem,
         };
+        if let Some(folder) = &outcome.folder {
+            let time = SystemTime::now().duration_since(UNIX_EPOCH);
+            self.remember(Received {
+                time: time.map_or(0, |time| time.as_secs() as i64),
+                sender: sender.clone(),
+                files: outcome.saved,
+                folder_name,
+                folder: folder.clone(),
+                file,
+            });
+        }
         self.pages.settled().await;
         // Another transfer may have taken the place of this one.
         if self.transfer.get() != transfer {
@@ -364,6 +411,84 @@ impl Receive {
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
         self.busy.set(false);
+    }
+
+    fn remember(self: &Rc<Self>, received: Received) {
+        let dir = history::dir();
+        if let Err(e) = history::add(&dir, received) {
+            log::error!("Could not save the history: {e}");
+        }
+        self.show_history(&history::load(&dir));
+    }
+
+    fn show_history(self: &Rc<Self>, history: &[Received]) {
+        for row in self.history_rows.take() {
+            self.history.remove(&row);
+        }
+        self.history.set_visible(!history.is_empty());
+        for received in history {
+            let title = match &received.file {
+                Some(file) => file
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into(),
+                None => describe_files(received.files, received.folder_name.as_deref()),
+            };
+            let time = glib::DateTime::from_unix_local(received.time)
+                .and_then(|time| time.format("%x %H:%M"))
+                .unwrap_or_default();
+            // Names come from the network.
+            let row = adw::ActionRow::builder()
+                .title(title)
+                .subtitle(format!("{} · {time}", received.sender))
+                .use_markup(false)
+                .activatable(true)
+                .build();
+            let opened = received.file.as_ref().unwrap_or(&received.folder).clone();
+            row.connect_activated(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| this.open(&opened, false)
+            ));
+            if let Some(file) = received.file.clone() {
+                let show = gtk::Button::builder()
+                    .icon_name("folder-open-symbolic")
+                    .tooltip_text(gettext("Show in Folder"))
+                    .valign(gtk::Align::Center)
+                    .css_classes(["flat"])
+                    .build();
+                show.connect_clicked(clone!(
+                    #[weak(rename_to = this)]
+                    self,
+                    move |_| this.open(&file, true)
+                ));
+                row.add_suffix(&show);
+            }
+            self.history.add(&row);
+            self.history_rows.borrow_mut().push(row);
+        }
+    }
+
+    /// Opens a received file or folder, or shows the file in its folder.
+    fn open(&self, path: &Path, in_folder: bool) {
+        let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
+        let window = self.pages.nav.root().and_downcast::<gtk::Window>();
+        let toasts = self.toasts.clone();
+        let done = move |result: Result<(), glib::Error>| {
+            if let Err(e) = result
+                && !e.matches(gtk::DialogError::Dismissed)
+                && !e.matches(gtk::DialogError::Cancelled)
+            {
+                log::warn!("Could not open a received file: {e}");
+                toasts.add_toast(adw::Toast::new(&gettext("It is no longer where it was")));
+            }
+        };
+        if in_folder {
+            launcher.open_containing_folder(window.as_ref(), gio::Cancellable::NONE, done);
+        } else {
+            launcher.launch(window.as_ref(), gio::Cancellable::NONE, done);
+        }
     }
 
     /// Shows the question on a page and in a notification. Whether the user has accepted.

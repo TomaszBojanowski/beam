@@ -7,6 +7,7 @@ mod discovery;
 mod event;
 mod files;
 mod frame_stats;
+mod history;
 mod i18n;
 mod memory;
 mod network;

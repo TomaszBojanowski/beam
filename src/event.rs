@@ -53,11 +53,12 @@ pub enum Update {
     /// From 0 to 1.
     Progress(f64),
     /// `saved` is less than the number of files if the transfer was interrupted. `folder` is where
-    /// they are. `problem` is why the first of the other ones could not be saved, if it was our
-    /// fault.
+    /// they are, and `file` the file if only one has been saved. `problem` is why the first of the
+    /// other ones could not be saved, if it was our fault.
     Done {
         saved: usize,
         folder: PathBuf,
+        file: Option<PathBuf>,
         problem: Option<Problem>,
     },
 }

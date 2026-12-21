@@ -106,6 +106,8 @@ struct Transfer {
     uploading: usize,
     saved: usize,
     problem: Option<Problem>,
+    /// The last file saved.
+    last: Option<PathBuf>,
     bytes: u64,
     received: u64,
     pace: Pace,
@@ -244,6 +246,7 @@ async fn prepare(
         uploading: 0,
         saved: 0,
         problem: None,
+        last: None,
         bytes,
         received: 0,
         pace: Pace::default(),
@@ -346,6 +349,7 @@ impl Receiver {
             let _ = transfer.updates.try_send(Update::Done {
                 saved: transfer.saved,
                 folder: transfer.destination.path(),
+                file: transfer.last.filter(|_| transfer.saved == 1),
                 problem: transfer.problem,
             });
         }
@@ -414,6 +418,7 @@ impl Receiver {
             partial: None,
             received: 0,
             outcome: Outcome::Failed,
+            saved_as: None,
             problem: None,
         })
     }
@@ -439,6 +444,7 @@ struct Upload {
     partial: Option<Partial>,
     received: u64,
     outcome: Outcome,
+    saved_as: Option<PathBuf>,
     /// If the file could not be saved.
     problem: Option<Problem>,
 }
@@ -501,6 +507,7 @@ impl Upload {
         let finished = self.destination.finish(partial);
         let path = self.disk(finished)?;
         self.outcome = Outcome::Saved;
+        self.saved_as = Some(path.clone());
         Ok(path)
     }
 
@@ -544,7 +551,10 @@ impl Drop for Upload {
         transfer.uploading -= 1;
         transfer.problem = transfer.problem.take().or(self.problem.take());
         match self.outcome {
-            Outcome::Saved => transfer.saved += 1,
+            Outcome::Saved => {
+                transfer.saved += 1;
+                transfer.last = self.saved_as.take();
+            }
             Outcome::WrongChecksum if self.file.attempts < MAX_ATTEMPTS => {
                 transfer.received -= self.received;
                 transfer

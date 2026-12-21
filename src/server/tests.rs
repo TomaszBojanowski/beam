@@ -183,6 +183,16 @@ async fn done(updates: &Receiver<Update>) -> (usize, bool) {
     }
 }
 
+/// Where the only file of the transfer has been saved.
+async fn saved_file(updates: &Receiver<Update>) -> Option<PathBuf> {
+    loop {
+        match time::timeout(WAIT, updates.recv()).await.unwrap().unwrap() {
+            Update::Done { file, .. } => return file,
+            Update::Progress(_) => {}
+        }
+    }
+}
+
 async fn finished<T>(task: JoinHandle<T>) -> T {
     time::timeout(WAIT, task).await.unwrap().unwrap()
 }
@@ -260,7 +270,8 @@ async fn a_file_arrives_whole() {
 
     let sent = finished(sending).await.unwrap();
     assert_eq!((sent.saved, sent.accepted), (1, 1));
-    assert_eq!(done(&updates).await, (1, false));
+    let saved = receiver.received().join("photo.jpg");
+    assert_eq!(saved_file(&updates).await, Some(saved));
     assert_eq!(receiver.received_files(), ["photo.jpg"]);
     let arrived = fs::read(receiver.received().join("photo.jpg")).unwrap();
     assert!(arrived == fs::read(&path).unwrap());
