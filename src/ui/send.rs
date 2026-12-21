@@ -94,6 +94,9 @@ impl Payload {
 struct ResultPage {
     page: adw::NavigationPage,
     status: adw::StatusPage,
+    /// Only if something has failed.
+    retry: gtk::Button,
+    done: gtk::Button,
 }
 
 impl Send {
@@ -148,11 +151,14 @@ impl Send {
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
         let transfer = TransferPage::new(&pages, ICON);
-        let done = suggested_button(&gettext("Done"));
-        let status = status_page(None, "", "", &[done.upcast_ref()]);
+        let retry = suggested_button(&gettext("Try Again"));
+        let done = pill_button(&gettext("Done"));
+        let status = status_page(None, "", "", &[retry.upcast_ref(), done.upcast_ref()]);
         let result = ResultPage {
             page: pages.locked_page(&status),
             status,
+            retry,
+            done,
         };
         pages.nav.add(&start);
         let this = Rc::new(Self {
@@ -196,7 +202,16 @@ impl Send {
             this,
             move |_| this.write_text()
         ));
-        done.connect_clicked(clone!(
+        // With the same files, also to another device.
+        this.result.retry.connect_clicked(clone!(
+            #[weak]
+            this,
+            move |_| {
+                this.search();
+                this.pages.nav.pop_to_page(&this.devices);
+            }
+        ));
+        this.result.done.connect_clicked(clone!(
             #[weak]
             this,
             move |_| {
@@ -477,6 +492,7 @@ impl Send {
 
     fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
         let name = &*shown_name(&device.info.alias);
+        let failed = !matches!(&result, Ok(sent) if sent.saved == sent.accepted);
         let (icon, title, description) = match result {
             Ok(Sent {
                 saved, accepted, ..
@@ -535,16 +551,27 @@ impl Send {
                 ("dialog-error-symbolic", title, description)
             }
         };
-        self.show_result(icon, &title, &description);
+        self.show_result(icon, &title, &description, failed);
         if let Some(ui) = self.ui.upgrade() {
             notifications::sent(&ui.app, &title, &description);
-            // The notification has said everything.
-            ui.release_window(true);
+            // The notification has said everything, but only the window can try again.
+            ui.release_window(!failed);
         }
     }
 
-    fn show_result(&self, icon: &str, title: &str, description: &str) {
-        let ResultPage { page, status } = &self.result;
+    fn show_result(&self, icon: &str, title: &str, description: &str, failed: bool) {
+        let ResultPage {
+            page,
+            status,
+            retry,
+            done,
+        } = &self.result;
+        retry.set_visible(failed);
+        if failed {
+            done.remove_css_class("suggested-action");
+        } else {
+            done.add_css_class("suggested-action");
+        }
         page.set_title(title);
         status.set_icon_name(Some(icon));
         status.set_title(title);
