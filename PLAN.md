@@ -57,8 +57,12 @@ Nowe funkcje, zrobione 2026-12-21:
   zostaje w EXIF), więc te dostają dzisiejszą. Beam też wysyła daty swoich plików, także w
   folderach, tak jak oficjalna aplikacja: w UTC, do nanosekundy; biblioteka LocalSend 1.19.1
   zapisuje je co do nanosekundy (sprawdzone w izolowanej sesji).
-- **Przy wydaniu:** zmierzyć pamięć tak samo (`build-aux/porownanie-pamieci.sh`), już z Cairo,
-  i zaktualizować liczby na stronie i w README.
+- **Pomiar przy wydaniu** (`build-aux/porownanie-pamieci.sh --beam-from`, 2026-12-21): Beam 0.2.0
+  i LocalSend 1.19.1, każda aplikacja sama, 2 przebiegi po 5 minut, PSS. W tle: Beam 40,7 i 40,6 MiB,
+  0 wybudzeń, 6 wątków; LocalSend 175,1 i 174,7 MiB, 14 i 14 wybudzeń, 64 wątki. Z oknem: Beam 49,8
+  i 49,7 MiB, LocalSend 184,1 i 185,2 MiB. Wobec 0.1.1 w tle tyle samo (na przemian, w tych samych
+  warunkach: 0.1.1 41,7–41,8 MiB, 0.2.0 41,7–42,0 MiB). Na stronie i w README: 41 i 175 MiB w tle,
+  50 i 185 MiB z oknem, „4 razy lżejszy”.
 
 ### Wydanie 0.3
 
@@ -147,8 +151,8 @@ Przy okazji (pakiet 6 z audytu, niezrobione punkty):
 ## Stan
 
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
-i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20. Następne jest
-wydanie 0.2.
+i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
+2026-12-21. Następne jest wydanie 0.3.
 
 ### Wykrywanie i tożsamość urządzeń
 

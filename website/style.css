@@ -348,7 +348,7 @@ h1 {
 }
 
 .bar-beam .fill {
-    height: calc(var(--bar-max) * 40 / 175);
+    height: calc(var(--bar-max) * 41 / 175);
     background: var(--accent-bg);
 }
 
@@ -357,15 +357,15 @@ h1 {
     background: var(--bar-other);
 }
 
-/* The wake-ups of the processor, under the bars and in their columns. */
-.wakeups {
+/* More numbers of the same measurement, under the bars and in their columns. */
+.indicator {
     margin-top: 1.1rem;
     padding-top: 0.9rem;
     border-top: 1px solid var(--command-border);
     text-align: center;
 }
 
-.wakeups-title {
+.indicator-title {
     margin: 0 0 0.5rem;
     font-weight: 600;
     line-height: 1.35;
@@ -405,7 +405,7 @@ h1 {
     color: var(--muted);
 }
 
-.wakeups-note {
+.indicator-note {
     margin: 0.6rem 0 0;
     font-size: 0.9rem;
     line-height: 1.45;
