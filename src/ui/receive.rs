@@ -5,7 +5,7 @@
 use std::{
     cell::{Cell, RefCell},
     path::PathBuf,
-    rc::Rc,
+    rc::{Rc, Weak},
     sync::atomic::{AtomicU32, Ordering},
     time::Duration,
 };
@@ -16,15 +16,16 @@ use gtk::{glib, glib::clone};
 use tokio::sync::oneshot;
 
 use super::{
-    describe_files, notifications,
+    Ui, describe_files, notifications,
     pages::{Pages, TransferPage},
     pill_button,
     settings::describe_path,
-    shown_name, status_page, suggested_button, text_area,
+    shown_name, star_button, status_page, suggested_button, text_area,
 };
 use crate::{
     event::{Problem, Request, Update},
     i18n::{fill, number},
+    settings::Settings,
 };
 
 const ICON: &str = "folder-download-symbolic";
@@ -135,6 +136,8 @@ struct Shown {
 struct AskPage {
     page: adw::NavigationPage,
     status: adw::StatusPage,
+    /// Marks the device that asks as a favorite.
+    star: gtk::ToggleButton,
     buttons: gtk::Box,
     accept: gtk::Button,
     decline: gtk::Button,
@@ -159,10 +162,13 @@ pub struct Receive {
     transfer: Cell<u32>,
     /// Where the current transfer waits for the user.
     answer: RefCell<Option<async_channel::Sender<bool>>>,
+    /// The fingerprint and the name of the device that asks.
+    asking: RefCell<(String, String)>,
+    ui: Weak<Ui>,
 }
 
 impl Receive {
-    pub fn new(app: &adw::Application, unread: Unread, toasts: adw::ToastOverlay) -> Rc<Self> {
+    pub fn new(ui: &Rc<Ui>, toasts: adw::ToastOverlay) -> Rc<Self> {
         let pages = Pages::default();
         let idle = status_page(Some(ICON), &gettext("Ready to Receive"), "", &[]);
         let first = pages.page(&idle, &gettext("Receive"));
@@ -173,15 +179,18 @@ impl Receive {
         let buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
         buttons.append(&accept);
         buttons.append(&decline);
+        let star = star_button(false);
+        star.set_halign(gtk::Align::Center);
         let status = status_page(
             Some(ICON),
             &gettext("Receive Files?"),
             "",
-            &[buttons.upcast_ref()],
+            &[star.upcast_ref(), buttons.upcast_ref()],
         );
         let ask = AskPage {
             page: pages.locked_page(&status),
             status,
+            star,
             buttons,
             accept,
             decline,
@@ -190,19 +199,33 @@ impl Receive {
         let receiving = TransferPage::new(&pages, ICON);
         let this = Rc::new(Self {
             pages,
-            app: app.clone(),
+            app: ui.app.clone(),
             toasts,
             first,
             idle,
             ask,
             receiving,
-            unread,
+            unread: ui.unread.clone(),
             shown: RefCell::default(),
             waiting: RefCell::default(),
             busy: Cell::default(),
             transfer: Cell::default(),
             answer: RefCell::default(),
+            asking: RefCell::default(),
+            ui: Rc::downgrade(ui),
         });
+        this.ask.star.connect_toggled(clone!(
+            #[weak]
+            this,
+            move |star| {
+                let Some(ui) = this.ui.upgrade() else { return };
+                let (fingerprint, name) = this.asking.borrow().clone();
+                if !ui.set_favorite(&fingerprint, &name, star.is_active()) {
+                    this.toasts
+                        .add_toast(adw::Toast::new(&gettext("Cannot save the preferences")));
+                }
+            }
+        ));
         let unread = this.unread.borrow().clone();
         for page in unread {
             this.push(page);
@@ -218,6 +241,11 @@ impl Receive {
     /// Whether files are coming.
     pub fn is_receiving(&self) -> bool {
         self.busy.get() && self.answer.borrow().is_none()
+    }
+
+    pub fn show_favorites(&self, settings: &Settings) {
+        let favorite = settings.is_favorite(&self.asking.borrow().0);
+        self.ask.star.set_active(favorite);
     }
 
     /// How other devices see us.
@@ -273,9 +301,10 @@ impl Receive {
         self.take_pages_back();
 
         let what = describe_files(files, folder.as_deref());
+        let fingerprint = &device.info.fingerprint;
         let accepted = !ask
             || self
-                .ask_user(transfer, &sender, &what, bytes, &mut reply)
+                .ask_user(transfer, fingerprint, &sender, &what, bytes, &mut reply)
                 .await;
         if reply.send(accepted).is_err() || !accepted {
             self.pages.settled().await;
@@ -341,11 +370,17 @@ impl Receive {
     async fn ask_user(
         self: &Rc<Self>,
         transfer: u32,
+        fingerprint: &str,
         sender: &str,
         what: &str,
         bytes: u64,
         reply: &mut oneshot::Sender<bool>,
     ) -> bool {
+        self.asking
+            .replace((fingerprint.to_owned(), sender.to_owned()));
+        if let Some(ui) = self.ui.upgrade() {
+            self.show_favorites(&ui.settings.borrow());
+        }
         let (answer, answered) = async_channel::bounded(1);
         self.answer.replace(Some(answer));
         for (button, accepted) in [(&self.ask.accept, true), (&self.ask.decline, false)] {

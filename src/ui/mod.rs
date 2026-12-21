@@ -171,6 +171,7 @@ impl Ui {
         if let Some(window) = &*self.window.borrow() {
             window.receive.set_name(&settings.name());
             window.send.show_favorites(&settings);
+            window.receive.show_favorites(&settings);
         }
         self.hold
             .replace(settings.background.then(|| self.app.hold()));

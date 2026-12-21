@@ -24,7 +24,7 @@ impl Window {
     pub fn new(ui: &Rc<Ui>) -> Rc<Self> {
         let toasts = adw::ToastOverlay::new();
         let send = Send::new(ui, toasts.clone());
-        let receive = Receive::new(&ui.app, ui.unread.clone(), toasts.clone());
+        let receive = Receive::new(ui, toasts.clone());
 
         let stack = adw::ViewStack::new();
         stack.add_titled_with_icon(
