@@ -16,10 +16,16 @@ without the Internet and without an account. It is compatible with the
 LocalSend protocol (version 2), so the other device can be a phone, a tablet
 or a computer with the LocalSend app, or another computer with Beam.
 
-Choose files or drag them into the window, then choose a device. Beam shows
-what another device wants to send and receives it only after you accept it.
-Folders arrive as folders, existing files are never overwritten, and a file
-that did not arrive whole is removed.
+Choose files or drag them into the window, then choose a device. In Files,
+“Open With” sends them with Beam too. Beam shows what another device wants to
+send and receives it only after you accept it. Folders arrive as folders,
+existing files are never overwritten, and a file that did not arrive whole is
+removed.
+
+Devices can be marked as favorites with a star. If you turn it on in
+Preferences, Beam accepts files without asking, from favorites or from
+everyone; it knows a favorite by its certificate, not by its name. The last 100
+transfers are in a history, which can be cleared.
 
 Every connection is encrypted. Beam connects only to devices with encryption
 turned on, which is the default in LocalSend, and checks their certificates
@@ -99,14 +105,11 @@ session, `build-aux/sesja.sh`, which cannot touch yours.
 
 ## Coming next
 
-Planned for version 0.3:
+Planned for version 0.4:
 
-- Favorite devices
-- Quick save: receiving without a question, if you turn it on
-- A history of received files
-- Sending files from Files with “Open With”
-- Received text in the clipboard at once, and a button that opens a link
-- A thumbnail of a received photo in its notification
+- Adding a device by its IP address, when it is not found
+- Sending to several devices at once
+- A layout for narrow screens, such as phones with Linux
 
 ## Not yet tried
 
@@ -118,6 +121,9 @@ LocalSend itself. Not yet tried: Android, Windows and macOS.
 - Beam and the LocalSend app use the same port, 53317, so only one of them
   runs on a computer at a time.
 - Beam receives from one device at a time, as the LocalSend app does.
+- Received text goes to the clipboard at once only when the window of Beam has
+  the focus, as Wayland does not let other apps change the clipboard. Otherwise
+  the notification has the button “Copy”.
 - Empty folders are not sent, as the protocol carries only files.
 - After you cancel sending to a phone, the LocalSend app there may keep an
   unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).

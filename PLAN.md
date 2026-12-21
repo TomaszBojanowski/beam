@@ -66,43 +66,31 @@ Nowe funkcje, zrobione 2026-12-21:
 
 ### Wydanie 0.3
 
-Reszta tego, co było zaplanowane na 0.2. Najpierw:
+Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
 
-- **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
-- **Szybki zapis:** automatyczne przyjmowanie bez pytania: wyłączone / tylko od ulubionych / od
-  wszystkich. Domyślnie wyłączone.
-- **Historia odebranych plików:** prosta lista z możliwością otwarcia pliku i folderu oraz
-  wyczyszczenia historii.
-- **Domyślna nazwa urządzenia:** ładna nazwa komputera z Ustawień GNOME (`PrettyHostname`
-  z `org.freedesktop.hostname1`), a dopiero gdy jej brak, nazwa hosta. Nazwa ustawiona ręcznie
-  w Preferencjach zawsze ma pierwszeństwo. Tę kolejność `src/settings.rs` ma od 0.1.0, a Flatpak ma
-  dostęp do `hostname1`. Do zrobienia: test tej kolejności (Preferencje → ładna nazwa → nazwa hosta).
-
-Potem:
-
-- **„Otwórz za pomocą → Beam” w Plikach:** Beam zgłasza się w pliku .desktop do otwierania dowolnych
-  plików (`MimeType`, `%U`). Otwarcie plików przez Beam od razu pokazuje stronę wyboru urządzenia
-  z tymi plikami. Ma działać z Flatpaka bez dodatkowych uprawnień.
-- **Odebrany tekst** trafia od razu do schowka, a powiadomienie mówi „Skopiowano do schowka”. Jeśli
-  tekst to sam link (http lub https), powiadomienie ma przycisk „Otwórz” (przez portal OpenURI).
-- **Powiadomienie o odebranym zdjęciu** pokazuje jego miniaturę i przycisk „Pokaż w folderze”.
-  Miniaturę tworzymy tylko wtedy, gdy przyszło jedno zdjęcie, małą i bez wpływu na pamięć w tle.
-
-Przy okazji (pakiet 6 z audytu, niezrobione punkty):
-
-- **„Spróbuj ponownie”** po nieudanym wysłaniu, z tymi samymi plikami.
-- **Nazwa pliku w prośbie**, gdy jest tylko jeden.
-- **Nazwa komputera** pobierana raz, a nie przy każdym otwarciu okna.
-- **Bez `ashpd`:** około 50 linii przez GIO zamiast 12 bibliotek. Tylko jeśli zależy nam na rozmiarze.
-- **Porządki w kodzie:** podzielić cztery najdłuższe funkcje, nie używać tych samych nazw po stronie
-  wysyłania i odbierania, usunąć drobne resztki (nr 3, 4 i 6 z audytu).
-- **Przy wydaniu:** zmierzyć pamięć tak samo (`build-aux/porownanie-pamieci.sh`) i zaktualizować
-  liczby na stronie i w README.
+- **Ulubione urządzenia:** gwiazdka na liście urządzeń, na stronie „… chce wysłać …” i w grupie
+  „Ulubione” w Preferencjach. Zapamiętane po odcisku certyfikatu; nazwa jest tylko do wyświetlania.
+- **Przyjmowanie bez pytania** (szybki zapis): Nigdy / Od ulubionych / Od wszystkich, domyślnie Nigdy.
+- **Historia odebranych plików** na karcie Odbierz: jeden wpis na przesyłkę, najwyżej 100,
+  `history.json` w katalogu danych.
+- **Domyślna nazwa urządzenia:** kolejność Preferencje → ładna nazwa → nazwa hosta sprawdzona
+  z podstawioną usługą `hostname1`, także w Flatpaku. Nazwa jest pobierana raz.
+- **„Otwórz za pomocą → Beam” w Plikach:** `MimeType=application/octet-stream`, `%U`, w Flatpaku przez
+  portal dokumentów, bez dodatkowych uprawnień. Beam nie staje się domyślną aplikacją.
+- **Odebrany tekst:** GNOME na Waylandzie pozwala zmienić schowek tylko oknu z fokusem (sprawdzone),
+  więc tekst trafia do schowka od razu tylko wtedy, gdy okno jest aktywne. W innym razie powiadomienie
+  ma przycisk „Kopiuj”. Sam link (http lub https) ma też przycisk „Otwórz”.
+- **Powiadomienie o odebranym zdjęciu:** miniatura z `glycin-thumbnailer` (osobny proces, także HEIC),
+  przycięta do kwadratu, bo tylko takie ikony przyjmuje portal, i „Pokaż w folderze”.
+- **„Spróbuj ponownie”** po nieudanym wysłaniu i **nazwa pliku w prośbie**, gdy jest tylko jeden.
+- **Porządki w kodzie:** nr 3, 4 i 6 z audytu.
+- **Bez `ashpd`:** pominięte w 0.3 (decyzja Tomasza z 2026-12-22): 0,8 MB pliku, bez wpływu na pamięć.
 
 ### Wydanie 0.4
 
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
+- Kolejność na liście urządzeń: ulubione na górze (razem z dodawaniem po adresie IP).
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
   sprawdzony przy szerokości 360 px.
 
@@ -152,7 +140,8 @@ Przy okazji (pakiet 6 z audytu, niezrobione punkty):
 
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
 i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
-2026-12-21. Następne jest wydanie 0.3.
+2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest przygotowana,
+ale jeszcze nieopublikowana.
 
 ### Wykrywanie i tożsamość urządzeń
 

@@ -8,7 +8,7 @@
   <summary>Send files between devices</summary>
   <description>
     <p>Beam sends files, folders and text between devices on the same network, without the Internet and without an account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer with the LocalSend app, or another computer with Beam.</p>
-    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and receives it only after you accept it. Folders arrive as folders, existing files are never overwritten, and a file that did not arrive whole is removed.</p>
+    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and receives it only after you accept it, unless you turn on accepting without asking. Folders arrive as folders, existing files are never overwritten, and a file that did not arrive whole is removed.</p>
     <p>Every connection is encrypted, and Beam checks that the other device is the one it has found. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
     <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
   </description>
@@ -59,6 +59,21 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.3.0" date="2026-12-22">
+      <description>
+        <p>Favorite devices, a history of received files, and sending straight from Files.</p>
+        <ul>
+          <li>Mark devices as favorites with a star</li>
+          <li>Accept files without asking, from favorites or from everyone, if you turn it on in Preferences</li>
+          <li>A history of received files: open them, show them in their folder, or clear the list</li>
+          <li>Send files from Files with “Open With”</li>
+          <li>Copy received text from its notification, and open a link in it</li>
+          <li>The notification of a received photo shows the photo</li>
+          <li>Try again with the same files after sending has failed</li>
+          <li>The question shows the name of the file when there is only one</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-21">
       <description>
         <p>Fixes for receiving files.</p>
