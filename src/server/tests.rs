@@ -6,7 +6,7 @@
 
 use std::{
     collections::HashMap,
-    fs,
+    fs::{self, FileTimes},
     net::{Ipv4Addr, TcpListener},
     path::{Path, PathBuf},
     sync::Arc,
@@ -391,6 +391,50 @@ async fn a_file_keeps_its_dates() {
         file.accessed().unwrap(),
         UNIX_EPOCH + Duration::from_secs(1_641_092_645)
     );
+}
+
+#[tokio::test]
+async fn sent_files_keep_their_dates() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let modified = UNIX_EPOCH + Duration::new(1_622_542_830, 123_456_000);
+    let accessed = UNIX_EPOCH + Duration::from_secs(1_641_092_645);
+    // A folder, as Beam sends it: files with the folders in their names.
+    let names = ["Album/a.jpg", "Album/sub/b.txt"];
+    let files: Arc<[File]> = names
+        .iter()
+        .map(|name| {
+            let path = sender.file(&name.replace('/', "-"), 100);
+            let times = FileTimes::new()
+                .set_modified(modified)
+                .set_accessed(accessed);
+            let file = fs::File::options().write(true).open(&path).unwrap();
+            file.set_times(times).unwrap();
+            File {
+                name: (*name).into(),
+                mime: "application/octet-stream".into(),
+                content: Content::Path(path),
+            }
+        })
+        .collect();
+    let (progress, _fractions) = async_channel::unbounded();
+    let sending = sender.client.clone().send(
+        receiver.device(),
+        files,
+        progress,
+        CancellationToken::new(),
+        None,
+    );
+    let sending = tokio::spawn(sending);
+
+    let (updates, _) = accept(request(&events).await);
+    assert_eq!(finished(sending).await.unwrap().saved, 2);
+    assert_eq!(done(&updates).await, (2, false));
+    for name in names {
+        let copy = fs::metadata(receiver.received().join(name)).unwrap();
+        assert_eq!(copy.modified().unwrap(), modified, "{name}");
+        assert_eq!(copy.accessed().unwrap(), accessed, "{name}");
+    }
 }
 
 #[tokio::test]

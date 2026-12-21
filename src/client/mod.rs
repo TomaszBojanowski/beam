@@ -12,11 +12,12 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use async_channel::Sender;
 use futures_util::{StreamExt, future, stream};
+use gtk::glib;
 use reqwest::{
     Body, StatusCode,
     header::{CONTENT_LENGTH, CONTENT_TYPE},
@@ -29,7 +30,8 @@ use crate::{
     event::Device,
     pace::Pace,
     protocol::{
-        DeviceInfo, FileInfo, Identity, MAX_TEXT_LEN, PrepareUploadRequest, PrepareUploadResponse,
+        DeviceInfo, FileInfo, FileMetadata, Identity, MAX_TEXT_LEN, PrepareUploadRequest,
+        PrepareUploadResponse,
     },
     tls,
 };
@@ -261,15 +263,17 @@ impl<'a> Offer<'a> {
         let mut contents = Vec::new();
         for file in files {
             let id = Uuid::new_v4().to_string();
-            let (size, preview) = match &file.content {
+            let (size, preview, metadata) = match &file.content {
                 Content::Path(path) => {
                     let metadata = tokio::fs::metadata(path).await;
-                    (metadata.map_err(unreadable(&file.name))?.len(), None)
+                    let metadata = metadata.map_err(unreadable(&file.name))?;
+                    (metadata.len(), None, dates(&metadata))
                 }
                 // The receiver shows a short text without downloading anything.
                 Content::Text(text) => (
                     text.len() as u64,
                     (text.len() <= MAX_TEXT_LEN).then(|| text.clone()),
+                    None,
                 ),
             };
             let info = FileInfo {
@@ -279,7 +283,7 @@ impl<'a> Offer<'a> {
                 file_type: file.mime.clone(),
                 sha256: None,
                 preview,
-                metadata: None,
+                metadata,
             };
             infos.insert(id.clone(), info);
             contents.push((id, &file.content));
@@ -356,6 +360,26 @@ async fn upload(
         accepted: accepted.len(),
         problem,
     }
+}
+
+/// When the file was changed and read last, so that its copy keeps it.
+fn dates(metadata: &std::fs::Metadata) -> Option<FileMetadata> {
+    let modified = metadata.modified().ok().and_then(rfc3339);
+    let accessed = metadata.accessed().ok().and_then(rfc3339);
+    (modified.is_some() || accessed.is_some()).then_some(FileMetadata { modified, accessed })
+}
+
+/// As the official app writes it: in UTC, to the nanosecond, without the zeros at the end, like
+/// "2021-06-01T10:20:30.123456789Z". Nothing before 1970.
+fn rfc3339(time: SystemTime) -> Option<String> {
+    let since = time.duration_since(UNIX_EPOCH).ok()?;
+    let seconds = glib::DateTime::from_unix_utc(since.as_secs().try_into().ok()?).ok()?;
+    let seconds = seconds.format("%Y-%m-%dT%H:%M:%S").ok()?;
+    let fraction = match since.subsec_nanos() {
+        0 => String::new(),
+        nanos => format!(".{nanos:09}").trim_end_matches('0').to_owned(),
+    };
+    Some(format!("{seconds}{fraction}Z"))
 }
 
 fn unreadable(name: &str) -> impl FnOnce(io::Error) -> Error {
@@ -461,6 +485,24 @@ mod tests {
             mime: "text/plain".into(),
             content: Content::Text("a".repeat(len)),
         }]
+    }
+
+    #[test]
+    fn dates_as_the_official_app_writes_them() {
+        let at = |seconds: u64, nanos: u32| UNIX_EPOCH + Duration::new(seconds, nanos);
+        let cases = [
+            (
+                at(1_622_542_830, 123_456_789),
+                "2021-06-01T10:20:30.123456789Z",
+            ),
+            (at(1_622_542_830, 500_000_000), "2021-06-01T10:20:30.5Z"),
+            (at(1_622_542_830, 0), "2021-06-01T10:20:30Z"),
+            (at(0, 1_000), "1970-01-01T00:00:00.000001Z"),
+        ];
+        for (time, text) in cases {
+            assert_eq!(rfc3339(time).as_deref(), Some(text));
+        }
+        assert_eq!(rfc3339(UNIX_EPOCH - Duration::from_secs(1)), None);
     }
 
     #[tokio::test]
