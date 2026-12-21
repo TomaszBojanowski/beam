@@ -54,8 +54,10 @@ Potem nowe funkcje:
 - **Oryginalne daty plików przy odbiorze** (zrobione 2026-12-21, jeszcze nie wydane). Od wersji 2.1
   protokołu każdy plik w `prepare-upload` może mieć `metadata.modified` i `metadata.accessed` (oba
   nieobowiązkowe, w RFC 3339; oficjalna aplikacja pisze je z nanosekundami). Odebrany plik dostaje
-  je, zanim zniknie „.part”; data, której nie da się odczytać, jest pomijana. Do decyzji: czy Beam
-  ma też wysyłać daty swoich plików.
+  je, zanim zniknie „.part”; data, której nie da się odczytać, jest pomijana. LocalSend na iOS nie
+  podaje dat zdjęć z galerii (data zdjęcia zostaje w EXIF), więc te dostają dzisiejszą. Beam też
+  wysyła daty swoich plików, także w folderach, tak jak oficjalna aplikacja: w UTC, do nanosekundy;
+  biblioteka LocalSend 1.19.1 zapisuje je co do nanosekundy (sprawdzone w izolowanej sesji).
 - **Ulubione urządzenia:** oznaczanie urządzenia jako ulubionego, zapamiętanego po odcisku.
 - **Szybki zapis:** automatyczne przyjmowanie bez pytania: wyłączone / tylko od ulubionych / od
   wszystkich. Domyślnie wyłączone.
