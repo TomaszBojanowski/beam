@@ -9,7 +9,7 @@ mod messages;
 
 use std::net::Ipv4Addr;
 
-pub use identity::{Identity, fingerprint};
+pub use identity::{Identity, fingerprint, hex};
 pub use messages::{
     Announcement, DeviceInfo, DeviceType, FileInfo, FileMetadata, InfoResponse, MAX_TEXT_LEN,
     PrepareUploadRequest, PrepareUploadResponse, Scheme,

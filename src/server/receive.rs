@@ -41,7 +41,7 @@ use crate::{
     event::{Device, Event, Problem, Request, Update},
     memory,
     pace::Pace,
-    protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
+    protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse, hex},
 };
 
 /// How long the user has to answer before the request gets rejected.
@@ -490,11 +490,7 @@ impl Upload {
             return Err(io::Error::other("less data than announced"));
         }
         if let Some(expected) = &self.file.info.sha256 {
-            let actual: String = hasher
-                .finalize()
-                .iter()
-                .map(|byte| format!("{byte:02x}"))
-                .collect();
+            let actual = hex(&hasher.finalize());
             if !actual.eq_ignore_ascii_case(expected) {
                 self.outcome = Outcome::WrongChecksum;
                 return Err(io::Error::other("wrong checksum"));

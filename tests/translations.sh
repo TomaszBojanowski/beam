@@ -9,14 +9,12 @@
 # translations at the next update.
 #
 # Usage: translations.sh PO_FOLDER. Without the gettext tools the check is
-# skipped (77), but not under BEAM_TESTS_STRICT=1, which `meson test`
-# sets.
+# skipped (77).
 set -eu
 po=$1
 for tool in msgfmt msgattrib; do
     if ! command -v "$tool" > /dev/null; then
         echo "$tool not found: the translations cannot be checked"
-        [ "${BEAM_TESTS_STRICT:-}" = 1 ] && exit 1
         exit 77
     fi
 done

@@ -694,7 +694,8 @@ fn explain(error: &Error, name: &str) -> (String, String) {
                 fill(&text, &[("device", name), ("code", &code)]),
             )
         }
-        Error::Unreachable | Error::CancelledByUs => (
+        Error::CancelledByUs => (gettext("Sending canceled"), String::new()),
+        Error::Unreachable => (
             gettext("Cannot Connect"),
             about(gettext(
                 "Check that {device} is in the same network and has LocalSend open",

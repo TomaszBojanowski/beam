@@ -604,7 +604,7 @@ msgstr "Wysyłanie…"
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:515
+#: src/ui/send.rs:515 src/ui/send.rs:697
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
@@ -719,33 +719,33 @@ msgstr "Nie można odczytać pliku"
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:698
+#: src/ui/send.rs:699
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:700
+#: src/ui/send.rs:701
 #, rust-format
 msgid "Check that {device} is in the same network and has LocalSend open"
 msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
 
-#: src/ui/send.rs:721
+#: src/ui/send.rs:722
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:722
+#: src/ui/send.rs:723
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:723
+#: src/ui/send.rs:724
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:724
+#: src/ui/send.rs:725
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:725
+#: src/ui/send.rs:726
 msgid "Server"
 msgstr "Serwer"
 

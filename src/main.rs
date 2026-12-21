@@ -29,9 +29,6 @@ use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
 use settings::Settings;
 use ui::Ui;
 
-const SIGINT: i32 = 2;
-const SIGTERM: i32 = 15;
-
 fn main() -> glib::ExitCode {
     // SAFETY: called first thing in main, before any other thread exists.
     unsafe {
@@ -59,7 +56,7 @@ fn main() -> glib::ExitCode {
         app.connect_activate(move |_| ui.present());
     });
     // Closes the app properly, so that incomplete files are removed.
-    for signal in [SIGINT, SIGTERM] {
+    for signal in [libc::SIGINT, libc::SIGTERM] {
         glib_unix::unix_signal_add_local(
             signal,
             clone!(

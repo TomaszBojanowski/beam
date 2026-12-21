@@ -89,10 +89,11 @@ fn replace(path: &Path, content: &str) -> io::Result<()> {
 
 /// The fingerprint of a certificate in the DER format. Upper case, as in the official app.
 pub fn fingerprint(cert: &[u8]) -> String {
-    Sha256::digest(cert)
-        .iter()
-        .map(|byte| format!("{byte:02X}"))
-        .collect()
+    hex(&Sha256::digest(cert))
+}
+
+pub fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|byte| format!("{byte:02X}")).collect()
 }
 
 fn generate() -> Result<(String, String), rcgen::Error> {
