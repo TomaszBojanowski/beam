@@ -5,6 +5,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    sync::OnceLock,
     time::Duration,
 };
 
@@ -120,11 +121,16 @@ pub fn dir() -> PathBuf {
     glib::user_config_dir().join("beam")
 }
 
-/// The name from the system settings, like "Tom's laptop", or the host name if it is not set.
+/// The name from the system settings, like "Tom's laptop", or the host name if it is not set. The
+/// system is asked until it answers, and then no more: the window would wait for it each time.
 fn computer_name() -> String {
+    static NAME: OnceLock<String> = OnceLock::new();
+    if let Some(name) = NAME.get() {
+        return name.clone();
+    }
     match pretty_hostname() {
-        Ok(name) if !name.is_empty() => name,
-        Ok(_) => glib::host_name().into(),
+        Ok(name) if name.is_empty() => NAME.get_or_init(|| glib::host_name().into()).clone(),
+        Ok(name) => NAME.get_or_init(|| name).clone(),
         Err(e) => {
             log::debug!("Could not read the pretty host name: {e}");
             glib::host_name().into()
