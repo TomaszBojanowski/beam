@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 00:57+0100\n"
+"POT-Creation-Date: 2026-12-21 01:25+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -91,44 +91,40 @@ msgid "A folder arrives as a folder"
 msgstr "Folder dociera jako folder"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:64
-msgid ""
-"Sending to devices with a PIN, the original dates of files, and less memory."
-msgstr ""
-"Wysyłanie do urządzeń z kodem PIN, oryginalne daty plików i mniej pamięci."
+msgid "PIN-protected devices, original file dates and much less memory."
+msgstr "Urządzenia z kodem PIN, oryginalne daty plików i dużo mniej pamięci."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:66
-msgid "Beam asks for the PIN of a phone or computer that requires one"
-msgstr "Beam pyta o kod PIN telefonu lub komputera, który go wymaga"
+msgid "Send files to phones and computers that require a PIN"
+msgstr "Wysyłanie plików do telefonów i komputerów, które wymagają kodu PIN"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:67
-msgid ""
-"Received files keep the dates of the originals, and sent files keep theirs"
-msgstr "Odebrane pliki mają daty oryginałów, a wysłane zachowują swoje"
+msgid "Files keep their original dates, both received and sent"
+msgstr "Pliki zachowują oryginalne daty — zarówno odebrane, jak i wysłane"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:68
-msgid "The open window needs much less memory, as Beam now draws it with Cairo"
-msgstr ""
-"Otwarte okno zajmuje dużo mniej pamięci, bo Beam rysuje je teraz przez Cairo"
+msgid "The open window uses much less memory"
+msgstr "Otwarte okno zajmuje dużo mniej pamięci"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:69
 msgid ""
-"A file that is still arriving has “.part” at the end of its name, so one cut "
-"short never looks whole"
+"Files still arriving end in “.part”, so an interrupted transfer never looks "
+"complete"
 msgstr ""
-"Plik, który jeszcze dociera, ma na końcu nazwy „.part”, więc przerwany nigdy "
-"nie wygląda na cały"
+"Plik, który jeszcze dociera, ma na końcu nazwy „.part”, więc przerwane "
+"przesyłanie nigdy nie wygląda na zakończone"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:70
 msgid ""
-"Names with letters like “ę” from iPhones and Macs are saved as on Linux, so "
-"no two files look the same"
+"Names with accented letters from iPhones and Macs no longer create look-"
+"alike duplicates"
 msgstr ""
-"Nazwy z literami takimi jak „ę” z iPhone’ów i Maców są zapisywane jak na "
-"Linuksie, więc żadne dwa pliki nie wyglądają tak samo"
+"Nazwy z literami ze znakami diakrytycznymi z iPhone’ów i Maców nie tworzą "
+"już podobnie wyglądających duplikatów"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:71
-msgid "A damaged certificate no longer stops Beam from starting"
-msgstr "Uszkodzony certyfikat nie blokuje już uruchomienia Beama"
+msgid "Beam starts even if its certificate is damaged"
+msgstr "Beam uruchamia się nawet z uszkodzonym certyfikatem"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:77
 msgid "More reliable finding of devices, and clearer messages."

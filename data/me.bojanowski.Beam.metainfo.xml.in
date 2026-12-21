@@ -61,14 +61,14 @@
   <releases>
     <release version="0.2.0" date="2026-12-21">
       <description>
-        <p>Sending to devices with a PIN, the original dates of files, and less memory.</p>
+        <p>PIN-protected devices, original file dates and much less memory.</p>
         <ul>
-          <li>Beam asks for the PIN of a phone or computer that requires one</li>
-          <li>Received files keep the dates of the originals, and sent files keep theirs</li>
-          <li>The open window needs much less memory, as Beam now draws it with Cairo</li>
-          <li>A file that is still arriving has “.part” at the end of its name, so one cut short never looks whole</li>
-          <li>Names with letters like “ę” from iPhones and Macs are saved as on Linux, so no two files look the same</li>
-          <li>A damaged certificate no longer stops Beam from starting</li>
+          <li>Send files to phones and computers that require a PIN</li>
+          <li>Files keep their original dates, both received and sent</li>
+          <li>The open window uses much less memory</li>
+          <li>Files still arriving end in “.part”, so an interrupted transfer never looks complete</li>
+          <li>Names with accented letters from iPhones and Macs no longer create look-alike duplicates</li>
+          <li>Beam starts even if its certificate is damaged</li>
         </ul>
       </description>
     </release>
