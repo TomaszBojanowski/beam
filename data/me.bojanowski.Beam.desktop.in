@@ -3,7 +3,7 @@
 [Desktop Entry]
 Name=Beam
 Comment=Send files between devices
-Exec=beam
+Exec=beam %U
 Icon=@app_id@
 Terminal=false
 Type=Application
@@ -11,3 +11,5 @@ Categories=GNOME;GTK;Network;FileTransfer;
 Keywords=file;share;send;receive;transfer;phone;iPhone;Android;LocalSend;
 StartupNotify=true
 X-GNOME-UsesNotifications=true
+# Every type of file is one of these, so Beam is in "Open With" for all of them.
+MimeType=application/octet-stream;

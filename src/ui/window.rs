@@ -153,6 +153,12 @@ impl Window {
         window
     }
 
+    /// Offers the files to devices, as if they were dropped into the window.
+    pub fn offer(&self, files: Vec<gio::File>) {
+        self.stack.set_visible_child_name("send");
+        glib::spawn_future_local(self.send.clone().offer(files));
+    }
+
     /// Goes to the "Receive" tab.
     pub fn show_received(&self) {
         // Dialogs would cover the page.

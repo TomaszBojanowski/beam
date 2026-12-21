@@ -97,6 +97,12 @@ impl Ui {
         self.offer_for_screenshot();
     }
 
+    /// Shows the window with the files, ready to send them.
+    pub fn open(self: &Rc<Self>, files: &[gio::File]) {
+        self.present();
+        self.window().offer(files.to_vec());
+    }
+
     /// Debug builds only: `BEAM_DEBUG_OFFER=/path` is offered to devices as if it was dragged into
     /// the window (`build-aux/zrzuty.sh`).
     #[cfg(debug_assertions)]

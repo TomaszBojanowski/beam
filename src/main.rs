@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gettextrs::{LocaleCategory, bind_textdomain_codeset, bindtextdomain, setlocale, textdomain};
-use gtk::{glib, glib::clone};
+use gtk::{gio, glib, glib::clone};
 
 use network::Network;
 use protocol::{DeviceInfo, DeviceType, Identity, Scheme};
@@ -44,11 +44,18 @@ fn main() -> glib::ExitCode {
 
     let app = adw::Application::builder()
         .application_id(config::APP_ID)
+        .flags(gio::ApplicationFlags::HANDLES_OPEN)
         .build();
     // Only the first instance starts up. When it starts with the session, it is not activated, so
     // there is no window.
     app.connect_startup(|app| {
         let ui = start(app);
+        // From "Open With" in Files.
+        app.connect_open(clone!(
+            #[strong]
+            ui,
+            move |_, files, _| ui.open(files)
+        ));
         app.connect_activate(move |_| ui.present());
     });
     // Closes the app properly, so that incomplete files are removed.
