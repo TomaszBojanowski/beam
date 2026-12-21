@@ -53,16 +53,20 @@
 </div>
 </div>
 <div class="weight">
+<div class="weight-columns">
+<div class="weight-main">
 <p class="weight-title"><strong>4 razy lżejszy</strong> w tle</p>
 <dl class="bars">
-<div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">41&nbsp;MiB</span><span class="fill"></span></dd></div>
-<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175&nbsp;MiB</span><span class="fill"></span></dd></div>
+<div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">41<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
+<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
 </dl>
+</div>
+<div class="weight-more">
 <div class="indicator">
 <p class="indicator-title">Pamięć przy otwartym oknie</p>
 <dl class="counts">
-<div class="count count-beam"><dt>Beam</dt><dd>50&nbsp;MiB</dd></div>
-<div class="count count-other"><dt>LocalSend</dt><dd>185&nbsp;MiB</dd></div>
+<div class="count count-beam"><dt>Beam</dt><dd>50<span class="unit">&nbsp;MiB</span></dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>185<span class="unit">&nbsp;MiB</span></dd></div>
 </dl>
 </div>
 <div class="indicator">
@@ -71,9 +75,14 @@
 <div class="count count-beam"><dt>Beam</dt><dd>0</dd></div>
 <div class="count count-other"><dt>LocalSend</dt><dd>14</dd></div>
 </dl>
-<p class="indicator-note">Beam w tle nie budzi procesora, więc nie zużywa baterii laptopa.</p>
 </div>
-<p class="method">Pamięć samego procesu aplikacji (PSS) i wybudzenia procesora po starcie w tle, bez okna, oraz pamięć przy otwartym oknie, każde mierzone przez 5&nbsp;minut, dwa razy. Beam 0.2.0 i LocalSend 1.19.1, oba z Flatpaka, każda aplikacja sama w świeżej sesji GNOME na Fedorze 45, bez innych aplikacji Flatpak, 21 grudnia 2026. Wątki w tle: Beam 6, LocalSend 64.</p>
+</div>
+</div>
+<p class="indicator-note">Beam w tle nie budzi procesora, więc nie zużywa baterii laptopa.</p>
+<details class="method">
+<summary>Jak to zmierzono</summary>
+<p>Pamięć samego procesu aplikacji (PSS) i wybudzenia procesora po starcie w tle, bez okna, oraz pamięć przy otwartym oknie, każde mierzone przez 5&nbsp;minut, dwa razy. Beam 0.2.0 i LocalSend 1.19.1, oba z Flatpaka, każda aplikacja sama w świeżej sesji GNOME na Fedorze 45, bez innych aplikacji Flatpak, 21 grudnia 2026. Wątki w tle: Beam 6, LocalSend 64.</p>
+</details>
 </div>
 </div>
 </div>

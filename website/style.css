@@ -32,7 +32,7 @@
     /* The bars of the comparison: the other app in GNOME Light 4; the
        taller one. The ground of the steps. */
     --bar-other: #c0bfbc;
-    --bar-max: 8.5rem;
+    --bar-max: 6.5rem;
     --stage-bg: #eef4fc;
     font-family: "Adwaita Sans", Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 106.25%;
@@ -177,9 +177,9 @@ a:hover {
 
 .intro {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
     align-items: center;
-    gap: 2rem 3.5rem;
+    gap: 2rem 3rem;
     padding-top: 1rem;
 }
 
@@ -283,17 +283,20 @@ h1 {
 }
 
 /* The comparison of memory: a column for each app, as tall as its
-   memory, its number above it, and how it was measured. The columns are
-   drawn, the numbers are text (a list of terms and values). */
+   memory, its number above it, and the other numbers of the same
+   measurement beside them, or under them in a narrow card. The columns
+   are drawn, the numbers are text (a list of terms and values). How it
+   was measured opens below. */
 .weight {
-    padding: 1.25rem 1.5rem 1.1rem;
+    container: weight / inline-size;
+    padding: 1rem 1.25rem;
     border-radius: 20px;
     background: var(--command-bg);
     box-shadow: inset 0 0 0 1px var(--command-border);
 }
 
 .weight-title {
-    margin: 0 0 1.25rem;
+    margin: 0 0 0.75rem;
     font-size: 1.05rem;
     line-height: 1.35;
     text-align: center;
@@ -302,7 +305,7 @@ h1 {
 .weight-title strong {
     display: block;
     color: var(--accent);
-    font-size: 1.75rem;
+    font-size: 1.6rem;
     line-height: 1.2;
 }
 
@@ -323,7 +326,7 @@ h1 {
 }
 
 .bar dt {
-    margin-top: 0.5rem;
+    margin-top: 0.4rem;
     font-weight: 700;
 }
 
@@ -331,7 +334,7 @@ h1 {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.3rem;
     margin: 0;
 }
 
@@ -340,6 +343,12 @@ h1 {
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* MiB, smaller than the number. */
+.unit {
+    font-size: 0.7em;
+    font-weight: 700;
 }
 
 .fill {
@@ -359,16 +368,17 @@ h1 {
 
 /* More numbers of the same measurement, under the bars and in their columns. */
 .indicator {
-    margin-top: 1.1rem;
-    padding-top: 0.9rem;
+    margin-top: 0.75rem;
+    padding-top: 0.6rem;
     border-top: 1px solid var(--command-border);
     text-align: center;
 }
 
 .indicator-title {
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.3rem;
     font-weight: 600;
     line-height: 1.35;
+    text-wrap: balance;
 }
 
 .counts {
@@ -391,10 +401,11 @@ h1 {
 
 .count dd {
     margin: 0;
-    font-size: 1.75rem;
+    font-size: 1.6rem;
     font-weight: 800;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .count-beam dd {
@@ -409,30 +420,74 @@ h1 {
     margin: 0.6rem 0 0;
     font-size: 0.9rem;
     line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
 }
 
 .method {
-    margin: 1rem 0 0;
+    margin: 0.6rem 0 0;
     color: var(--muted);
     font-size: 0.8rem;
     line-height: 1.45;
 }
 
+.method summary {
+    width: fit-content;
+    margin: 0 auto;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.method p {
+    margin: 0.4rem 0 0;
+}
+
+/* A wide card: the bars on the left, the other numbers on the right, and
+   under both what is common to them. */
+@container weight (min-width: 24rem) {
+    .weight-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+    }
+
+    .weight-more {
+        padding-left: 1.25rem;
+        border-left: 1px solid var(--command-border);
+    }
+
+    .weight-main {
+        padding-right: 1.25rem;
+    }
+
+    .weight-more .indicator:first-child {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .indicator-note {
+        margin-top: 0.75rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--command-border);
+    }
+}
+
 /* On a narrower screen the comparison goes under the buttons; on a phone
    everything is smaller. */
-@media (max-width: 52rem) {
+@media (max-width: 59rem) {
     .intro {
         grid-template-columns: minmax(0, 1fr);
     }
 
     .weight {
-        max-width: 26rem;
+        max-width: 40rem;
     }
 }
 
 @media (max-width: 40rem) {
     :root {
-        --bar-max: 6.5rem;
+        --bar-max: 5.5rem;
     }
 
     .hero {

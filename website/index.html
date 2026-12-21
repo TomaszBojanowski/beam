@@ -53,16 +53,20 @@
 </div>
 </div>
 <div class="weight">
+<div class="weight-columns">
+<div class="weight-main">
 <p class="weight-title"><strong>4 times lighter</strong> in the background</p>
 <dl class="bars">
-<div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">41&nbsp;MiB</span><span class="fill"></span></dd></div>
-<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175&nbsp;MiB</span><span class="fill"></span></dd></div>
+<div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">41<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
+<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
 </dl>
+</div>
+<div class="weight-more">
 <div class="indicator">
 <p class="indicator-title">Memory with the window open</p>
 <dl class="counts">
-<div class="count count-beam"><dt>Beam</dt><dd>50&nbsp;MiB</dd></div>
-<div class="count count-other"><dt>LocalSend</dt><dd>185&nbsp;MiB</dd></div>
+<div class="count count-beam"><dt>Beam</dt><dd>50<span class="unit">&nbsp;MiB</span></dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>185<span class="unit">&nbsp;MiB</span></dd></div>
 </dl>
 </div>
 <div class="indicator">
@@ -71,9 +75,14 @@
 <div class="count count-beam"><dt>Beam</dt><dd>0</dd></div>
 <div class="count count-other"><dt>LocalSend</dt><dd>14</dd></div>
 </dl>
-<p class="indicator-note">Beam doesn’t wake the processor in the background, so it doesn’t drain your laptop’s battery.</p>
 </div>
-<p class="method">Memory of the app’s own process (PSS) and its processor wake-ups, started in the background without a window, and memory with the window open, each measured for 5&nbsp;minutes, twice. Beam 0.2.0 and LocalSend 1.19.1, both from Flatpak, each app alone in a fresh GNOME session on Fedora 45, with no other Flatpak app running, 21 December 2026. Threads in the background: Beam 6, LocalSend 64.</p>
+</div>
+</div>
+<p class="indicator-note">Beam doesn’t wake the processor in the background, so it doesn’t drain your laptop’s battery.</p>
+<details class="method">
+<summary>How it was measured</summary>
+<p>Memory of the app’s own process (PSS) and its processor wake-ups, started in the background without a window, and memory with the window open, each measured for 5&nbsp;minutes, twice. Beam 0.2.0 and LocalSend 1.19.1, both from Flatpak, each app alone in a fresh GNOME session on Fedora 45, with no other Flatpak app running, 21 December 2026. Threads in the background: Beam 6, LocalSend 64.</p>
+</details>
 </div>
 </div>
 </div>
