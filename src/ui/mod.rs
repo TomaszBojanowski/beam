@@ -12,6 +12,7 @@ mod warm_up;
 mod window;
 
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
     io,
     rc::Rc,
@@ -199,6 +200,7 @@ impl Ui {
                     }));
                 }
                 Event::Text { sender, text } => {
+                    let sender = shown_name(&sender).into_owned();
                     notifications::text(&self.app, &sender);
                     let page = Rc::new(Page::Text { sender, text });
                     self.unread.borrow_mut().push(page.clone());
@@ -509,4 +511,34 @@ fn describe_files(count: usize, folder: Option<&str>) -> String {
     };
     let folder = folder.unwrap_or_default();
     fill(&text, &[("n", &count.to_string()), ("folder", folder)])
+}
+
+/// Names of devices are shown up to this many characters. Real ones are much shorter, but a device
+/// can send any name, and one of 60 kB would keep the notification from showing up.
+const NAME_LIMIT: usize = 100;
+
+/// The name of a device as it is shown: cut short with "…" if it is too long.
+fn shown_name(name: &str) -> Cow<'_, str> {
+    if name.chars().nth(NAME_LIMIT).is_none() {
+        return Cow::Borrowed(name);
+    }
+    let start: String = name.chars().take(NAME_LIMIT - 1).collect();
+    Cow::Owned(start + "…")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn long_names_are_cut_short() {
+        assert_eq!(shown_name("iPhone"), "iPhone");
+        let longest = "ż".repeat(NAME_LIMIT);
+        assert_eq!(shown_name(&longest), longest);
+
+        let long = "ż".repeat(1_000_000);
+        let shown = shown_name(&long);
+        assert_eq!(shown.chars().count(), NAME_LIMIT);
+        assert_eq!(shown, "ż".repeat(NAME_LIMIT - 1) + "…");
+    }
 }

@@ -18,7 +18,7 @@ use gtk::{gio, glib, glib::clone};
 use super::{
     Devices, Ui, describe_files, help, notifications,
     pages::{Pages, TransferPage},
-    pill_button, status_page, suggested_button, text_area,
+    pill_button, shown_name, status_page, suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -372,7 +372,7 @@ impl Send {
             self.list.append(&row);
             row
         });
-        row.set_title(&device.info.alias);
+        row.set_title(&shown_name(&device.info.alias));
         row.set_subtitle(&describe(device));
         drop(rows);
         self.update_devices_stack();
@@ -416,7 +416,7 @@ impl Send {
                     .send(device.clone(), files.clone(), pin.clone());
                 this.transfer.start(
                     &gettext("Waiting for Acceptance…"),
-                    &describe_receiver(&what, &device.info.alias),
+                    &describe_receiver(&what, &shown_name(&device.info.alias)),
                     transfer.cancel,
                 );
                 if attempt == 0 {
@@ -433,7 +433,7 @@ impl Send {
                 // enough of wrong ones.
                 if let Err(error @ (Error::PinRequired | Error::WrongPin)) = &result {
                     let wrong = matches!(error, Error::WrongPin);
-                    pin = ask_pin(&this.pages.nav, &device.info.alias, wrong).await;
+                    pin = ask_pin(&this.pages.nav, &shown_name(&device.info.alias), wrong).await;
                     if pin.is_some() {
                         continue;
                     }
@@ -449,7 +449,7 @@ impl Send {
     }
 
     fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
-        let name = &device.info.alias;
+        let name = &*shown_name(&device.info.alias);
         let (icon, title, description) = match result {
             Ok(Sent {
                 saved, accepted, ..

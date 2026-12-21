@@ -19,7 +19,7 @@ use super::{
     pages::{Pages, TransferPage},
     pill_button,
     settings::describe_path,
-    status_page, suggested_button, text_area,
+    shown_name, status_page, suggested_button, text_area,
 };
 use crate::{
     event::{Problem, Request, Update},
@@ -257,7 +257,7 @@ impl Receive {
             cancel,
             updates,
         } = request;
-        let sender = device.info.alias;
+        let sender = shown_name(&device.info.alias).into_owned();
         let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
         self.transfer.set(transfer);
         if self.busy.replace(true) {
