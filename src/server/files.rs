@@ -138,6 +138,10 @@ pub fn times(metadata: &FileMetadata) -> Option<FileTimes> {
 
 /// A time in ISO 8601. One without a time zone is in UTC, as the official app sends them.
 fn time(text: &str) -> Option<SystemTime> {
+    // Not a date, and GLib would read only what is before it.
+    if text.contains('\0') {
+        return None;
+    }
     let time = glib::DateTime::from_iso8601(text, Some(&glib::TimeZone::utc())).ok()?;
     let micros = time
         .to_unix()
@@ -517,7 +521,14 @@ mod tests {
         let nanoseconds = time("2021-06-01T10:20:30.999999999Z");
         assert_eq!(nanoseconds, Some(at(1_622_542_830, 999_999)));
         assert_eq!(time("1969-12-31T23:59:59Z"), Some(at(-1, 0)));
-        for wrong in ["", "yesterday", "2021-13-01T00:00:00Z"] {
+        for wrong in [
+            "",
+            "yesterday",
+            "2021-13-01T00:00:00Z",
+            "\0",
+            "2021-06-01T10:20:30Z\0",
+            "2021-06-01\0T10:20:30Z",
+        ] {
             assert_eq!(time(wrong), None);
         }
 
