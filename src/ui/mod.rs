@@ -86,6 +86,7 @@ impl Ui {
         ui.set_problem(None);
         ui.apply_settings();
         ui.add_actions();
+        ui.add_notification_actions();
         app.connect_shutdown(notifications::withdraw_all);
         glib::spawn_future_local(ui.clone().handle(events));
         ui
@@ -312,7 +313,7 @@ impl Ui {
         dialog.present(Some(&self.window().widget));
     }
 
-    /// What the menu, the buttons and the notifications do.
+    /// What the menu does.
     fn add_actions(self: &Rc<Self>) {
         let settings = gio::ActionEntry::builder("settings")
             .activate(clone!(
@@ -342,6 +343,19 @@ impl Ui {
                 move |_: &adw::Application, _, _| ui.quit()
             ))
             .build();
+        self.app
+            .add_action_entries([settings, shortcuts, about, quit]);
+        self.app
+            .set_accels_for_action("app.settings", &["<Control>comma"]);
+        self.app
+            .set_accels_for_action("app.shortcuts", &["<Control>question"]);
+        self.app
+            .set_accels_for_action("window.close", &["<Control>w"]);
+        self.app.set_accels_for_action("app.quit", &["<Control>q"]);
+    }
+
+    /// What the notifications do, and the buttons that do the same.
+    fn add_notification_actions(self: &Rc<Self>) {
         let show_received = gio::ActionEntry::builder("show-received")
             .activate(clone!(
                 #[strong(rename_to = ui)]
@@ -420,10 +434,6 @@ impl Ui {
             })
             .build();
         self.app.add_action_entries([
-            settings,
-            shortcuts,
-            about,
-            quit,
             show_received,
             answer,
             copy_text,
@@ -431,13 +441,6 @@ impl Ui {
             open_folder,
             show_in_folder,
         ]);
-        self.app
-            .set_accels_for_action("app.settings", &["<Control>comma"]);
-        self.app
-            .set_accels_for_action("app.shortcuts", &["<Control>question"]);
-        self.app
-            .set_accels_for_action("window.close", &["<Control>w"]);
-        self.app.set_accels_for_action("app.quit", &["<Control>q"]);
     }
 }
 

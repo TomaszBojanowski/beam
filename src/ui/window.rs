@@ -19,6 +19,22 @@ pub struct Window {
     banner: adw::Banner,
 }
 
+/// The switcher goes to the bottom when there is no place for it at the top.
+fn narrow_layout(header: &adw::HeaderBar, switcher_bar: &adw::ViewSwitcherBar) -> adw::Breakpoint {
+    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        400.0,
+        adw::LengthUnit::Sp,
+    ));
+    narrow.add_setter(switcher_bar, "reveal", Some(&true.to_value()));
+    narrow.add_setter(
+        header,
+        "title-widget",
+        Some(&None::<gtk::Widget>.to_value()),
+    );
+    narrow
+}
+
 impl Window {
     /// Creates the window without showing it.
     pub fn new(ui: &Rc<Ui>) -> Rc<Self> {
@@ -76,39 +92,48 @@ impl Window {
             widget.add_css_class("devel");
         }
 
-        let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-            adw::BreakpointConditionLengthType::MaxWidth,
-            400.0,
-            adw::LengthUnit::Sp,
-        ));
-        narrow.add_setter(&switcher_bar, "reveal", Some(&true.to_value()));
-        narrow.add_setter(
-            &header,
-            "title-widget",
-            Some(&None::<gtk::Widget>.to_value()),
-        );
-        widget.add_breakpoint(narrow);
+        widget.add_breakpoint(narrow_layout(&header, &switcher_bar));
 
+        frame_stats::watch(&widget, [&send.pages.nav, &receive.pages.nav]);
+        widget.connect_map(clone!(
+            #[weak]
+            overlay,
+            move |_| warm_up(&overlay)
+        ));
+        let window = Rc::new(Self {
+            widget,
+            send,
+            receive,
+            stack,
+            banner,
+        });
+        window.show_problem(ui.problem.borrow().as_deref());
+        window.accept_drops();
+        window.follow_the_user(ui);
+        window
+    }
+
+    fn accept_drops(self: &Rc<Self>) {
         let drop = gtk::DropTarget::new(gdk::FileList::static_type(), gdk::DragAction::COPY);
         drop.connect_drop(clone!(
-            #[weak]
-            send,
-            #[weak]
-            stack,
+            #[weak(rename_to = window)]
+            self,
             #[upgrade_or]
             false,
             move |_, value, _, _| {
                 let Ok(files) = value.get::<gdk::FileList>() else {
                     return false;
                 };
-                stack.set_visible_child_name("send");
-                glib::spawn_future_local(send.offer(files.files()));
+                window.offer(files.files());
                 true
             }
         ));
-        widget.add_controller(drop);
+        self.widget.add_controller(drop);
+    }
 
-        widget.connect_is_active_notify(clone!(
+    /// What happens when the user looks at the window, and when they close it.
+    fn follow_the_user(&self, ui: &Rc<Ui>) {
+        self.widget.connect_is_active_notify(clone!(
             #[weak(rename_to = app)]
             ui.app,
             move |window| {
@@ -117,7 +142,7 @@ impl Window {
                 }
             }
         ));
-        widget.connect_close_request(clone!(
+        self.widget.connect_close_request(clone!(
             #[weak]
             ui,
             #[upgrade_or]
@@ -135,22 +160,6 @@ impl Window {
                 glib::Propagation::Stop
             }
         ));
-
-        frame_stats::watch(&widget, [&send.pages.nav, &receive.pages.nav]);
-        widget.connect_map(clone!(
-            #[weak]
-            overlay,
-            move |_| warm_up(&overlay)
-        ));
-        let window = Rc::new(Self {
-            widget,
-            send,
-            receive,
-            stack,
-            banner,
-        });
-        window.show_problem(ui.problem.borrow().as_deref());
-        window
     }
 
     /// Puts the text in the clipboard as soon as the window has the focus: before, it cannot.

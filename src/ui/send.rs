@@ -99,6 +99,20 @@ struct ResultPage {
     done: gtk::Button,
 }
 
+impl ResultPage {
+    fn new(pages: &Pages) -> Self {
+        let retry = suggested_button(&gettext("Try Again"));
+        let done = pill_button(&gettext("Done"));
+        let status = status_page(None, "", "", &[retry.upcast_ref(), done.upcast_ref()]);
+        Self {
+            page: pages.locked_page(&status),
+            status,
+            retry,
+            done,
+        }
+    }
+}
+
 impl Send {
     pub fn new(ui: &Rc<Ui>, toasts: adw::ToastOverlay) -> Rc<Self> {
         let choose = suggested_button(&gettext("Choose Files"));
@@ -151,15 +165,7 @@ impl Send {
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
         let transfer = TransferPage::new(&pages, ICON);
-        let retry = suggested_button(&gettext("Try Again"));
-        let done = pill_button(&gettext("Done"));
-        let status = status_page(None, "", "", &[retry.upcast_ref(), done.upcast_ref()]);
-        let result = ResultPage {
-            page: pages.locked_page(&status),
-            status,
-            retry,
-            done,
-        };
+        let result = ResultPage::new(&pages);
         pages.nav.add(&start);
         let this = Rc::new(Self {
             pages,
@@ -183,50 +189,60 @@ impl Send {
             ui: Rc::downgrade(ui),
         });
 
+        this.connect_buttons(&choose, &choose_folder, &write, &search_again);
+        for device in &*this.found.borrow() {
+            this.show_device(device);
+        }
+        this
+    }
+
+    fn connect_buttons(
+        self: &Rc<Self>,
+        choose: &gtk::Button,
+        choose_folder: &gtk::Button,
+        write: &gtk::Button,
+        search_again: &gtk::Button,
+    ) {
         choose.connect_clicked(clone!(
-            #[weak]
-            this,
+            #[weak(rename_to = this)]
+            self,
             move |_| {
                 glib::spawn_future_local(this.clone().choose_files());
             }
         ));
         choose_folder.connect_clicked(clone!(
-            #[weak]
-            this,
+            #[weak(rename_to = this)]
+            self,
             move |_| {
                 glib::spawn_future_local(this.clone().choose_folder());
             }
         ));
         write.connect_clicked(clone!(
-            #[weak]
-            this,
+            #[weak(rename_to = this)]
+            self,
             move |_| this.write_text()
         ));
         // With the same files, also to another device.
-        this.result.retry.connect_clicked(clone!(
-            #[weak]
-            this,
+        self.result.retry.connect_clicked(clone!(
+            #[weak(rename_to = this)]
+            self,
             move |_| {
                 this.search();
                 this.pages.nav.pop_to_page(&this.devices);
             }
         ));
-        this.result.done.connect_clicked(clone!(
-            #[weak]
-            this,
+        self.result.done.connect_clicked(clone!(
+            #[weak(rename_to = this)]
+            self,
             move |_| {
                 this.pages.nav.pop_to_page(&this.start);
             }
         ));
         search_again.connect_clicked(clone!(
-            #[weak]
-            this,
+            #[weak(rename_to = this)]
+            self,
             move |_| this.search()
         ));
-        for device in &*this.found.borrow() {
-            this.show_device(device);
-        }
-        this
     }
 
     pub fn is_busy(&self) -> bool {

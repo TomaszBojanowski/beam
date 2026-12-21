@@ -164,99 +164,23 @@ async fn prepare(
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
 
-    let (pending, mut cancelled) = oneshot::channel();
-    {
-        let mut session = receiver.session();
-        let free = match &*session {
-            None => true,
-            Some(Session::Pending { request, .. }) => request.is_closed(),
-            Some(Session::Active(_)) => false,
-        };
-        if !free {
-            return Err((StatusCode::CONFLICT, "Blocked by another session"));
-        }
-        *session = Some(Session::Pending {
-            ip: peer.ip(),
-            request: pending,
-        });
-    }
-
-    let files = request.files.len();
-    let names = request.files.values().map(|file| file.file_name.as_str());
-    let folder = common_folder(names.clone());
-    let name = (files == 1)
-        .then(|| names.last().and_then(files::file_name))
-        .flatten();
-    let bytes = request
-        .files
-        .values()
-        .fold(0u64, |sum, file| sum.saturating_add(file.size));
-
-    let (reply, answer) = oneshot::channel();
-    let (updates, update_receiver) = async_channel::unbounded();
-    let cancel = receiver.client.closing.child_token();
+    let cancelled = receiver.reserve(peer.ip())?;
     let device = Device {
         info: request.info,
         ip: peer.ip(),
         seen: Instant::now(),
     };
-    receiver.report(Event::Request(Request {
-        device: device.clone(),
-        files,
-        name,
-        folder: folder.clone(),
-        bytes,
-        reply,
-        cancel: cancel.clone(),
-        updates: update_receiver,
-    }));
-    let accepted = tokio::select! {
-        answer = time::timeout(REPLY_TIMEOUT, answer) => matches!(answer, Ok(Ok(true))),
-        _ = &mut cancelled => false,
-        () = cancel.cancelled() => false,
-    };
-    if !accepted {
+    let cancel = receiver.client.closing.child_token();
+    let Some(updates) = receiver
+        .ask(&device, &request.files, cancel.clone(), cancelled)
+        .await
+    else {
         log::debug!("Rejected files from {}", peer.ip());
         return Err(REJECTED);
-    }
-
-    let id = Uuid::new_v4().to_string();
-    let waiting: HashMap<_, _> = request
-        .files
-        .into_iter()
-        .map(|(file_id, info)| {
-            let file = IncomingFile {
-                info,
-                token: Uuid::new_v4().to_string(),
-                attempts: 0,
-            };
-            (file_id, file)
-        })
-        .collect();
-    let response = PrepareUploadResponse {
-        session_id: id.clone(),
-        files: waiting
-            .iter()
-            .map(|(file_id, file)| (file_id.clone(), file.token.clone()))
-            .collect(),
     };
-    *receiver.session() = Some(Session::Active(Incoming {
-        id: id.clone(),
-        ip: peer.ip(),
-        destination: Arc::new(Destination::new(receiver.folder.borrow().clone(), folder)),
-        updates,
-        stop: CancellationToken::new(),
-        waiting,
-        uploading: 0,
-        saved: 0,
-        problem: None,
-        last: None,
-        bytes,
-        received: 0,
-        pace: Pace::default(),
-    }));
+    let response = receiver.accept(peer.ip(), request.files, updates);
     let transfers = receiver.client.transfers.clone();
-    transfers.spawn(receiver.watch(id, device, cancel));
+    transfers.spawn(receiver.watch(response.session_id.clone(), device, cancel));
 
     Ok(Json(response).into_response())
 }
@@ -339,6 +263,101 @@ async fn cancel(
 impl ReceiveState {
     fn session(&self) -> MutexGuard<'_, Option<Session>> {
         self.session.lock().unwrap()
+    }
+
+    /// Only one device at a time can ask and send. Gives what gets closed if the sender gives up.
+    fn reserve(&self, ip: IpAddr) -> Result<oneshot::Receiver<()>, Error> {
+        let mut session = self.session();
+        let free = match &*session {
+            None => true,
+            Some(Session::Pending { request, .. }) => request.is_closed(),
+            Some(Session::Active(_)) => false,
+        };
+        if !free {
+            return Err((StatusCode::CONFLICT, "Blocked by another session"));
+        }
+        let (request, cancelled) = oneshot::channel();
+        *session = Some(Session::Pending { ip, request });
+        Ok(cancelled)
+    }
+
+    /// Asks the user. If they accept, gives where to report what happens with the files.
+    async fn ask(
+        &self,
+        device: &Device,
+        files: &HashMap<String, FileInfo>,
+        cancel: CancellationToken,
+        mut cancelled: oneshot::Receiver<()>,
+    ) -> Option<Sender<Update>> {
+        let mut names = files.values().map(|file| file.file_name.as_str());
+        let folder = common_folder(names.clone());
+        let name = (files.len() == 1)
+            .then(|| names.next().and_then(files::file_name))
+            .flatten();
+        let (reply, answer) = oneshot::channel();
+        let (updates, update_receiver) = async_channel::unbounded();
+        self.report(Event::Request(Request {
+            device: device.clone(),
+            files: files.len(),
+            name,
+            folder,
+            bytes: total(files),
+            reply,
+            cancel: cancel.clone(),
+            updates: update_receiver,
+        }));
+        let accepted = tokio::select! {
+            answer = time::timeout(REPLY_TIMEOUT, answer) => matches!(answer, Ok(Ok(true))),
+            _ = &mut cancelled => false,
+            () = cancel.cancelled() => false,
+        };
+        accepted.then_some(updates)
+    }
+
+    /// Starts the transfer. Each file gets a token, with which it can come.
+    fn accept(
+        &self,
+        ip: IpAddr,
+        files: HashMap<String, FileInfo>,
+        updates: Sender<Update>,
+    ) -> PrepareUploadResponse {
+        let id = Uuid::new_v4().to_string();
+        let bytes = total(&files);
+        let folder = common_folder(files.values().map(|file| file.file_name.as_str()));
+        let waiting: HashMap<_, _> = files
+            .into_iter()
+            .map(|(file_id, info)| {
+                let file = IncomingFile {
+                    info,
+                    token: Uuid::new_v4().to_string(),
+                    attempts: 0,
+                };
+                (file_id, file)
+            })
+            .collect();
+        let response = PrepareUploadResponse {
+            session_id: id.clone(),
+            files: waiting
+                .iter()
+                .map(|(file_id, file)| (file_id.clone(), file.token.clone()))
+                .collect(),
+        };
+        *self.session() = Some(Session::Active(Incoming {
+            id,
+            ip,
+            destination: Arc::new(Destination::new(self.folder.borrow().clone(), folder)),
+            updates,
+            stop: CancellationToken::new(),
+            waiting,
+            uploading: 0,
+            saved: 0,
+            problem: None,
+            last: None,
+            bytes,
+            received: 0,
+            pace: Pace::default(),
+        }));
+        response
     }
 
     fn report(&self, event: Event) {
@@ -426,6 +445,12 @@ impl ReceiveState {
             problem: None,
         })
     }
+}
+
+fn total(files: &HashMap<String, FileInfo>) -> u64 {
+    files
+        .values()
+        .fold(0, |sum, file| sum.saturating_add(file.size))
 }
 
 fn active<'a>(session: &'a mut Option<Session>, id: &str) -> Option<&'a mut Incoming> {

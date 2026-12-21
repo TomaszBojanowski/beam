@@ -14,6 +14,7 @@ use adw::prelude::*;
 use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 use tokio::sync::oneshot;
+use tokio_util::sync::CancellationToken;
 
 use super::{
     Ui, describe_files, notifications,
@@ -144,6 +145,34 @@ struct AskPage {
     decline: gtk::Button,
 }
 
+impl AskPage {
+    fn new(pages: &Pages) -> Self {
+        let accept = suggested_button(&gettext("Accept"));
+        let decline = pill_button(&gettext("Decline"));
+        let buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        buttons.append(&accept);
+        buttons.append(&decline);
+        let star = star_button(false);
+        star.set_halign(gtk::Align::Center);
+        let status = status_page(
+            Some(ICON),
+            &gettext("Receive Files?"),
+            "",
+            &[star.upcast_ref(), buttons.upcast_ref()],
+        );
+        let page = pages.locked_page(&status);
+        page.set_focusable(true);
+        Self {
+            page,
+            status,
+            star,
+            buttons,
+            accept,
+            decline,
+        }
+    }
+}
+
 pub struct Receive {
     pub pages: Pages,
     app: adw::Application,
@@ -192,28 +221,7 @@ impl Receive {
         let first = pages.page(&idle, &gettext("Receive"));
         pages.nav.add(&first);
 
-        let accept = suggested_button(&gettext("Accept"));
-        let decline = pill_button(&gettext("Decline"));
-        let buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        buttons.append(&accept);
-        buttons.append(&decline);
-        let star = star_button(false);
-        star.set_halign(gtk::Align::Center);
-        let status = status_page(
-            Some(ICON),
-            &gettext("Receive Files?"),
-            "",
-            &[star.upcast_ref(), buttons.upcast_ref()],
-        );
-        let ask = AskPage {
-            page: pages.locked_page(&status),
-            status,
-            star,
-            buttons,
-            accept,
-            decline,
-        };
-        ask.page.set_focusable(true);
+        let ask = AskPage::new(&pages);
         let receiving = TransferPage::new(&pages, ICON);
         let this = Rc::new(Self {
             pages,
@@ -329,17 +337,9 @@ impl Receive {
         } = request;
         let sender = shown_name(&device.info.alias).into_owned();
         let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
-        self.transfer.set(transfer);
-        if self.busy.replace(true) {
-            // The previous request has been given up, but its page is still there.
-            self.pages.go_back(&self.top()).await;
-        }
-        self.close_result();
-        self.pages.settled().await;
-        if self.transfer.get() != transfer {
+        if !self.make_way(transfer).await {
             return;
         }
-        self.take_pages_back();
 
         let what = match name {
             Some(name) => fill(&gettext("“{file}”"), &[("file", &shown_file(&name))]),
@@ -352,12 +352,7 @@ impl Receive {
                 .ask_user(transfer, fingerprint, &sender, &what, bytes, &mut reply)
                 .await;
         if reply.send(accepted).is_err() || !accepted {
-            self.pages.settled().await;
-            if self.transfer.get() == transfer {
-                self.pages.nav.pop_to_page(&self.top());
-                self.busy.set(false);
-                self.show_waiting();
-            }
+            self.give_up(transfer).await;
             return;
         }
 
@@ -371,31 +366,7 @@ impl Receive {
         );
         self.pages.push(&self.receiving.page).await;
 
-        let (mut result, mut problem, mut file) = (None, None, None);
-        // Closes when the transfer ends, also if the sender has disappeared.
-        while let Ok(update) = updates.recv().await {
-            match update {
-                Update::Progress(fraction) => self.receiving.set_progress(&title, fraction),
-                Update::Done {
-                    saved,
-                    folder,
-                    file: only,
-                    problem: reason,
-                } => {
-                    result = (saved > 0).then_some((saved, folder));
-                    problem = reason;
-                    file = only;
-                }
-            }
-        }
-        let (saved, folder) = result.unzip();
-        let outcome = Outcome {
-            saved: saved.unwrap_or_default(),
-            files,
-            cancelled: cancel.is_cancelled(),
-            folder,
-            problem,
-        };
+        let (outcome, file) = self.follow(&title, &updates, files, &cancel).await;
         if let Some(folder) = &outcome.folder {
             let time = SystemTime::now().duration_since(UNIX_EPOCH);
             self.remember(Received {
@@ -428,6 +399,68 @@ impl Receive {
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
         self.busy.set(false);
+    }
+
+    /// Clears what is left of the previous transfer. False if a newer one has come in the meantime.
+    async fn make_way(self: &Rc<Self>, transfer: u32) -> bool {
+        self.transfer.set(transfer);
+        if self.busy.replace(true) {
+            // The previous request has been given up, but its page is still there.
+            self.pages.go_back(&self.top()).await;
+        }
+        self.close_result();
+        self.pages.settled().await;
+        if self.transfer.get() != transfer {
+            return false;
+        }
+        self.take_pages_back();
+        true
+    }
+
+    /// Goes back to waiting, if there is no newer transfer.
+    async fn give_up(self: &Rc<Self>, transfer: u32) {
+        self.pages.settled().await;
+        if self.transfer.get() == transfer {
+            self.pages.nav.pop_to_page(&self.top());
+            self.busy.set(false);
+            self.show_waiting();
+        }
+    }
+
+    /// Shows the progress until the transfer ends. Gives how, and the file, if there is only one.
+    async fn follow(
+        &self,
+        title: &str,
+        updates: &async_channel::Receiver<Update>,
+        files: usize,
+        cancel: &CancellationToken,
+    ) -> (Outcome, Option<PathBuf>) {
+        let (mut result, mut problem, mut file) = (None, None, None);
+        // Closes when the transfer ends, also if the sender has disappeared.
+        while let Ok(update) = updates.recv().await {
+            match update {
+                Update::Progress(fraction) => self.receiving.set_progress(title, fraction),
+                Update::Done {
+                    saved,
+                    folder,
+                    file: only,
+                    problem: reason,
+                } => {
+                    result = (saved > 0).then_some((saved, folder));
+                    problem = reason;
+                    file = only;
+                }
+            }
+        }
+        let (saved, folder) = result.unzip();
+        let outcome = Outcome {
+            saved: saved.unwrap_or_default(),
+            files,
+            cancelled: cancel.is_cancelled(),
+            folder,
+            problem,
+        };
+        (outcome, file)
     }
 
     fn remember(self: &Rc<Self>, received: Received) {
