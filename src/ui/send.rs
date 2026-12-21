@@ -670,14 +670,38 @@ fn describe(device: &Device) -> String {
             DeviceType::Headless => gettext("Terminal"),
             DeviceType::Server => gettext("Server"),
         });
+    let model = device.info.device_model.as_deref().map(shown_name);
     let ip = device.ip.to_string();
-    [
-        device.info.device_model.as_deref(),
-        type_name.as_deref(),
-        Some(&ip),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>()
-    .join(" · ")
+    [model.as_deref(), type_name.as_deref(), Some(&ip)]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{net::Ipv4Addr, time::Instant};
+
+    use super::*;
+    use crate::protocol::{DeviceInfo, Scheme};
+
+    #[test]
+    fn long_models_are_cut_short() {
+        let device = Device {
+            info: DeviceInfo {
+                alias: "Phone".into(),
+                version: "2.1".into(),
+                device_model: Some("x".repeat(1000)),
+                device_type: None,
+                fingerprint: String::new(),
+                port: 53317,
+                protocol: Scheme::Https,
+                download: false,
+            },
+            ip: Ipv4Addr::new(10, 0, 0, 2).into(),
+            seen: Instant::now(),
+        };
+        assert_eq!(describe(&device), "x".repeat(99) + "… · 10.0.0.2");
+    }
 }

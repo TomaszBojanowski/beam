@@ -513,11 +513,11 @@ fn describe_files(count: usize, folder: Option<&str>) -> String {
     fill(&text, &[("n", &count.to_string()), ("folder", folder)])
 }
 
-/// Names of devices are shown up to this many characters. Real ones are much shorter, but a device
-/// can send any name, and one of 60 kB would keep the notification from showing up.
+/// Names and models of devices are shown up to this many characters. Real ones are much shorter,
+/// but a device can send anything, and a name of megabytes would go whole into a notification.
 const NAME_LIMIT: usize = 100;
 
-/// The name of a device as it is shown: cut short with "…" if it is too long.
+/// The name or model of a device as it is shown: cut short with "…" if it is too long.
 fn shown_name(name: &str) -> Cow<'_, str> {
     if name.chars().nth(NAME_LIMIT).is_none() {
         return Cow::Borrowed(name);
