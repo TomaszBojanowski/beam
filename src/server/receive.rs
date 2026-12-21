@@ -66,7 +66,7 @@ pub fn routes(events: Sender<Event>, folder: watch::Receiver<PathBuf>, client: C
         )
         .route("/api/localsend/v2/upload", post(upload))
         .route("/api/localsend/v2/cancel", post(cancel))
-        .with_state(Receiver {
+        .with_state(ReceiveState {
             events,
             folder,
             session: Arc::default(),
@@ -75,7 +75,7 @@ pub fn routes(events: Sender<Event>, folder: watch::Receiver<PathBuf>, client: C
 }
 
 #[derive(Clone)]
-struct Receiver {
+struct ReceiveState {
     events: Sender<Event>,
     folder: watch::Receiver<PathBuf>,
     /// Only one at a time.
@@ -90,10 +90,10 @@ enum Session {
         ip: IpAddr,
         request: oneshot::Sender<()>,
     },
-    Active(Transfer),
+    Active(Incoming),
 }
 
-struct Transfer {
+struct Incoming {
     id: String,
     ip: IpAddr,
     /// Stays the same even if the user chooses another folder during the transfer.
@@ -102,7 +102,7 @@ struct Transfer {
     /// Interrupts files that are being uploaded.
     stop: CancellationToken,
     /// Accepted files that are not being uploaded yet.
-    waiting: HashMap<String, File>,
+    waiting: HashMap<String, IncomingFile>,
     uploading: usize,
     saved: usize,
     problem: Option<Problem>,
@@ -114,14 +114,14 @@ struct Transfer {
 }
 
 #[derive(Clone)]
-struct File {
+struct IncomingFile {
     info: FileInfo,
     token: String,
     attempts: u8,
 }
 
 async fn prepare_upload(
-    State(receiver): State<Receiver>,
+    State(receiver): State<ReceiveState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Extension(tls): Extension<Arc<TlsInfo>>,
     request: Result<Json<PrepareUploadRequest>, JsonRejection>,
@@ -134,7 +134,7 @@ async fn prepare_upload(
 }
 
 async fn prepare(
-    receiver: Receiver,
+    receiver: ReceiveState,
     peer: SocketAddr,
     tls: Arc<TlsInfo>,
     request: Result<Json<PrepareUploadRequest>, JsonRejection>,
@@ -225,7 +225,7 @@ async fn prepare(
         .files
         .into_iter()
         .map(|(file_id, info)| {
-            let file = File {
+            let file = IncomingFile {
                 info,
                 token: Uuid::new_v4().to_string(),
                 attempts: 0,
@@ -240,7 +240,7 @@ async fn prepare(
             .map(|(file_id, file)| (file_id.clone(), file.token.clone()))
             .collect(),
     };
-    *receiver.session() = Some(Session::Active(Transfer {
+    *receiver.session() = Some(Session::Active(Incoming {
         id: id.clone(),
         ip: peer.ip(),
         destination: Arc::new(Destination::new(receiver.folder.borrow().clone(), folder)),
@@ -270,7 +270,7 @@ struct UploadQuery {
 }
 
 async fn upload(
-    State(receiver): State<Receiver>,
+    State(receiver): State<ReceiveState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(query): Query<UploadQuery>,
     body: Body,
@@ -292,7 +292,7 @@ async fn upload(
         Err(e) => {
             log::warn!("Could not receive {:?}: {e}", upload.file.info.file_name);
             Err(match upload.outcome {
-                Outcome::WrongChecksum => (
+                UploadOutcome::WrongChecksum => (
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "Checksum mismatch (sha256)",
                 ),
@@ -312,7 +312,7 @@ struct CancelQuery {
 }
 
 async fn cancel(
-    State(receiver): State<Receiver>,
+    State(receiver): State<ReceiveState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Query(query): Query<CancelQuery>,
 ) {
@@ -336,7 +336,7 @@ async fn cancel(
     }
 }
 
-impl Receiver {
+impl ReceiveState {
     fn session(&self) -> MutexGuard<'_, Option<Session>> {
         self.session.lock().unwrap()
     }
@@ -421,14 +421,14 @@ impl Receiver {
             stop: transfer.stop.clone(),
             partial: None,
             received: 0,
-            outcome: Outcome::Failed,
+            outcome: UploadOutcome::Failed,
             saved_as: None,
             problem: None,
         })
     }
 }
 
-fn active<'a>(session: &'a mut Option<Session>, id: &str) -> Option<&'a mut Transfer> {
+fn active<'a>(session: &'a mut Option<Session>, id: &str) -> Option<&'a mut Incoming> {
     match session {
         Some(Session::Active(transfer)) if transfer.id == id => Some(transfer),
         _ => None,
@@ -438,23 +438,23 @@ fn active<'a>(session: &'a mut Option<Session>, id: &str) -> Option<&'a mut Tran
 /// A file being received. Cleans up when dropped, as this can happen at any point if the sender
 /// disconnects.
 struct Upload {
-    receiver: Receiver,
+    receiver: ReceiveState,
     session_id: String,
     file_id: String,
-    file: File,
+    file: IncomingFile,
     destination: Arc<Destination>,
     stop: CancellationToken,
     /// Until it is complete.
     partial: Option<Partial>,
     received: u64,
-    outcome: Outcome,
+    outcome: UploadOutcome,
     saved_as: Option<PathBuf>,
     /// If the file could not be saved.
     problem: Option<Problem>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Outcome {
+enum UploadOutcome {
     Saved,
     WrongChecksum,
     Failed,
@@ -492,7 +492,7 @@ impl Upload {
         if let Some(expected) = &self.file.info.sha256 {
             let actual = hex(&hasher.finalize());
             if !actual.eq_ignore_ascii_case(expected) {
-                self.outcome = Outcome::WrongChecksum;
+                self.outcome = UploadOutcome::WrongChecksum;
                 return Err(io::Error::other("wrong checksum"));
             }
         }
@@ -506,7 +506,7 @@ impl Upload {
         }
         let finished = self.destination.finish(partial);
         let path = self.disk(finished)?;
-        self.outcome = Outcome::Saved;
+        self.outcome = UploadOutcome::Saved;
         self.saved_as = Some(path.clone());
         Ok(path)
     }
@@ -537,7 +537,7 @@ impl Upload {
 
 impl Drop for Upload {
     fn drop(&mut self) {
-        if self.outcome != Outcome::Saved
+        if self.outcome != UploadOutcome::Saved
             && let Some(partial) = &self.partial
             && let Err(e) = self.destination.remove(&partial.path)
         {
@@ -551,11 +551,11 @@ impl Drop for Upload {
         transfer.uploading -= 1;
         transfer.problem = transfer.problem.take().or(self.problem.take());
         match self.outcome {
-            Outcome::Saved => {
+            UploadOutcome::Saved => {
                 transfer.saved += 1;
                 transfer.last = self.saved_as.take();
             }
-            Outcome::WrongChecksum if self.file.attempts < MAX_ATTEMPTS => {
+            UploadOutcome::WrongChecksum if self.file.attempts < MAX_ATTEMPTS => {
                 transfer.received -= self.received;
                 transfer
                     .waiting
