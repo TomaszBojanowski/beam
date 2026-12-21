@@ -8,6 +8,10 @@ description = "Send files between devices, compatible with the LocalSend protoco
 license = "GPL-3.0-or-later"
 publish = false
 
+# It does not know that the library of gettext-rs is called gettextrs.
+[package.metadata.cargo-machete]
+ignored = ["gettext-rs"]
+
 [dependencies]
 adw = { package = "libadwaita", version = "0.9", features = ["v1_8"] }
 ashpd = { version = "0.14", default-features = false, features = ["async-io", "background"] }
