@@ -281,6 +281,13 @@ impl Receive {
         self.ask.star.set_active(favorite);
     }
 
+    /// Only a window with the focus can do it.
+    pub fn copy(&self, text: &str) {
+        self.toasts.clipboard().set_text(text);
+        self.toasts
+            .add_toast(adw::Toast::new(&gettext("Text copied")));
+    }
+
     /// How other devices see us.
     pub fn set_name(&self, name: &str) {
         let description = fill(&gettext("Visible as “{name}”"), &[("name", name)]);
@@ -585,17 +592,26 @@ impl Receive {
                 view.set_cursor_visible(false);
                 view.buffer().set_text(text);
                 let copy = suggested_button(&gettext("Copy"));
-                let text = text.clone();
-                let toasts = self.toasts.clone();
-                copy.connect_clicked(move |button| {
-                    button.clipboard().set_text(&text);
-                    toasts.add_toast(adw::Toast::new(&gettext("Text copied")));
-                });
+                copy.connect_clicked(clone!(
+                    #[weak(rename_to = this)]
+                    self,
+                    #[strong]
+                    text,
+                    move |_| this.copy(&text)
+                ));
+                let mut buttons = vec![frame.upcast(), copy.upcast()];
+                if let Some(link) = link(text) {
+                    let open = pill_button(&gettext("Open"));
+                    open.set_action_target_value(Some(&link.to_variant()));
+                    open.set_action_name(Some("app.open-link"));
+                    buttons.push(open.upcast());
+                }
+                buttons.push(done.upcast());
                 status_page(
                     None,
                     &gettext("Text Received"),
                     &fill(&gettext("From: {device}"), &[("device", sender)]),
-                    &[frame.upcast_ref(), copy.upcast_ref(), done.upcast_ref()],
+                    &buttons.iter().collect::<Vec<&gtk::Widget>>(),
                 )
             }
             Page::Result(outcome) => {
@@ -657,5 +673,41 @@ impl Receive {
         let visible = self.pages.nav.visible_page();
         pages.extend(visible.filter(|page| !pages.contains(page)));
         self.pages.nav.replace(&pages);
+    }
+}
+
+/// The text, if it is only a link that a browser opens.
+pub fn link(text: &str) -> Option<&str> {
+    let text = text.trim();
+    let uri = glib::Uri::parse(text, glib::UriFlags::NONE).ok()?;
+    let web = matches!(uri.scheme().as_str(), "http" | "https");
+    let host = uri.host().is_some_and(|host| !host.is_empty());
+    (web && host && !text.contains(char::is_whitespace)).then_some(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_web_links_are_links() {
+        assert_eq!(
+            link(" https://beam.bojanowski.me/pl/?a=1#b \n"),
+            Some("https://beam.bojanowski.me/pl/?a=1#b")
+        );
+        assert_eq!(link("HTTP://example.com"), Some("HTTP://example.com"));
+        for text in [
+            "",
+            "beam.bojanowski.me",
+            "zobacz https://example.com",
+            "https://example.com i więcej",
+            "https://",
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "ftp://example.com",
+            "smb://komputer/folder",
+        ] {
+            assert_eq!(link(text), None, "{text}");
+        }
     }
 }

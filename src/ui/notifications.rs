@@ -54,13 +54,22 @@ pub fn result(app: &adw::Application, title: &str, body: Option<&str>, folder: O
     show(app, RESULT, &notification);
 }
 
-pub fn text(app: &adw::Application, sender: &str) {
+/// The text can be copied only by the window: Wayland lets only a window with the focus do it.
+pub fn text(app: &adw::Application, sender: &str, link: Option<&str>) {
     let notification = gio::Notification::new(&gettext("Text Received"));
     notification.set_body(Some(&fill(
         &gettext("From: {device}"),
         &[("device", sender)],
     )));
     notification.set_default_action(SHOW_RECEIVED);
+    notification.add_button(&gettext("Copy"), "app.copy-text");
+    if let Some(link) = link {
+        notification.add_button_with_target_value(
+            &gettext("Open"),
+            "app.open-link",
+            Some(&link.to_variant()),
+        );
+    }
     show(app, TEXT, &notification);
 }
 

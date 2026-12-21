@@ -209,7 +209,12 @@ impl Ui {
                 }
                 Event::Text { sender, text } => {
                     let sender = shown_name(&sender).into_owned();
-                    notifications::text(&self.app, &sender);
+                    notifications::text(&self.app, &sender, receive::link(&text));
+                    if let Some(window) = &*self.window.borrow()
+                        && window.widget.is_active()
+                    {
+                        window.receive.copy(&text);
+                    }
                     let page = Rc::new(Page::Text { sender, text });
                     self.unread.borrow_mut().push(page.clone());
                     if let Some(window) = &*self.window.borrow() {
@@ -361,6 +366,42 @@ impl Ui {
                 }
             ))
             .build();
+        // The newest text, from its notification.
+        let copy_text = gio::ActionEntry::builder("copy-text")
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, _| {
+                    let newest = ui
+                        .unread
+                        .borrow()
+                        .iter()
+                        .rev()
+                        .find_map(|page| match &**page {
+                            Page::Text { text, .. } => Some(text.clone()),
+                            Page::Result(_) => None,
+                        });
+                    if let Some(text) = newest {
+                        let window = ui.window();
+                        window.show_received();
+                        ui.present();
+                        window.copy_when_active(text);
+                    }
+                }
+            ))
+            .build();
+        let open_link = gio::ActionEntry::builder("open-link")
+            .parameter_type(Some(&String::static_variant_type()))
+            .activate(|app: &adw::Application, _, parameter| {
+                // Other apps can use the action too.
+                if let Some(link) = parameter
+                    .and_then(glib::Variant::str)
+                    .and_then(receive::link)
+                {
+                    open_link(app, link);
+                }
+            })
+            .build();
         let open_folder = gio::ActionEntry::builder("open-folder")
             .parameter_type(Some(&String::static_variant_type()))
             .activate(|app: &adw::Application, _, parameter| {
@@ -376,6 +417,8 @@ impl Ui {
             quit,
             show_received,
             answer,
+            copy_text,
+            open_link,
             open_folder,
         ]);
         self.app
@@ -416,6 +459,15 @@ async fn ask_to_interrupt(window: &adw::ApplicationWindow) -> bool {
     ]);
     dialog.set_response_appearance("interrupt", adw::ResponseAppearance::Destructive);
     dialog.choose_future(Some(window)).await == "interrupt"
+}
+
+fn open_link(app: &adw::Application, link: &str) {
+    let window = app.active_window().filter(|window| window.is_visible());
+    gtk::UriLauncher::new(link).launch(window.as_ref(), gio::Cancellable::NONE, |result| {
+        if let Err(e) = result {
+            log::warn!("Could not open a link: {e}");
+        }
+    });
 }
 
 fn open_folder(app: &adw::Application, folder: &gio::File) {

@@ -2,7 +2,7 @@
 
 //! The window: two tabs, and each step in them is a separate page.
 
-use std::rc::Rc;
+use std::{cell::Cell, rc::Rc};
 
 use adw::prelude::*;
 use gettextrs::gettext;
@@ -151,6 +151,30 @@ impl Window {
         });
         window.show_problem(ui.problem.borrow().as_deref());
         window
+    }
+
+    /// Puts the text in the clipboard as soon as the window has the focus: before, it cannot.
+    pub fn copy_when_active(&self, text: String) {
+        if self.widget.is_active() {
+            self.receive.copy(&text);
+            return;
+        }
+        let handler = Rc::new(Cell::new(None));
+        let id = self.widget.connect_is_active_notify(clone!(
+            #[weak(rename_to = receive)]
+            self.receive,
+            #[strong]
+            handler,
+            move |window| {
+                if window.is_active() {
+                    receive.copy(&text);
+                    if let Some(id) = handler.take() {
+                        window.disconnect(id);
+                    }
+                }
+            }
+        ));
+        handler.set(Some(id));
     }
 
     /// Offers the files to devices, as if they were dropped into the window.
