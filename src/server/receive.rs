@@ -39,6 +39,7 @@ use super::{
 use crate::{
     client::Client,
     event::{Device, Event, Problem, Request, Update},
+    memory,
     pace::Pace,
     protocol::{FileInfo, PrepareUploadRequest, PrepareUploadResponse},
 };
@@ -121,6 +122,19 @@ async fn prepare_upload(
     State(receiver): State<Receiver>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Extension(tls): Extension<Arc<TlsInfo>>,
+    request: Result<Json<PrepareUploadRequest>, JsonRejection>,
+) -> Result<Response, Error> {
+    let response = prepare(receiver, peer, tls, request).await;
+    // The request can be up to 64 MiB, also from a device that is turned away. Of it, only what an
+    // accepted transfer needs is still in use.
+    memory::release();
+    response
+}
+
+async fn prepare(
+    receiver: Receiver,
+    peer: SocketAddr,
+    tls: Arc<TlsInfo>,
     request: Result<Json<PrepareUploadRequest>, JsonRejection>,
 ) -> Result<Response, Error> {
     let request = match request {

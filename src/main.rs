@@ -8,6 +8,7 @@ mod event;
 mod files;
 mod frame_stats;
 mod i18n;
+mod memory;
 mod network;
 mod pace;
 mod protocol;

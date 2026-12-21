@@ -26,6 +26,7 @@ use crate::{
     config,
     event::{Device, Event},
     i18n::{fill, number},
+    memory,
     network::Network,
     settings::Settings,
 };
@@ -126,12 +127,9 @@ impl Ui {
                 || (!seen && window.send.has_pages())
         });
         if !needed && self.window.take().is_some() {
-            // Drawing takes most of the memory of Beam. It is free now, but the allocator would keep
-            // it. In a moment, as the window may still be in use here.
-            glib::idle_add_local_once(|| {
-                // SAFETY: it can be called at any time, from any thread.
-                unsafe { libc::malloc_trim(0) };
-            });
+            // Drawing takes most of the memory of Beam. It is free now; in a moment, as the window
+            // may still be in use here.
+            glib::idle_add_local_once(memory::release);
         }
     }
 
