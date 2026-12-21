@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 00:27+0100\n"
+"POT-Creation-Date: 2026-12-22 00:36+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -371,29 +371,29 @@ msgstr "Odrzuć"
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:57 src/ui/receive.rs:470
+#: src/ui/notifications.rs:57 src/ui/receive.rs:474
 msgid "Show in Folder"
 msgstr "Pokaż w folderze"
 
-#: src/ui/notifications.rs:58 src/ui/receive.rs:624
+#: src/ui/notifications.rs:58 src/ui/receive.rs:628
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
 #. / The text can be copied only by the window: Wayland lets only a window with the focus do it.
-#: src/ui/notifications.rs:70 src/ui/receive.rs:618
+#: src/ui/notifications.rs:70 src/ui/receive.rs:622
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:72 src/ui/receive.rs:619
+#: src/ui/notifications.rs:72 src/ui/receive.rs:623
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/notifications.rs:76 src/ui/receive.rs:600
+#: src/ui/notifications.rs:76 src/ui/receive.rs:604
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/notifications.rs:79 src/ui/receive.rs:610
+#: src/ui/notifications.rs:79 src/ui/receive.rs:614
 msgid "Open"
 msgstr "Otwórz"
 
@@ -490,32 +490,37 @@ msgstr "Skopiowano tekst"
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
-#: src/ui/receive.rs:360
+#: src/ui/receive.rs:345
+#, rust-format
+msgid "“{file}”"
+msgstr "„{file}”"
+
+#: src/ui/receive.rs:364
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
 #. Translators: {what} is “3 files”.
-#: src/ui/receive.rs:362
+#: src/ui/receive.rs:366
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
-#: src/ui/receive.rs:497
+#: src/ui/receive.rs:501
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
-#. Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:529
+#. Translators: {what} is ““contract.pdf””, “3 files” or “3 files in the folder “Holidays””.
+#: src/ui/receive.rs:533
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:584 src/ui/send.rs:155
+#: src/ui/receive.rs:588 src/ui/send.rs:155
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:596
+#: src/ui/receive.rs:600
 msgid "Received Text"
 msgstr "Odebrany tekst"
 

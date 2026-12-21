@@ -38,6 +38,8 @@ pub enum Event {
 pub struct Request {
     pub device: Device,
     pub files: usize,
+    /// The name of the file, if there is only one.
+    pub name: Option<String>,
     /// The name of the folder that contains all the files, if there is one.
     pub folder: Option<String>,
     pub bytes: u64,

@@ -320,6 +320,7 @@ impl Receive {
         let Request {
             device,
             files,
+            name,
             folder,
             bytes,
             mut reply,
@@ -340,7 +341,10 @@ impl Receive {
         }
         self.take_pages_back();
 
-        let what = describe_files(files, folder.as_deref());
+        let what = match name {
+            Some(name) => fill(&gettext("“{file}”"), &[("file", &shown_file(&name))]),
+            None => describe_files(files, folder.as_deref()),
+        };
         let folder_name = folder;
         let fingerprint = &device.info.fingerprint;
         let accepted = !ask
@@ -525,7 +529,7 @@ impl Receive {
             button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
             button.set_action_name(Some("app.answer"));
         }
-        // Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
+        // Translators: {what} is ““contract.pdf””, “3 files” or “3 files in the folder “Holidays””.
         let body = gettext("{device} wants to send {what} ({size})");
         let size = glib::format_size(bytes);
         let body = fill(
@@ -682,6 +686,21 @@ impl Receive {
     }
 }
 
+/// The name of a file as it is shown in the question. The end stays, as it says what the file is.
+/// Characters that change the direction of writing could make "exe" look like something else.
+fn shown_file(name: &str) -> String {
+    const START: usize = 60;
+    const END: usize = 30;
+    let direction = |c: &char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
+    let name: Vec<char> = name.chars().filter(|c| !direction(c)).collect();
+    if name.len() <= START + END {
+        return name.into_iter().collect();
+    }
+    let start = name[..START].iter();
+    let end = name[name.len() - END..].iter();
+    start.chain(&['…']).chain(end).collect()
+}
+
 /// The text, if it is only a link that a browser opens.
 pub fn link(text: &str) -> Option<&str> {
     let text = text.trim();
@@ -694,6 +713,15 @@ pub fn link(text: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_shows_what_it_is() {
+        assert_eq!(shown_file("umowa.pdf"), "umowa.pdf");
+        assert_eq!(shown_file("faktura\u{202e}fdp.exe"), "fakturafdp.exe");
+        let shown = shown_file(&("ż".repeat(200) + ".pdf.exe"));
+        assert_eq!(shown.chars().count(), 91);
+        assert!(shown.ends_with("żż.pdf.exe"));
+    }
 
     #[test]
     fn only_web_links_are_links() {

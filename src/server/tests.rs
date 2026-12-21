@@ -266,6 +266,7 @@ async fn a_file_arrives_whole() {
     let request = request(&events).await;
     assert_eq!(request.device.info.alias, "Sender");
     assert_eq!((request.files, request.bytes), (1, 300_000));
+    assert_eq!(request.name.as_deref(), Some("photo.jpg"));
     let (updates, _) = accept(request);
 
     let sent = finished(sending).await.unwrap();

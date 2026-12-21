@@ -183,7 +183,10 @@ async fn prepare(
 
     let files = request.files.len();
     let names = request.files.values().map(|file| file.file_name.as_str());
-    let folder = common_folder(names);
+    let folder = common_folder(names.clone());
+    let name = (files == 1)
+        .then(|| names.last().and_then(files::file_name))
+        .flatten();
     let bytes = request
         .files
         .values()
@@ -200,6 +203,7 @@ async fn prepare(
     receiver.report(Event::Request(Request {
         device: device.clone(),
         files,
+        name,
         folder: folder.clone(),
         bytes,
         reply,

@@ -155,6 +155,11 @@ fn time(text: &str) -> Option<SystemTime> {
     }
 }
 
+/// The name of the file, without its folders.
+pub fn file_name(name: &str) -> Option<String> {
+    clean(name).pop()
+}
+
 /// The name of the folder that contains all the files, if there is one.
 pub fn common_folder<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<String> {
     let mut folders = names.into_iter().map(|name| {
