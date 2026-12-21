@@ -28,6 +28,17 @@ pub struct Settings {
     pub autostart: bool,
     /// Devices marked with a star, in the order they were marked.
     pub favorites: Vec<Favorite>,
+    pub quick_save: QuickSave,
+}
+
+/// Whose files are accepted without asking.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum QuickSave {
+    #[default]
+    Off,
+    Favorites,
+    Everyone,
 }
 
 /// A device marked with a star. It is known by its fingerprint, which its certificate proves. The
@@ -73,6 +84,15 @@ impl Settings {
         self.favorites
             .iter()
             .any(|favorite| favorite.fingerprint.eq_ignore_ascii_case(fingerprint))
+    }
+
+    /// The fingerprint has to be proven by the certificate of the device.
+    pub fn accepts_without_asking(&self, fingerprint: &str) -> bool {
+        match self.quick_save {
+            QuickSave::Off => false,
+            QuickSave::Favorites => self.is_favorite(fingerprint),
+            QuickSave::Everyone => true,
+        }
     }
 
     pub fn set_favorite(&mut self, fingerprint: &str, name: &str, favorite: bool) {
@@ -145,6 +165,7 @@ mod tests {
         };
         settings.set_name("  Laptop Tomka ");
         settings.set_favorite("AB12", "iPhone", true);
+        settings.quick_save = QuickSave::Favorites;
         settings.save(&dir).unwrap();
         assert_eq!(Settings::load(&dir), settings);
         assert_eq!(settings.name(), "Laptop Tomka");
@@ -173,6 +194,20 @@ mod tests {
         settings.set_favorite("AB12", "", false);
         assert!(!settings.is_favorite("AB12"));
         assert!(settings.is_favorite("CD34"));
+    }
+
+    #[test]
+    fn quick_save_accepts_only_whom_it_should() {
+        let mut settings = Settings::default();
+        settings.set_favorite("AB12", "iPhone", true);
+        let accepts = |settings: &Settings| {
+            ["ab12", "CD34"].map(|fingerprint| settings.accepts_without_asking(fingerprint))
+        };
+        assert_eq!(accepts(&settings), [false, false]);
+        settings.quick_save = QuickSave::Favorites;
+        assert_eq!(accepts(&settings), [true, false]);
+        settings.quick_save = QuickSave::Everyone;
+        assert_eq!(accepts(&settings), [true, true]);
     }
 
     #[test]

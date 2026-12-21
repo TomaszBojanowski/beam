@@ -13,6 +13,7 @@ use std::{
 use adw::prelude::*;
 use gettextrs::{gettext, ngettext};
 use gtk::{glib, glib::clone};
+use tokio::sync::oneshot;
 
 use super::{
     describe_files, notifications,
@@ -246,8 +247,8 @@ impl Receive {
         });
     }
 
-    /// Asks whether to receive files, then shows their progress and the result.
-    pub async fn handle(self: Rc<Self>, request: Request) {
+    /// Asks whether to receive files, if `ask`, then shows their progress and the result.
+    pub async fn handle(self: Rc<Self>, request: Request, ask: bool) {
         let Request {
             device,
             files,
@@ -271,34 +272,11 @@ impl Receive {
         }
         self.take_pages_back();
 
-        let (answer, answered) = async_channel::bounded(1);
-        self.answer.replace(Some(answer));
-        for (button, accepted) in [(&self.ask.accept, true), (&self.ask.decline, false)] {
-            button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
-            button.set_action_name(Some("app.answer"));
-        }
         let what = describe_files(files, folder.as_deref());
-        // Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
-        let body = gettext("{device} wants to send {what} ({size})");
-        let size = glib::format_size(bytes);
-        let body = fill(
-            &body,
-            &[("device", &sender), ("what", &what), ("size", &size)],
-        );
-        self.ask
-            .status
-            .set_description(Some(&glib::markup_escape_text(&body)));
-        self.show_question(transfer);
-        notifications::request(&self.app, transfer, &body);
-
-        let accepted = tokio::select! {
-            accepted = answered.recv() => accepted == Ok(true),
-            // The sender gave up, or we waited for too long.
-            () = reply.closed() => false,
-        };
-        if self.transfer.get() == transfer {
-            notifications::withdraw_request(&self.app);
-        }
+        let accepted = !ask
+            || self
+                .ask_user(transfer, &sender, &what, bytes, &mut reply)
+                .await;
         if reply.send(accepted).is_err() || !accepted {
             self.pages.settled().await;
             if self.transfer.get() == transfer {
@@ -357,6 +335,45 @@ impl Receive {
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
         self.busy.set(false);
+    }
+
+    /// Shows the question on a page and in a notification. Whether the user has accepted.
+    async fn ask_user(
+        self: &Rc<Self>,
+        transfer: u32,
+        sender: &str,
+        what: &str,
+        bytes: u64,
+        reply: &mut oneshot::Sender<bool>,
+    ) -> bool {
+        let (answer, answered) = async_channel::bounded(1);
+        self.answer.replace(Some(answer));
+        for (button, accepted) in [(&self.ask.accept, true), (&self.ask.decline, false)] {
+            button.set_action_target_value(Some(&(transfer, accepted).to_variant()));
+            button.set_action_name(Some("app.answer"));
+        }
+        // Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
+        let body = gettext("{device} wants to send {what} ({size})");
+        let size = glib::format_size(bytes);
+        let body = fill(
+            &body,
+            &[("device", sender), ("what", what), ("size", &size)],
+        );
+        self.ask
+            .status
+            .set_description(Some(&glib::markup_escape_text(&body)));
+        self.show_question(transfer);
+        notifications::request(&self.app, transfer, &body);
+
+        let accepted = tokio::select! {
+            accepted = answered.recv() => accepted == Ok(true),
+            // The sender gave up, or we waited for too long.
+            () = reply.closed() => false,
+        };
+        if self.transfer.get() == transfer {
+            notifications::withdraw_request(&self.app);
+        }
+        accepted
     }
 
     /// The page comes by itself, so what the user is just typing or clicking must not answer: the

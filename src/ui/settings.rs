@@ -17,7 +17,7 @@ use gtk::{gio, glib, glib::clone};
 use super::{Ui, add_quit_shortcut, star_button};
 use crate::{
     background,
-    settings::{self, Settings},
+    settings::{self, QuickSave, Settings},
 };
 
 /// The name has to fit in a single datagram, along with everything else.
@@ -32,6 +32,7 @@ impl Ui {
         let receiving = adw::PreferencesGroup::new();
         receiving.add(&self.name_row(&dialog));
         receiving.add(&self.folder_row(&dialog));
+        receiving.add(&self.quick_save_row(&dialog));
         page.add(&receiving);
         page.add(&self.favorites_group(&dialog));
         page.add(&self.background_group(&dialog));
@@ -64,6 +65,34 @@ impl Ui {
             return true;
         }
         self.store_settings(|settings| settings.set_favorite(fingerprint, name, favorite))
+    }
+
+    fn quick_save_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::ComboRow {
+        const CHOICES: [QuickSave; 3] = [QuickSave::Off, QuickSave::Favorites, QuickSave::Everyone];
+        let names = [
+            gettext("Never"),
+            gettext("From Favorites"),
+            gettext("From Everyone"),
+        ];
+        let row = adw::ComboRow::builder()
+            .title(gettext("Accept Without Asking"))
+            .model(&gtk::StringList::new(&names.each_ref().map(String::as_str)))
+            .build();
+        let current = self.settings.borrow().quick_save;
+        let position = CHOICES.iter().position(|choice| *choice == current);
+        row.set_selected(position.unwrap_or_default() as u32);
+        row.connect_selected_notify(clone!(
+            #[strong(rename_to = this)]
+            self,
+            #[weak]
+            dialog,
+            move |row| {
+                if let Some(&choice) = CHOICES.get(row.selected() as usize) {
+                    this.change_settings(&dialog, |settings| settings.quick_save = choice);
+                }
+            }
+        ));
+        row
     }
 
     /// The favorites, also those that are not around now, so that they can be taken off the list.

@@ -211,11 +211,15 @@ impl Ui {
                     }
                 }
                 Event::Request(request) => {
+                    let ask = !self
+                        .settings
+                        .borrow()
+                        .accepts_without_asking(&request.device.info.fingerprint);
                     let ui = self.clone();
                     glib::spawn_future_local(async move {
                         let window = ui.window();
                         window.show_received();
-                        window.receive.clone().handle(request).await;
+                        window.receive.clone().handle(request, ask).await;
                         ui.release_window(false);
                     });
                 }
