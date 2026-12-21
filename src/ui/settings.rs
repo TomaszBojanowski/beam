@@ -14,7 +14,7 @@ use adw::prelude::*;
 use gettextrs::gettext;
 use gtk::{gio, glib, glib::clone};
 
-use super::{Ui, add_quit_shortcut};
+use super::{Ui, add_quit_shortcut, star_button};
 use crate::{
     background,
     settings::{self, Settings},
@@ -33,6 +33,7 @@ impl Ui {
         receiving.add(&self.name_row(&dialog));
         receiving.add(&self.folder_row(&dialog));
         page.add(&receiving);
+        page.add(&self.favorites_group(&dialog));
         page.add(&self.background_group(&dialog));
         dialog.add(&page);
         add_quit_shortcut(&dialog);
@@ -41,12 +42,61 @@ impl Ui {
 
     /// Stores the settings and puts them into effect.
     fn change_settings(&self, dialog: &adw::PreferencesDialog, change: impl FnOnce(&mut Settings)) {
-        change(&mut self.settings.borrow_mut());
-        self.apply_settings();
-        if let Err(e) = self.settings.borrow().save(&settings::dir()) {
-            log::error!("Could not save the settings: {e}");
+        if !self.store_settings(change) {
             toast(dialog, &gettext("Cannot save the preferences"));
         }
+    }
+
+    /// The same, but the caller tells the user if they could not be saved.
+    fn store_settings(&self, change: impl FnOnce(&mut Settings)) -> bool {
+        change(&mut self.settings.borrow_mut());
+        self.apply_settings();
+        let saved = self.settings.borrow().save(&settings::dir());
+        if let Err(e) = &saved {
+            log::error!("Could not save the settings: {e}");
+        }
+        saved.is_ok()
+    }
+
+    /// False if it could not be saved.
+    pub(super) fn set_favorite(&self, fingerprint: &str, name: &str, favorite: bool) -> bool {
+        if self.settings.borrow().is_favorite(fingerprint) == favorite {
+            return true;
+        }
+        self.store_settings(|settings| settings.set_favorite(fingerprint, name, favorite))
+    }
+
+    /// The favorites, also those that are not around now, so that they can be taken off the list.
+    fn favorites_group(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::PreferencesGroup {
+        let group = adw::PreferencesGroup::builder()
+            .title(gettext("Favorites"))
+            .description(gettext(
+                "Devices marked with a star in the list where you choose a device",
+            ))
+            .build();
+        let favorites = self.settings.borrow().favorites.clone();
+        for favorite in favorites {
+            // Names come from the network.
+            let row = adw::ActionRow::builder()
+                .title(&favorite.name)
+                .use_markup(false)
+                .build();
+            let star = star_button(true);
+            star.connect_toggled(clone!(
+                #[strong(rename_to = this)]
+                self,
+                #[weak]
+                dialog,
+                move |star| {
+                    if !this.set_favorite(&favorite.fingerprint, &favorite.name, star.is_active()) {
+                        toast(&dialog, &gettext("Cannot save the preferences"));
+                    }
+                }
+            ));
+            row.add_suffix(&star);
+            group.add(&row);
+        }
+        group
     }
 
     fn name_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::EntryRow {

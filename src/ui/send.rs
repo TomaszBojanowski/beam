@@ -18,7 +18,7 @@ use gtk::{gio, glib, glib::clone};
 use super::{
     Devices, Ui, describe_files, help, notifications,
     pages::{Pages, TransferPage},
-    pill_button, shown_name, status_page, suggested_button, text_area,
+    pill_button, shown_name, star_button, status_page, suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -27,6 +27,7 @@ use crate::{
     i18n::{fill, number},
     network::Network,
     protocol::DeviceType,
+    settings::Settings,
 };
 
 const ICON: &str = "send-to-symbolic";
@@ -49,8 +50,8 @@ pub struct Send {
     /// The number of the search that is going on, if there is any.
     search: Cell<Option<u32>>,
     searches: Cell<u32>,
-    /// By fingerprint.
-    rows: RefCell<HashMap<String, adw::ActionRow>>,
+    /// By fingerprint, with their stars.
+    rows: RefCell<HashMap<String, (adw::ActionRow, gtk::ToggleButton)>>,
     payload: RefCell<Payload>,
     sending: Cell<bool>,
     network: Rc<Network>,
@@ -355,7 +356,7 @@ impl Send {
     pub fn show_device(self: &Rc<Self>, device: &Device) {
         let mut rows = self.rows.borrow_mut();
         let fingerprint = device.info.fingerprint.clone();
-        let row = rows.entry(fingerprint.clone()).or_insert_with(|| {
+        let (row, _) = rows.entry(fingerprint.clone()).or_insert_with(|| {
             // Names come from the network, so they must not be parsed as markup.
             let row = adw::ActionRow::builder()
                 .use_markup(false)
@@ -363,6 +364,26 @@ impl Send {
                 .activatable(true)
                 .build();
             row.add_prefix(&gtk::Image::from_icon_name(icon(device)));
+            let favorite = self
+                .ui
+                .upgrade()
+                .is_some_and(|ui| ui.settings.borrow().is_favorite(&fingerprint));
+            let star = star_button(favorite);
+            star.connect_toggled(clone!(
+                #[weak(rename_to = this)]
+                self,
+                #[weak]
+                row,
+                #[strong]
+                fingerprint,
+                move |star| {
+                    let Some(ui) = this.ui.upgrade() else { return };
+                    if !ui.set_favorite(&fingerprint, &row.title(), star.is_active()) {
+                        this.toast(&gettext("Cannot save the preferences"));
+                    }
+                }
+            ));
+            row.add_suffix(&star);
             row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
             row.connect_activated(clone!(
                 #[weak(rename_to = this)]
@@ -370,7 +391,7 @@ impl Send {
                 move |_| this.send_to(&fingerprint)
             ));
             self.list.append(&row);
-            row
+            (row, star)
         });
         row.set_title(&shown_name(&device.info.alias));
         row.set_subtitle(&describe(device));
@@ -378,10 +399,16 @@ impl Send {
         self.update_devices_stack();
     }
 
+    pub fn show_favorites(&self, settings: &Settings) {
+        for (fingerprint, (_, star)) in &*self.rows.borrow() {
+            star.set_active(settings.is_favorite(fingerprint));
+        }
+    }
+
     /// Leaves only devices that are still in `found`.
     pub fn remove_lost_devices(&self) {
         let found = self.found.borrow();
-        self.rows.borrow_mut().retain(|fingerprint, row| {
+        self.rows.borrow_mut().retain(|fingerprint, (row, _)| {
             let is_found = found
                 .iter()
                 .any(|device| device.info.fingerprint == *fingerprint);

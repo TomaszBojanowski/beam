@@ -170,6 +170,7 @@ impl Ui {
         self.network.set_folder(settings.folder());
         if let Some(window) = &*self.window.borrow() {
             window.receive.set_name(&settings.name());
+            window.send.show_favorites(&settings);
         }
         self.hold
             .replace(settings.background.then(|| self.app.hold()));
@@ -448,6 +449,27 @@ fn status_page(
         .build();
     status.set_icon_name(icon);
     status
+}
+
+/// A star that marks a device as a favorite.
+fn star_button(active: bool) -> gtk::ToggleButton {
+    let star = gtk::ToggleButton::builder()
+        .active(active)
+        .valign(gtk::Align::Center)
+        .css_classes(["flat"])
+        .build();
+    let show = |star: &gtk::ToggleButton| {
+        let (icon, tooltip) = if star.is_active() {
+            ("starred-symbolic", gettext("Remove From Favorites"))
+        } else {
+            ("non-starred-symbolic", gettext("Add to Favorites"))
+        };
+        star.set_icon_name(icon);
+        star.set_tooltip_text(Some(&tooltip));
+    };
+    show(&star);
+    star.connect_toggled(show);
+    star
 }
 
 fn pill_button(label: &str) -> gtk::Button {

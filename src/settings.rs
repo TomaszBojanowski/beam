@@ -26,6 +26,16 @@ pub struct Settings {
     pub background: bool,
     /// Start with the session, without showing the window.
     pub autostart: bool,
+    /// Devices marked with a star, in the order they were marked.
+    pub favorites: Vec<Favorite>,
+}
+
+/// A device marked with a star. It is known by its fingerprint, which its certificate proves. The
+/// name is the one it had then, to show it also when it is not around.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Favorite {
+    pub fingerprint: String,
+    pub name: String,
 }
 
 impl Settings {
@@ -57,6 +67,23 @@ impl Settings {
     pub fn set_name(&mut self, name: &str) {
         let name = name.trim();
         self.name = (!name.is_empty() && name != computer_name()).then(|| name.to_owned());
+    }
+
+    pub fn is_favorite(&self, fingerprint: &str) -> bool {
+        self.favorites
+            .iter()
+            .any(|favorite| favorite.fingerprint.eq_ignore_ascii_case(fingerprint))
+    }
+
+    pub fn set_favorite(&mut self, fingerprint: &str, name: &str, favorite: bool) {
+        self.favorites
+            .retain(|known| !known.fingerprint.eq_ignore_ascii_case(fingerprint));
+        if favorite {
+            self.favorites.push(Favorite {
+                fingerprint: fingerprint.to_owned(),
+                name: name.to_owned(),
+            });
+        }
     }
 
     /// Where received files are saved.
@@ -117,6 +144,7 @@ mod tests {
             ..Settings::default()
         };
         settings.set_name("  Laptop Tomka ");
+        settings.set_favorite("AB12", "iPhone", true);
         settings.save(&dir).unwrap();
         assert_eq!(Settings::load(&dir), settings);
         assert_eq!(settings.name(), "Laptop Tomka");
@@ -127,6 +155,24 @@ mod tests {
         fs::write(dir.join(FILE), "{").unwrap();
         assert_eq!(Settings::load(&dir), Settings::default());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn favorites_are_known_by_fingerprint() {
+        let mut settings = Settings::default();
+        settings.set_favorite("AB12", "iPhone", true);
+        settings.set_favorite("CD34", "MacBook", true);
+        assert!(settings.is_favorite("ab12"));
+        assert!(!settings.is_favorite("EF56"));
+
+        // Marked again, it is not there twice, and has the new name.
+        settings.set_favorite("ab12", "iPhone Tomka", true);
+        assert_eq!(settings.favorites.len(), 2);
+        assert_eq!(settings.favorites[1].name, "iPhone Tomka");
+
+        settings.set_favorite("AB12", "", false);
+        assert!(!settings.is_favorite("AB12"));
+        assert!(settings.is_favorite("CD34"));
     }
 
     #[test]
