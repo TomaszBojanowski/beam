@@ -8,6 +8,7 @@ mod pages;
 mod receive;
 mod send;
 mod settings;
+mod thumbnail;
 mod warm_up;
 mod window;
 
@@ -410,6 +411,14 @@ impl Ui {
                 }
             })
             .build();
+        let show_in_folder = gio::ActionEntry::builder("show-in-folder")
+            .parameter_type(Some(&String::static_variant_type()))
+            .activate(|app: &adw::Application, _, parameter| {
+                if let Some(uri) = parameter.and_then(glib::Variant::str) {
+                    show_in_folder(app, &gio::File::for_uri(uri));
+                }
+            })
+            .build();
         self.app.add_action_entries([
             settings,
             shortcuts,
@@ -420,6 +429,7 @@ impl Ui {
             copy_text,
             open_link,
             open_folder,
+            show_in_folder,
         ]);
         self.app
             .set_accels_for_action("app.settings", &["<Control>comma"]);
@@ -478,6 +488,19 @@ fn open_folder(app: &adw::Application, folder: &gio::File) {
         |result| {
             if let Err(e) = result {
                 log::warn!("Could not open the folder: {e}");
+            }
+        },
+    );
+}
+
+fn show_in_folder(app: &adw::Application, file: &gio::File) {
+    let window = app.active_window().filter(|window| window.is_visible());
+    gtk::FileLauncher::new(Some(file)).open_containing_folder(
+        window.as_ref(),
+        gio::Cancellable::NONE,
+        |result| {
+            if let Err(e) = result {
+                log::warn!("Could not show the file in its folder: {e}");
             }
         },
     );

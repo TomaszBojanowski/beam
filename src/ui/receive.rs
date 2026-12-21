@@ -20,7 +20,7 @@ use super::{
     pages::{Pages, TransferPage},
     pill_button,
     settings::describe_path,
-    shown_name, star_button, status_page, suggested_button, text_area,
+    shown_name, star_button, status_page, suggested_button, text_area, thumbnail,
 };
 use crate::{
     event::{Problem, Request, Update},
@@ -400,9 +400,13 @@ impl Receive {
                 files: outcome.saved,
                 folder_name,
                 folder: folder.clone(),
-                file,
+                file: file.clone(),
             });
         }
+        let photo = match &file {
+            Some(file) if !notifications::is_seen(&self.app) => thumbnail::of(file).await,
+            _ => None,
+        };
         self.pages.settled().await;
         // Another transfer may have taken the place of this one.
         if self.transfer.get() != transfer {
@@ -413,6 +417,8 @@ impl Receive {
             &outcome.describe().1,
             outcome.describe_problem().as_deref(),
             outcome.folder.as_deref(),
+            file.as_deref(),
+            photo.as_ref(),
         );
         let page = Rc::new(Page::Result(outcome));
         self.unread.borrow_mut().push(page.clone());
@@ -618,7 +624,7 @@ impl Receive {
                 let open = suggested_button(&gettext("Open Folder"));
                 open.set_visible(outcome.folder.is_some());
                 if let Some(folder) = &outcome.folder {
-                    open.set_action_target_value(Some(&notifications::folder_target(folder)));
+                    open.set_action_target_value(Some(&notifications::target(folder)));
                     open.set_action_name(Some("app.open-folder"));
                 }
                 let (icon, title) = outcome.describe();

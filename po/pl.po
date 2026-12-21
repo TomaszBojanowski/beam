@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 00:11+0100\n"
+"POT-Creation-Date: 2026-12-22 00:19+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -261,7 +261,7 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:70
+#: src/ui/mod.rs:71
 msgid ""
 "Beam cannot save its certificate. After a restart, other devices will see it "
 "as a new device"
@@ -269,22 +269,22 @@ msgstr ""
 "Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
 "urządzenia zobaczą go jako nowe urządzenie"
 
-#: src/ui/mod.rs:192
+#: src/ui/mod.rs:193
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:204
+#: src/ui/mod.rs:205
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:207
+#: src/ui/mod.rs:208
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:284
+#: src/ui/mod.rs:285
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -295,55 +295,55 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:291
+#: src/ui/mod.rs:292
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:301 src/ui/settings.rs:29
+#: src/ui/mod.rs:302 src/ui/settings.rs:29
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:302
+#: src/ui/mod.rs:303
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:303
+#: src/ui/mod.rs:304
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:304
+#: src/ui/mod.rs:305
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:449
+#: src/ui/mod.rs:459
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:451
+#: src/ui/mod.rs:461
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:457
+#: src/ui/mod.rs:467
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:458
+#: src/ui/mod.rs:468
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:526
+#: src/ui/mod.rs:549
 msgid "Remove From Favorites"
 msgstr "Usuń z ulubionych"
 
-#: src/ui/mod.rs:528
+#: src/ui/mod.rs:551
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:555
+#: src/ui/mod.rs:578
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:591
+#: src/ui/mod.rs:614
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -351,7 +351,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:595
+#: src/ui/mod.rs:618
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"
@@ -371,25 +371,29 @@ msgstr "Odrzuć"
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:48 src/ui/receive.rs:618
+#: src/ui/notifications.rs:57 src/ui/receive.rs:470
+msgid "Show in Folder"
+msgstr "Pokaż w folderze"
+
+#: src/ui/notifications.rs:58 src/ui/receive.rs:624
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
 #. / The text can be copied only by the window: Wayland lets only a window with the focus do it.
-#: src/ui/notifications.rs:59 src/ui/receive.rs:612
+#: src/ui/notifications.rs:70 src/ui/receive.rs:618
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:61 src/ui/receive.rs:613
+#: src/ui/notifications.rs:72 src/ui/receive.rs:619
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/notifications.rs:65 src/ui/receive.rs:594
+#: src/ui/notifications.rs:76 src/ui/receive.rs:600
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/notifications.rs:68 src/ui/receive.rs:604
+#: src/ui/notifications.rs:79 src/ui/receive.rs:610
 msgid "Open"
 msgstr "Otwórz"
 
@@ -496,26 +500,22 @@ msgstr "Odbieranie…"
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
-#: src/ui/receive.rs:464
-msgid "Show in Folder"
-msgstr "Pokaż w folderze"
-
-#: src/ui/receive.rs:491
+#: src/ui/receive.rs:497
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
 #. Translators: {what} is “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:523
+#: src/ui/receive.rs:529
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:578 src/ui/send.rs:151
+#: src/ui/receive.rs:584 src/ui/send.rs:151
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:590
+#: src/ui/receive.rs:596
 msgid "Received Text"
 msgstr "Odebrany tekst"
 
