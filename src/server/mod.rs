@@ -13,7 +13,7 @@ use std::{
     path::PathBuf,
     pin::pin,
     sync::Arc,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use async_channel::Sender;
@@ -36,6 +36,11 @@ use crate::{
     protocol::{DeviceInfo, InfoResponse, PORT, Scheme, fingerprint},
     tls,
 };
+
+/// A device that has connected, but has not sent the whole header of a request in this time, is
+/// gone. Also between its requests. Otherwise such connections would stay open and use up the files
+/// that Beam can have open, so that nobody could send anything.
+const HEADER_TIMEOUT: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 15 });
 
 #[derive(Clone)]
 struct Context {
@@ -69,13 +74,19 @@ pub async fn run(
     // Otherwise the first response on every connection waits 40 ms for more data.
     let acceptor = RustlsAcceptor::new(tls).acceptor(NoDelayAcceptor::new());
     let handle = Handle::new();
-    let server = axum_server::from_tcp(listener)?
+    let mut server = axum_server::from_tcp(listener)?
         .acceptor(acceptor)
         .handle(handle.clone())
+        // The protocol is HTTP/1.1, and HTTP/2 would have no limit of time.
+        .http1_only()
         .accept_error_handler(|peer, error| {
             log::debug!("HTTPS connection from {peer:?} failed: {error}");
-        })
-        .serve(app.into_make_service_with_connect_info::<SocketAddr>());
+        });
+    server
+        .http_builder()
+        .http1()
+        .header_read_timeout(HEADER_TIMEOUT);
+    let server = server.serve(app.into_make_service_with_connect_info::<SocketAddr>());
     let mut server = pin!(server);
     tokio::select! {
         result = &mut server => result,

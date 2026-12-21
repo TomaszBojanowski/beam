@@ -7,7 +7,8 @@
 use std::{
     collections::HashMap,
     fs::{self, FileTimes},
-    net::{Ipv4Addr, TcpListener},
+    io::{Read, Write},
+    net::{Ipv4Addr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant, UNIX_EPOCH},
@@ -18,6 +19,7 @@ use reqwest::StatusCode;
 use tokio::{sync::watch, task::JoinHandle, time};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
+use super::HEADER_TIMEOUT;
 use crate::{
     client::{Client, Content, Error, File, Sent, Sessions},
     event::{Device, Event, Request, Update},
@@ -478,4 +480,65 @@ async fn a_file_cancelled_by_the_receiver_is_removed() {
     ));
     assert_eq!(done(&updates).await, (0, false));
     until(|| receiver.received_files().is_empty()).await;
+}
+
+/// Longer than a silent connection can stay open.
+const SILENT_FOR: Duration = HEADER_TIMEOUT.saturating_mul(3);
+
+/// A device that connects, sends `start` and then nothing more. Gives how long the receiver keeps
+/// the connection open, at most `SILENT_FOR`.
+fn silent_connection(sender: &Side, to: &Device, start: &'static [u8]) -> JoinHandle<Duration> {
+    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
+    let port = to.info.port;
+    tokio::task::spawn_blocking(move || {
+        let mut socket = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();
+        socket.set_read_timeout(Some(SILENT_FOR)).unwrap();
+        let mut connection =
+            rustls::ClientConnection::new(Arc::new(tls), "localhost".try_into().unwrap()).unwrap();
+        while connection.is_handshaking() {
+            connection.complete_io(&mut socket).unwrap();
+        }
+        let mut stream = rustls::Stream::new(&mut connection, &mut socket);
+        stream.write_all(start).unwrap();
+        stream.flush().unwrap();
+        let opened = Instant::now();
+        // An answer to `start`, if it is a whole request, and then the end, with or without
+        // the farewell of TLS.
+        let _ = stream.read_to_end(&mut Vec::new());
+        opened.elapsed()
+    })
+}
+
+#[tokio::test]
+async fn a_silent_device_is_disconnected() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let _events = receiver.serve();
+    let to = receiver.device();
+    let silent = [
+        &b""[..],
+        // After a request.
+        b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        // In the middle of one.
+        b"POST /api/localsend/v2/prepare-upload HTTP/1.1\r\nHost: loc",
+        // HTTP/2.
+        b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
+    ]
+    .map(|start| silent_connection(&sender, &to, start));
+
+    // Meanwhile, others are answered.
+    let client = raw_client(&sender, &to);
+    let info = client.get(url(&to, "info")).send().await.unwrap();
+    assert_eq!(info.status(), StatusCode::OK);
+
+    for connection in silent {
+        let open = finished(connection).await;
+        assert!(open < SILENT_FOR, "still open after {open:?}");
+    }
+    // And after them too, on a new connection.
+    let info = raw_client(&sender, &to)
+        .get(url(&to, "info"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(info.status(), StatusCode::OK);
 }
