@@ -29,15 +29,15 @@ transfers received are in a history, which can be cleared.
 
 Every connection is encrypted. Beam connects only to devices with encryption
 turned on, which is the default in LocalSend, and checks their certificates
-every time, so no other device on the network can take the place of your phone:
+every time, so no other device on the network can pose as your phone:
 one that tries is not shown, and nothing is sent to it.
 
 If you turn it on in Preferences, Beam keeps receiving in the background after
 its window is closed, and can start when you log in. Started in the background,
 Beam 0.3.0 uses about 41 MiB of memory (PSS) and wakes the processor 0 times in
 5 minutes; the LocalSend app 1.19.1 uses about 175 MiB and wakes it 13 times. With
-the window open, Beam uses about 49 MiB and LocalSend about 184 MiB. Both from
-Flatpak, each app alone in a fresh GNOME session on Fedora 45;
+the window open, Beam uses about 49 MiB and LocalSend about 184 MiB. Both
+installed as Flatpaks, each app alone in a fresh GNOME session on Fedora 45;
 `build-aux/porownanie-pamieci.sh` measures it again.
 
 Website: <https://beam.bojanowski.me>
@@ -47,12 +47,12 @@ affiliated with or endorsed by the LocalSend project.
 
 ## Install
 
-Beam comes as a Flatpak from the bojanowski.me repository, which is signed and
-shared with the author's other apps:
+Beam is available as a Flatpak from the bojanowski.me repository, which is
+signed and shared with the author's other apps:
 
     flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref
 
-Or with the repository added once:
+Or add the repository once and install from it:
 
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
     flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
@@ -90,7 +90,7 @@ The crates come from `cargo-sources.yml`, without the network during the
 build; `cargo-sources.py` makes it again when `Cargo.lock` changes, and
 `build-aux/third-party-licenses.py` the list of their licenses.
 
-The sandbox has the network, the folder Downloads and the name of the computer
+The sandbox has the network, the Downloads folder and the name of the computer
 (`org.freedesktop.hostname1`). Other folders are chosen through the portal, and
 so are notifications, the background and the start at login.
 
@@ -107,29 +107,29 @@ session, `build-aux/sesja.sh`, which cannot touch yours.
 
 Planned for version 0.4:
 
-- Adding a device by its IP address, when it is not found
+- Adding a device by its IP address when it isn't found
 - Sending to several devices at once
 - A layout for narrow screens, such as phones with Linux
 
-## Not yet tried
+## Not yet tested
 
-Beam has been tried with LocalSend on an iPhone, and in tests with the code of
-LocalSend itself. Not yet tried: Android, Windows and macOS.
+Beam has been tested with LocalSend on an iPhone and with LocalSend's own code.
+Android, Windows and macOS have not been tested yet.
 
 ## Good to know
 
 - Beam and the LocalSend app use the same port, 53317, so only one of them
-  runs on a computer at a time.
-- Beam receives from one device at a time, as the LocalSend app does.
-- Received text goes to the clipboard at once only when the window of Beam has
+  can run on a computer at a time.
+- Beam receives from one device at a time, just like the LocalSend app.
+- Received text goes to the clipboard at once only when Beam's window has
   the focus, as Wayland does not let other apps change the clipboard. Otherwise
   the notification has the button “Copy”.
-- Empty folders are not sent, as the protocol carries only files.
+- Empty folders are not sent, because the protocol only carries files.
 - After you cancel sending to a phone, the LocalSend app there may keep an
   unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
-  You can delete it in the app Files.
-- Beam needs a network with IPv4 addresses. It does not work where there are
-  only IPv6 ones.
+  You can delete it in the Files app.
+- Beam needs a network with IPv4 addresses. It does not work on
+  IPv6-only networks.
 
 ## License
 
