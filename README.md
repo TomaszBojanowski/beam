@@ -11,42 +11,44 @@
 
 ## What it does
 
-Beam sends files, folders and text between devices on the same network,
-without the Internet and without an account. It is compatible with the
-LocalSend protocol (version 2), so the other device can be a phone, a tablet
-or a computer with the LocalSend app, or another computer with Beam.
+Beam sends files, folders and text between devices on the same network, with no
+Internet connection and no account. It is compatible with the LocalSend protocol
+(version 2), so the other device can be a phone, tablet or computer running the
+LocalSend app, or another computer running Beam.
 
-Choose files or drag them into the window, then choose a device. In Files,
-“Open With” sends them with Beam too. Beam shows what another device wants to
-send and receives it only after you accept it, unless you turn on accepting
-without asking. Folders arrive as folders, existing files are never
-overwritten, and a file that did not arrive whole is removed.
+To send something, choose files or drag them into the window, then pick a
+device. You can also select files in Files and choose “Open With”. Folders
+arrive as folders, with everything in its place.
 
-Devices can be marked as favorites with a star. If you turn it on in
-Preferences, Beam accepts files without asking, from favorites or from
-everyone; it knows a favorite by its certificate, not by its name. The last 100
-transfers received are in a history, which can be cleared.
+When another device wants to send you something, Beam shows you what it is and
+waits for you to accept it. It never overwrites existing files, and it removes
+any file that didn’t arrive complete. The last 100 transfers you received are
+kept in a history, which you can clear.
 
-Favorites are at the top of the list of devices. A device that is not found can
-be added by its IP address.
+Devices you use often can be marked with a star. These favorites come first in
+the list of devices, and in Preferences you can let Beam accept files without
+asking, either from favorites or from everyone. Beam recognizes a favorite by
+its certificate, not by its name. If a device doesn’t show up in the list, you
+can enter its IP address.
 
-Beam can also play a short sound when files are offered and another one when
-something has arrived. This is off until you turn it on in Preferences. Beam
-stays silent when the alert sound of GNOME is set to “None”, and follows the
-volume of “System Sounds”, but Flatpak apps cannot see the Do Not Disturb mode.
+Every connection is encrypted. Beam only connects to devices that have
+encryption turned on, which is the default in LocalSend, and it checks their
+certificates every time, so no other device on the network can pose as your
+phone. If one tries, it isn’t shown, and nothing is sent to it.
 
-Every connection is encrypted. Beam connects only to devices with encryption
-turned on, which is the default in LocalSend, and checks their certificates
-every time, so no other device on the network can pose as your phone:
-one that tries is not shown, and nothing is sent to it.
+Beam can keep receiving in the background after you close its window, and it can
+start when you log in. It can also play a short sound when someone offers you
+files, and a different one when something arrives. All of this is off until you
+turn it on in Preferences. The sounds follow the “System Sounds” volume in GNOME
+and stay silent if the alert sound is set to “None”, but they do play in Do Not
+Disturb mode, which Flatpak apps can’t detect.
 
-If you turn it on in Preferences, Beam keeps receiving in the background after
-its window is closed, and can start when you log in. Started in the background,
-Beam 0.3.0 uses about 41 MiB of memory (PSS) and wakes the processor 0 times in
-5 minutes; the LocalSend app 1.19.1 uses about 175 MiB and wakes it 13 times. With
-the window open, Beam uses about 49 MiB and LocalSend about 184 MiB. Both
-installed as Flatpaks, each app alone in a fresh GNOME session on Fedora 45;
-`build-aux/porownanie-pamieci.sh` measures it again.
+Beam is light. Running in the background, version 0.3.0 uses about 41 MiB of
+memory (PSS) and doesn’t wake the processor once in 5 minutes; the LocalSend app
+1.19.1 uses about 175 MiB and wakes it 13 times. With the window open, it’s about
+49 MiB for Beam and 184 MiB for LocalSend. Both were installed as Flatpaks and
+measured one at a time in a fresh GNOME session on Fedora 45. You can repeat the
+measurement with `build-aux/porownanie-pamieci.sh`.
 
 Website: <https://beam.bojanowski.me>
 
@@ -56,7 +58,7 @@ affiliated with or endorsed by the LocalSend project.
 ## Install
 
 Beam is available as a Flatpak from the bojanowski.me repository, which is
-signed and shared with the author's other apps:
+signed and shared with the author’s other apps:
 
     flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref
 
@@ -66,91 +68,97 @@ Or add the repository once and install from it:
     flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
     flatpak install --user bojanowski me.bojanowski.Beam
 
-Updates come with `flatpak update`; the GNOME runtime comes from Flathub.
-Each release on GitHub also has a file `me.bojanowski.Beam.flatpak`, which
-installs with `flatpak install --user me.bojanowski.Beam.flatpak` and does not
-update itself.
+You get updates with `flatpak update`; the GNOME runtime comes from Flathub. If
+Beam is running in the background during an update, it switches to the new
+version by itself once its window is closed and nothing is being transferred.
+
+Each release on GitHub also includes the file `me.bojanowski.Beam.flatpak`. You
+can install it with `flatpak install --user me.bojanowski.Beam.flatpak`, but it
+won’t get updates.
 
 ## Building
 
-Beam needs GTK 4.18 and libadwaita 1.8 or newer, Rust 1.92 and Meson.
+You need GTK 4.18, libadwaita 1.8 and Rust 1.92, or newer, and Meson.
 
     meson setup build -Dprofile=development
     ninja -C build
     meson devenv -C build ./src/beam
 
-That is a debug build of Beam Devel. For use, set up the build with
-`--buildtype=release`. Notifications and running in the background need the
-app installed, as GNOME asks for its desktop file; the easiest way is the
-Flatpak. The sounds need `paplay`, which is in the GNOME runtime;
-`build-aux/sounds.py` makes them.
+This gives you a debug build called Beam Devel. For everyday use, add
+`--buildtype=release` when you set up the build. Notifications and running in
+the background only work when the app is installed, because GNOME looks for its
+desktop file; the easiest way to get that is the Flatpak. To play sounds, Beam
+needs `paplay`, which is part of the GNOME runtime. The sounds themselves are
+generated by `build-aux/sounds.py`.
 
 ## Flatpak
 
-The manifests are in `build-aux/flatpak/`, for `org.gnome.Platform//51` with
-the Rust extension of `org.freedesktop.Sdk//26.08`; with
-`me.bojanowski.Beam.Devel.yml` another application next to it:
+The manifests are in `build-aux/flatpak/`. They use `org.gnome.Platform//51` and
+the Rust extension of `org.freedesktop.Sdk//26.08`. To build Beam Devel, which
+installs next to the regular app:
 
     cd build-aux/flatpak
     flatpak-builder --user --force-clean --state-dir=STATE --repo=REPO BUILD \
         me.bojanowski.Beam.Devel.yml
 
-The crates come from `cargo-sources.yml`, without the network during the
-build; `cargo-sources.py` makes it again when `Cargo.lock` changes, and
-`build-aux/third-party-licenses.py` the list of their licenses.
+The build itself doesn’t use the network: the crates are listed in
+`cargo-sources.yml`. When `Cargo.lock` changes, run `cargo-sources.py` to update
+that list, and `build-aux/third-party-licenses.py` to update the list of
+licenses.
 
-The sandbox has the network, the Downloads folder, the sound (`pulseaudio`) and
-the name of the computer (`org.freedesktop.hostname1`). Other folders are chosen
-through the portal, and so are notifications, the background and the start at
-login.
+The sandbox gives Beam access to the network, the Downloads folder, sound
+(`pulseaudio`) and the computer’s name (`org.freedesktop.hostname1`). Everything
+else goes through portals: other folders, notifications, running in the
+background and starting at login.
 
-Beam uses the access to sound only to play its two sounds, and never records.
-Flatpak has no permission for playing alone: `pulseaudio` also allows the use of
-the microphone.
+Beam uses its access to sound only to play its two sounds, and it never records.
+Flatpak has no permission for playback alone, so `pulseaudio` also covers the
+microphone.
 
-## Checking
+## Testing
 
-`meson test -C build` runs the tests of the code and the checks of the
-translations, the metainfo, the manifests and the website.
-`build-aux/pomiar-lekkosci.py` measures how light a running Beam is,
-`build-aux/pomiar-plynnosci.py` how smoothly its pages change, and
-`build-aux/zrzuty.sh` makes the screenshots. The last two run Beam in a private
-session, `build-aux/sesja.sh`, which cannot touch yours.
+`meson test -C build` runs the unit tests and checks the translations, the
+metainfo, the manifests and the website. There are also a few scripts in
+`build-aux/`:
+
+- `pomiar-lekkosci.py` measures the memory and processor use of a running Beam.
+- `pomiar-plynnosci.py` measures how smooth the page transitions are.
+- `zrzuty.sh` takes the screenshots.
+
+The last two run Beam in a private session (`sesja.sh`) that can’t touch yours.
 
 ## Coming next
 
 Planned for version 0.5:
 
 - Sending to several devices at once
-- A layout for narrow screens, such as phones with Linux
+- A layout for narrow screens, such as Linux phones
 
 ## Not yet tested
 
-Beam has been tested with LocalSend on an iPhone and with LocalSend's own code.
-Android, Windows and macOS have not been tested yet.
+Beam has been tested with LocalSend on an iPhone and with LocalSend’s own code.
+It hasn’t been tested with Android, Windows or macOS yet.
 
 ## Good to know
 
-- Beam and the LocalSend app use the same port, 53317, so only one of them
-  can run on a computer at a time.
+- Beam and the LocalSend app use the same port, 53317, so you can only run one of
+  them at a time on the same computer.
 - Beam receives from one device at a time, just like the LocalSend app.
-- Received text goes to the clipboard at once only when Beam's window has
-  the focus, as Wayland does not let other apps change the clipboard. Otherwise
-  the notification has the button “Copy”.
-- Empty folders are not sent, because the protocol only carries files.
-- After you cancel sending to a phone, the LocalSend app there may keep an
-  unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
+- Received text is copied to the clipboard right away only if you’re in Beam’s
+  window, because Wayland doesn’t let apps in the background change the
+  clipboard. Otherwise, use the “Copy” button in the notification.
+- Empty folders aren’t sent, because the protocol only carries files.
+- If you cancel while sending to a phone, the LocalSend app there may keep an
+  incomplete file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
   You can delete it in the Files app.
-- Beam needs a network with IPv4 addresses. It does not work on
-  IPv6-only networks.
+- Beam needs IPv4. It doesn’t work on IPv6-only networks.
 
 ## License
 
-The program is licensed under the GNU General Public License, version 3 or
+Beam is licensed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later). The application icons in `data/icons/` are licensed
 under the Creative Commons Attribution-ShareAlike 4.0 International license
-(CC-BY-SA-4.0). The crates Beam is built with are listed with their licenses in
-`THIRD-PARTY-LICENSES.md`; the Flatpak also has the full texts of their
-licenses.
+(CC-BY-SA-4.0). The crates used in Beam and their licenses are listed in
+`THIRD-PARTY-LICENSES.md`; the Flatpak also includes the full license texts.
 
 Beam is made by Tomasz Bojanowski with the help of an AI assistant.
