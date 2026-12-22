@@ -120,6 +120,8 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
 - **Dodawanie urządzenia po adresie IP** (zrobione 2026-12-22), gdy wykrywanie zawodzi: „Wpisz adres IP” przy
   wyborze urządzenia, także z innym portem (`adres:port`). Beam pyta urządzenie o dane (`/info`), a potem
   łączy się jak zwykle, tylko z certyfikatem o podanym odcisku. Adres nie jest zapamiętywany.
+- **Pomiar przy wydaniu** (2026-12-22), PSS, obok drugi Beam: w tle 0.3.1 27,7 MiB, 0.4.0 27,5 MiB, 0 wybudzeń,
+  6 wątków; z oknem 34,0 i 33,7 MiB. Czyli bez zmian. Plik Flatpaka: 2,38 MB (0.3.1: 2,36).
 
 ### Wydanie 0.5
 
@@ -174,7 +176,8 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
 i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
 2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest
-opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień).
+opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień) i 0.4.0 (adres IP, ulubione na górze,
+ponowne uruchomienie po aktualizacji).
 
 ### Wykrywanie i tożsamość urządzeń
 
