@@ -3,8 +3,8 @@
 <p align="center">
   <a href="https://beam.bojanowski.me">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="website/screenshots/0.3.0/devices-dark.webp">
-      <img src="website/screenshots/0.3.0/devices.webp" width="400" alt="The list of devices found on the network: an iPhone, a Windows PC and a MacBook. It leads to the website.">
+      <source media="(prefers-color-scheme: dark)" srcset="website/screenshots/0.4.0/devices-dark.webp">
+      <img src="website/screenshots/0.4.0/devices.webp" width="400" alt="The list of devices found on the network: an iPhone, a MacBook and a Windows PC. It leads to the website.">
     </picture>
   </a>
 </p>

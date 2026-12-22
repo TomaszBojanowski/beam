@@ -127,7 +127,8 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
 Po przeglądzie kodu (2026-12-22), zrobione:
 
 - **Historia:** na starcie 20 ostatnich wpisów i „Pokaż wszystkie”, a nowy wpis jest dokładany, bez budowania
-  listy od nowa.
+  listy od nowa. Przy 100 wpisach najdłuższa klatka po otwarciu okna: przed 55–60 ms, po 21–22 ms, a okno
+  zajmuje 18 zamiast 22 MiB (PSS). W tle bez zmian: 0 wybudzeń, 6 wątków.
 - **Nazwy folderów od nadawcy** są skracane i czyszczone tak jak nazwy plików, także w historii.
 - **„Otwórz folder” i „Pokaż w folderze”** mówią, gdy pliku lub folderu już nie ma, także z powiadomienia.
 - Na później, przy okazji zmian w tych plikach: podział `Receive::push` i `send_to`, krótsze akcje menu,
@@ -311,8 +312,8 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
 - **Postęp** idzie do okna najwyżej 10 razy na sekundę (`src/pace.rs`), w obie strony.
 - **Listę plików i ich typy** przygotowuje osobny wątek, zanim zacznie się przejście.
 - **Pierwsze uruchomienie:** Cairo nie kompiluje programów sterownika grafiki, więc rozgrzewka (`warm_up.rs`)
-  została usunięta (2026-12-22). Pomiar z Cairo, te same przejścia: najdłuższa klatka 18,9 ms przy pierwszym
-  uruchomieniu, potem do 15,8 ms, żadne przejście nie jest ucięte. Wersja zbudowana ze źródeł, z rendererem
+  została usunięta (2026-12-22). Pomiar z Cairo bez niej, te same przejścia: najdłuższa klatka 21,4 ms przy
+  pierwszym uruchomieniu, potem do 13,6 ms, żadne przejście nie jest ucięte. Wersja zbudowana ze źródeł, z rendererem
   GPU, może przyciąć przy pierwszych animacjach.
 - **Pomiar:** `build-aux/pomiar-plynnosci.py`. Beam z `BEAM_FRAME_STATS=1` zapisuje czas każdej klatki
   do `beam-frame-stats.txt` w katalogu pamięci podręcznej, a skrypt sam przechodzi wysyłanie
