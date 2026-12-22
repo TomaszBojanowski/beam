@@ -17,6 +17,7 @@ mod server;
 mod settings;
 mod tls;
 mod ui;
+mod update;
 
 use std::rc::Rc;
 
@@ -71,7 +72,11 @@ fn main() -> glib::ExitCode {
             ),
         );
     }
-    app.run()
+    let code = app.run();
+    if update::restarts() {
+        update::start_new_version();
+    }
+    code
 }
 
 fn start(app: &adw::Application) -> Rc<Ui> {

@@ -32,6 +32,7 @@ use crate::{
     memory,
     network::Network,
     settings::Settings,
+    update,
 };
 use receive::{Page, Unread};
 use sounds::Sound;
@@ -56,6 +57,9 @@ pub struct Ui {
     /// Keeps Beam running without the window.
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
     asks_to_quit: Cell<bool>,
+    /// Whether there is a newer version than this one.
+    updated: Cell<bool>,
+    update_monitor: RefCell<Option<gio::FileMonitor>>,
 }
 
 impl Ui {
@@ -84,12 +88,27 @@ impl Ui {
             window: RefCell::default(),
             hold: RefCell::default(),
             asks_to_quit: Cell::default(),
+            updated: Cell::default(),
+            update_monitor: RefCell::default(),
         });
         ui.set_problem(None);
         ui.apply_settings();
         ui.add_actions();
         ui.add_notification_actions();
-        app.connect_shutdown(notifications::withdraw_all);
+        app.connect_shutdown(|app| {
+            // The new version answers to the notifications of this one.
+            if !update::restarts() {
+                notifications::withdraw_all(app);
+            }
+        });
+        ui.update_monitor.replace(update::watch(clone!(
+            #[weak]
+            ui,
+            move || {
+                ui.updated.set(true);
+                ui.restart_if_updated();
+            }
+        )));
         glib::spawn_future_local(ui.clone().handle(events));
         ui
     }
@@ -141,6 +160,26 @@ impl Ui {
             // Drawing takes most of the memory of Beam. It is free now; in a moment, as the window
             // may still be in use here.
             glib::idle_add_local_once(memory::release);
+        }
+        self.restart_if_updated();
+    }
+
+    /// Starts the new version, if there is one and nobody would notice: Beam is in the background,
+    /// nothing is being transferred (that takes the window, also a hidden one), and there is no
+    /// text to read, as it is only in memory.
+    fn restart_if_updated(&self) {
+        let has_text = || {
+            let unread = self.unread.borrow();
+            unread
+                .iter()
+                .any(|page| matches!(**page, Page::Text { .. }))
+        };
+        if self.updated.get()
+            && self.settings.borrow().background
+            && self.window.borrow().is_none()
+            && !has_text()
+        {
+            update::restart(&self.app);
         }
     }
 
