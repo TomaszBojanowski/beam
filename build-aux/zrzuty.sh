@@ -5,7 +5,7 @@
 # in the private session of sesja.sh, with three made up devices
 # (tests/peer.py) on its network. Nothing of the user is used.
 #
-# In OUT, for each of send, devices, sent, request and received:
+# In OUT, for each of send, devices, sent, request, received and history:
 #   NAME.png                the window with its shadow, English and light, for
 #                           the metainfo;
 #   NAME[-dark][-pl].webp   the window alone, with transparent corners, for the
@@ -54,7 +54,7 @@ esac
 device() { # NUMBER ARGUMENT...: one of the devices becomes visible
     local number=$1
     shift
-    echo "nsenter -t $(cat "/tmp/device$number") -n python3 -I '$repo/tests/peer.py' $(printf '%q ' "$@") > /dev/null 2>&1 &" > /tmp/root
+    echo "nsenter -t $(cat "/tmp/device$number") -n python3 -I '$repo/tests/peer.py' $(printf '%q ' "$@" --certificate "/tmp/certificate$number") > /dev/null 2>&1 &" > /tmp/root
 }
 
 echo "bash '$repo/build-aux/zrzuty.sh' network" > /tmp/root
@@ -62,7 +62,20 @@ until [ -s /tmp/device3 ]; do sleep 0.1; done
 shell() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "$1" 2> /dev/null; }
 gdctl set --logical-monitor --primary --scale 2 --monitor Meta-0 > /dev/null
 shell 'Main.overview.hide(); Main.messageTray.bannerBlocked = true; true' > /dev/null
-mkdir -p .config/beam
+mkdir -p .config/beam .local/share/beam
+
+# Two of the devices are favorites, so each has the same certificate every time.
+for number in 1 2 3; do
+    python3 -I -c 'import pathlib, runpy, sys
+folder = pathlib.Path(sys.argv[2])
+folder.mkdir()
+print(runpy.run_path(sys.argv[1])["certificate"](folder)[1])' "$repo/tests/peer.py" "/tmp/certificate$number" > "/tmp/fingerprint$number"
+done
+
+received() { # TIME SENDER FILE: an entry of the history, from yesterday
+    printf '{ "time": %s, "sender": "%s", "files": 1, "folder_name": null, "folder": "/tmp", "file": "/tmp/%s" }' \
+        "$(date -d "yesterday $1" +%s)" "$2" "$3"
+}
 
 rounded() { # SHOT OUT: transparent corners of 15 px at scale 2, drawn four times as large
     # The window is where the picture is opaque; around it is its shadow.
@@ -111,12 +124,13 @@ click() { # X Y: a click in the window, in its own pixels; then the pointer leav
 
 for ui in en pl; do
     if [ $ui = en ]; then
-        export LANG=en_US.UTF-8; folder=Mountains downloads=Downloads pc="Windows PC"
+        export LANG=en_US.UTF-8; folder=Mountains downloads=Downloads pc="Windows PC" contract=Contract.pdf
     else
-        export LANG=pl_PL.UTF-8; folder=Góry downloads=Pobrane pc="Komputer z Windows"
+        export LANG=pl_PL.UTF-8; folder=Góry downloads=Pobrane pc="Komputer z Windows" contract=Umowa.pdf
     fi
     echo "XDG_DOWNLOAD_DIR=\"\$HOME/$downloads\"" > .config/user-dirs.dirs
-    echo '{ "name": "Laptop" }' > .config/beam/settings.json
+    printf '{ "name": "Laptop", "favorites": [{ "fingerprint": "%s", "name": "iPhone" }, { "fingerprint": "%s", "name": "MacBook" }] }' \
+        "$(cat /tmp/fingerprint1)" "$(cat /tmp/fingerprint3)" > .config/beam/settings.json
     mkdir -p "$folder"
     for i in $(seq 24); do head -c 1000 /dev/zero > "$folder/IMG_$((1200 + i)).HEIC"; done
     for style in light dark; do
@@ -124,6 +138,8 @@ for ui in en pl; do
         [ $style = light ] || { suffix=-dark; export ADW_DEBUG_COLOR_SCHEME=prefer-dark; }
         [ $ui = en ] || suffix=$suffix-pl
         rm -rf "${HOME:?}/$downloads"
+        echo "[$(received 18:42 iPhone IMG_1198.HEIC),
+            $(received 9:15 "$pc" "$contract")]" > .local/share/beam/history.json
 
         start; shot send; stop
 
@@ -142,7 +158,10 @@ for ui in en pl; do
         shot request
         gdbus call --session -d me.bojanowski.Beam -o /me/bojanowski/Beam -m org.gtk.Actions.Activate \
             answer '[<(uint32 1, true)>]' '{}' > /dev/null
-        sleep 2; shot received; stop; pkill -f tests/peer.py || true
+        sleep 2; shot received
+        # "Done" leads to the history, with this folder at its top.
+        click 230 484; sleep 1
+        shot history; stop; pkill -f tests/peer.py || true
     done
 done
 

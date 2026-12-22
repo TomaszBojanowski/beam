@@ -89,8 +89,8 @@ msgid "Beam asks whether to receive files"
 msgstr "Beam pyta, czy odebrać pliki"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:51
-msgid "A folder arrives as a folder"
-msgstr "Folder dociera jako folder"
+msgid "Received files stay in the history"
+msgstr "Odebrane pliki zostają w historii"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:64
 msgid ""

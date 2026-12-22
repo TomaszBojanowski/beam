@@ -37,19 +37,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Choose files or a folder, or drag them into the window</caption>
-      <image>https://beam.bojanowski.me/screenshots/0.1.0/send.png</image>
+      <image>https://beam.bojanowski.me/screenshots/0.3.0/send.png</image>
     </screenshot>
     <screenshot>
       <caption>Choose one of the devices found on the network</caption>
-      <image>https://beam.bojanowski.me/screenshots/0.1.0/devices.png</image>
+      <image>https://beam.bojanowski.me/screenshots/0.3.0/devices.png</image>
     </screenshot>
     <screenshot>
       <caption>Beam asks whether to receive files</caption>
-      <image>https://beam.bojanowski.me/screenshots/0.1.0/request.png</image>
+      <image>https://beam.bojanowski.me/screenshots/0.3.0/request.png</image>
     </screenshot>
     <screenshot>
-      <caption>A folder arrives as a folder</caption>
-      <image>https://beam.bojanowski.me/screenshots/0.1.0/received.png</image>
+      <caption>Received files stay in the history</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.3.0/history.png</image>
     </screenshot>
   </screenshots>
   <branding>

@@ -7,8 +7,9 @@
 # it talks to, which a real device does.
 #
 # Usage: peer.py ALIAS TYPE MODEL PORT [--accept] [--send FOLDER FILES BYTES TARGET]
-#                [--slow SECONDS]
+#                [--slow SECONDS] [--certificate FOLDER]
 #   TYPE is mobile, desktop, web, headless or server. Needs openssl.
+#   With --certificate it is the same device every time: its certificate stays in FOLDER.
 
 import argparse
 import hashlib
@@ -28,11 +29,12 @@ GROUP, PORT = "224.0.0.167", 53317
 
 def certificate(folder):
     files = [str(folder / name) for name in ("cert.pem", "key.pem")]
-    subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
-         "-nodes", "-days", "30", "-subj", "/CN=Peer", "-out", files[0], "-keyout", files[1]],
-        check=True, capture_output=True,
-    )
+    if not pathlib.Path(files[0]).exists():
+        subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+             "-nodes", "-days", "30", "-subj", "/CN=Peer", "-out", files[0], "-keyout", files[1]],
+            check=True, capture_output=True,
+        )
     der = ssl.PEM_cert_to_DER_cert(pathlib.Path(files[0]).read_text())
     return files, hashlib.sha256(der).hexdigest().upper()
 
@@ -110,9 +112,10 @@ def main():
     parser.add_argument("--accept", action="store_true")
     parser.add_argument("--send", nargs=4, metavar=("FOLDER", "FILES", "BYTES", "TARGET"))
     parser.add_argument("--slow", type=float, default=0)
+    parser.add_argument("--certificate", type=pathlib.Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        files, fingerprint = certificate(pathlib.Path(folder))
+        files, fingerprint = certificate(args.certificate or pathlib.Path(folder))
         info = {"alias": args.alias, "version": "2.1", "deviceModel": args.model,
                 "deviceType": args.type, "fingerprint": fingerprint, "port": args.port,
                 "protocol": "https", "download": False}
