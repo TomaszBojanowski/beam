@@ -189,6 +189,13 @@ impl Send {
             ui: Rc::downgrade(ui),
         });
 
+        this.list.set_sort_func(clone!(
+            #[weak]
+            this,
+            #[upgrade_or]
+            gtk::Ordering::Equal,
+            move |a, b| this.position(a).cmp(&this.position(b)).into()
+        ));
         this.connect_buttons(&choose, &choose_folder, &write, &search_again);
         for device in &*this.found.borrow() {
             this.show_device(device);
@@ -390,6 +397,7 @@ impl Send {
         let (row, _) = rows.entry(fingerprint.clone()).or_insert_with(|| {
             // Names come from the network, so they must not be parsed as markup.
             let row = adw::ActionRow::builder()
+                .name(&fingerprint)
                 .use_markup(false)
                 .title_lines(1)
                 .activatable(true)
@@ -434,6 +442,24 @@ impl Send {
         for (fingerprint, (_, star)) in &*self.rows.borrow() {
             star.set_active(settings.is_favorite(fingerprint));
         }
+        self.list.invalidate_sort();
+    }
+
+    /// What the list is sorted by: favorites are first, in the order they were marked, then the
+    /// other devices, in the order they were found. The name of a row is the fingerprint.
+    fn position(&self, row: &gtk::ListBoxRow) -> (usize, usize) {
+        let fingerprint = row.widget_name();
+        let favorite = self
+            .ui
+            .upgrade()
+            .and_then(|ui| ui.settings.borrow().favorite_position(&fingerprint));
+        let found = self
+            .found
+            .borrow()
+            .iter()
+            .position(|device| device.info.fingerprint == fingerprint);
+        // A new device is not in `found` yet.
+        (favorite.unwrap_or(usize::MAX), found.unwrap_or(usize::MAX))
     }
 
     /// Leaves only devices that are still in `found`.

@@ -84,9 +84,14 @@ impl Settings {
     }
 
     pub fn is_favorite(&self, fingerprint: &str) -> bool {
+        self.favorite_position(fingerprint).is_some()
+    }
+
+    /// Where the device is among the favorites, if it is one.
+    pub fn favorite_position(&self, fingerprint: &str) -> Option<usize> {
         self.favorites
             .iter()
-            .any(|favorite| favorite.fingerprint.eq_ignore_ascii_case(fingerprint))
+            .position(|favorite| favorite.fingerprint.eq_ignore_ascii_case(fingerprint))
     }
 
     /// The fingerprint has to be proven by the certificate of the device.
@@ -195,6 +200,7 @@ mod tests {
         settings.set_favorite("CD34", "MacBook", true);
         assert!(settings.is_favorite("ab12"));
         assert!(!settings.is_favorite("EF56"));
+        assert_eq!(settings.favorite_position("cd34"), Some(1));
 
         // Marked again, it is not there twice, and has the new name.
         settings.set_favorite("ab12", "iPhone Tomka", true);

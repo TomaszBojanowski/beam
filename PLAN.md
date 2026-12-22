@@ -115,9 +115,10 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
   działała w tle dalej, bez dźwięków.) Flatpak tworzy w starej kopii plik `/app/.updated`; Beam czeka na
   niego przez inotify (0 wybudzeń), a nową wersję uruchamia portal Flatpaka (`Spawn`), gdy stara odda nazwę
   na szynie i port. Przerwa w odbieraniu: około 0,2 s. Zadziała od aktualizacji następnej po 0.4.
+- **Ulubione na górze listy urządzeń** (zrobione 2026-12-22): w kolejności oznaczania, potem pozostałe,
+  w kolejności znalezienia. Oznaczone gwiazdką od razu idzie na górę.
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
-- Kolejność na liście urządzeń: ulubione na górze (razem z dodawaniem po adresie IP).
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
   sprawdzony przy szerokości 360 px.
 
