@@ -91,7 +91,9 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
   i 49,3 MiB, LocalSend 184,5 i 183,9 MiB. Na stronie i w README: 41 i 175 MiB w tle, 49 i 184 MiB
   z oknem, „4 razy lżejszy”.
 
-### Wydanie 0.4
+### Wydanie 0.3.1
+
+Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
 
 - **Dźwięki powiadomień** (zrobione 2026-12-22, domyślnie wyłączone): inny przy prośbie, inny po odebraniu
   plików lub tekstu. Własne, jak kalimba, z `build-aux/sounds.py`. GNOME 51 pomija dźwięk powiadomienia
@@ -100,6 +102,9 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
   „Nie przeszkadzać” i ustawień powiadomień dla aplikacji Flatpak nie widzi. Uprawnienie
   `--socket=pulseaudio` (zatwierdzone 2026-12-22) obejmuje też mikrofon, bo osobnego do samego odtwarzania
   nie ma. Beam używa go tylko do odtwarzania i tak ma zostać; mówią o tym README i metainfo.
+
+### Wydanie 0.4
+
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
 - Kolejność na liście urządzeń: ulubione na górze (razem z dodawaniem po adresie IP).
