@@ -34,9 +34,9 @@ one that tries is not shown, and nothing is sent to it.
 
 If you turn it on in Preferences, Beam keeps receiving in the background after
 its window is closed, and can start when you log in. Started in the background,
-Beam 0.2.0 uses about 41 MiB of memory (PSS) and wakes the processor 0 times in
-5 minutes; the LocalSend app 1.19.1 uses about 175 MiB and wakes it 14 times. With
-the window open, Beam uses about 50 MiB and LocalSend about 185 MiB. Both from
+Beam 0.3.0 uses about 41 MiB of memory (PSS) and wakes the processor 0 times in
+5 minutes; the LocalSend app 1.19.1 uses about 175 MiB and wakes it 13 times. With
+the window open, Beam uses about 49 MiB and LocalSend about 184 MiB. Both from
 Flatpak, each app alone in a fresh GNOME session on Fedora 45;
 `build-aux/porownanie-pamieci.sh` measures it again.
 

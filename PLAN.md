@@ -85,6 +85,11 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
 - **„Spróbuj ponownie”** po nieudanym wysłaniu i **nazwa pliku w prośbie**, gdy jest tylko jeden.
 - **Porządki w kodzie:** nr 3, 4 i 6 z audytu.
 - **Bez `ashpd`:** pominięte w 0.3 (decyzja Tomasza z 2026-12-22): 0,8 MB pliku, bez wpływu na pamięć.
+- **Pomiar przy wydaniu** (`build-aux/porownanie-pamieci.sh --beam-from`, 2026-12-22): Beam 0.3.0
+  i LocalSend 1.19.1, każda aplikacja sama, 2 przebiegi po 5 minut, PSS. W tle: Beam 40,5 i 40,8 MiB,
+  0 wybudzeń, 6 wątków; LocalSend 174,4 i 175,7 MiB, 13 i 13 wybudzeń, 64 wątki. Z oknem: Beam 49,6
+  i 49,3 MiB, LocalSend 184,5 i 183,9 MiB. Na stronie i w README: 41 i 175 MiB w tle, 49 i 184 MiB
+  z oknem, „4 razy lżejszy”.
 
 ### Wydanie 0.4
 
