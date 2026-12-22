@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 00:42+0100\n"
+"POT-Creation-Date: 2026-12-22 07:09+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -311,7 +311,7 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:71
+#: src/ui/mod.rs:73
 msgid ""
 "Beam cannot save its certificate. After a restart, other devices will see it "
 "as a new device"
@@ -319,22 +319,22 @@ msgstr ""
 "Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
 "urządzenia zobaczą go jako nowe urządzenie"
 
-#: src/ui/mod.rs:194
+#: src/ui/mod.rs:196
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:206
+#: src/ui/mod.rs:208
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:209
+#: src/ui/mod.rs:211
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:286
+#: src/ui/mod.rs:296
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -345,55 +345,55 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:293
+#: src/ui/mod.rs:303
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:303 src/ui/settings.rs:29
+#: src/ui/mod.rs:313 src/ui/settings.rs:29
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:304
+#: src/ui/mod.rs:314
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:305
+#: src/ui/mod.rs:315
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:306
+#: src/ui/mod.rs:316
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:462
+#: src/ui/mod.rs:472
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:464
+#: src/ui/mod.rs:474
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:470
+#: src/ui/mod.rs:480
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:471
+#: src/ui/mod.rs:481
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:552
+#: src/ui/mod.rs:562
 msgid "Remove From Favorites"
 msgstr "Usuń z ulubionych"
 
-#: src/ui/mod.rs:554
+#: src/ui/mod.rs:564
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:581
+#: src/ui/mod.rs:591
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:617
+#: src/ui/mod.rs:627
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -401,7 +401,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:621
+#: src/ui/mod.rs:631
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"
@@ -409,41 +409,41 @@ msgstr[0] "{n} plik"
 msgstr[1] "{n} pliki"
 msgstr[2] "{n} plików"
 
-#: src/ui/notifications.rs:22 src/ui/receive.rs:159
+#: src/ui/notifications.rs:22 src/ui/receive.rs:161
 msgid "Receive Files?"
 msgstr "Czy odebrać pliki?"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:151
+#: src/ui/notifications.rs:27 src/ui/receive.rs:153
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:150
+#: src/ui/notifications.rs:27 src/ui/receive.rs:152
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:57 src/ui/receive.rs:507
+#: src/ui/notifications.rs:57 src/ui/receive.rs:518
 msgid "Show in Folder"
 msgstr "Pokaż w folderze"
 
-#: src/ui/notifications.rs:58 src/ui/receive.rs:661
+#: src/ui/notifications.rs:58 src/ui/receive.rs:673
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
 #. / The text can be copied only by the window: Wayland lets only a window with the focus do it.
-#: src/ui/notifications.rs:70 src/ui/receive.rs:655
+#: src/ui/notifications.rs:70 src/ui/receive.rs:667
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:72 src/ui/receive.rs:656
+#: src/ui/notifications.rs:72 src/ui/receive.rs:668
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/notifications.rs:76 src/ui/receive.rs:637
+#: src/ui/notifications.rs:76 src/ui/receive.rs:649
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/notifications.rs:79 src/ui/receive.rs:647
+#: src/ui/notifications.rs:79 src/ui/receive.rs:659
 msgid "Open"
 msgstr "Otwórz"
 
@@ -451,7 +451,7 @@ msgstr "Otwórz"
 msgid "Cancel"
 msgstr "Anuluj"
 
-#: src/ui/receive.rs:65
+#: src/ui/receive.rs:67
 #, rust-format
 msgid "Received {n} File"
 msgid_plural "Received {n} Files"
@@ -459,7 +459,7 @@ msgstr[0] "Odebrano {n} plik"
 msgstr[1] "Odebrano {n} pliki"
 msgstr[2] "Odebrano {n} plików"
 
-#: src/ui/receive.rs:72
+#: src/ui/receive.rs:74
 #, rust-format
 msgid "Receiving Interrupted — {saved} of {n} File Received"
 msgid_plural "Receiving Interrupted — {saved} of {n} Files Received"
@@ -467,7 +467,7 @@ msgstr[0] "Przerwano odbieranie – odebrano {saved} z {n} pliku"
 msgstr[1] "Przerwano odbieranie – odebrano {saved} z {n} plików"
 msgstr[2] "Przerwano odbieranie – odebrano {saved} z {n} plików"
 
-#: src/ui/receive.rs:87
+#: src/ui/receive.rs:89
 #, rust-format
 msgid "{n} File Not Received"
 msgid_plural "{n} Files Not Received"
@@ -475,7 +475,7 @@ msgstr[0] "Nie odebrano {n} pliku"
 msgstr[1] "Nie odebrano {n} plików"
 msgstr[2] "Nie odebrano {n} plików"
 
-#: src/ui/receive.rs:93
+#: src/ui/receive.rs:95
 #, rust-format
 msgid "{n} File Not Received — Transfer Interrupted"
 msgid_plural "{n} Files Not Received — Transfer Interrupted"
@@ -483,16 +483,16 @@ msgstr[0] "Nie odebrano {n} pliku – przesyłanie przerwane"
 msgstr[1] "Nie odebrano {n} plików – przesyłanie przerwane"
 msgstr[2] "Nie odebrano {n} plików – przesyłanie przerwane"
 
-#: src/ui/receive.rs:107
+#: src/ui/receive.rs:109
 msgid "There is not enough space on the disk"
 msgstr "Zabrakło miejsca na dysku"
 
-#: src/ui/receive.rs:109
+#: src/ui/receive.rs:111
 #, rust-format
 msgid "Files cannot be saved in {path}"
 msgstr "Nie można zapisywać w folderze {path}"
 
-#: src/ui/receive.rs:120
+#: src/ui/receive.rs:122
 #, rust-format
 msgid "Received {n} file and saved it in {path}"
 msgid_plural "Received {n} files and saved them in {path}"
@@ -500,77 +500,77 @@ msgstr[0] "Odebrano {n} plik i zapisano w {path}"
 msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
 msgstr[2] "Odebrano {n} plików i zapisano w {path}"
 
-#: src/ui/receive.rs:126
+#: src/ui/receive.rs:128
 #, rust-format
 msgid "Saved in {path}"
 msgstr "Zapisano w {path}"
 
-#: src/ui/receive.rs:207
+#: src/ui/receive.rs:209
 msgid "Clear"
 msgstr "Wyczyść"
 
-#: src/ui/receive.rs:212
+#: src/ui/receive.rs:214
 msgid "Received Files"
 msgstr "Odebrane pliki"
 
-#: src/ui/receive.rs:217
+#: src/ui/receive.rs:219
 msgid "Ready to Receive"
 msgstr "Gotowy do odbioru"
 
-#: src/ui/receive.rs:221 src/ui/window.rs:55
+#: src/ui/receive.rs:223 src/ui/window.rs:55
 msgid "Receive"
 msgstr "Odbierz"
 
-#: src/ui/receive.rs:253
+#: src/ui/receive.rs:255
 msgid "Cannot clear the history"
 msgstr "Nie można wyczyścić historii"
 
-#: src/ui/receive.rs:266 src/ui/send.rs:413 src/ui/settings.rs:47
-#: src/ui/settings.rs:121
+#: src/ui/receive.rs:268 src/ui/send.rs:413 src/ui/settings.rs:48
+#: src/ui/settings.rs:139
 msgid "Cannot save the preferences"
 msgstr "Nie można zapisać preferencji"
 
-#: src/ui/receive.rs:296
+#: src/ui/receive.rs:298
 msgid "Text copied"
 msgstr "Skopiowano tekst"
 
 #. / How other devices see us.
-#: src/ui/receive.rs:301
+#: src/ui/receive.rs:303
 #, rust-format
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
-#: src/ui/receive.rs:345
+#: src/ui/receive.rs:347
 #, rust-format
 msgid "“{file}”"
 msgstr "„{file}”"
 
-#: src/ui/receive.rs:359
+#: src/ui/receive.rs:361
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
 #. Translators: {what} is “3 files”.
-#: src/ui/receive.rs:361
+#: src/ui/receive.rs:363
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
-#: src/ui/receive.rs:534
+#: src/ui/receive.rs:545
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
 #. Translators: {what} is ““contract.pdf””, “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:566
+#: src/ui/receive.rs:577
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:621 src/ui/send.rs:105
+#: src/ui/receive.rs:633 src/ui/send.rs:105
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:633
+#: src/ui/receive.rs:645
 msgid "Received Text"
 msgstr "Odebrany tekst"
 
@@ -799,51 +799,55 @@ msgstr "Terminal"
 msgid "Server"
 msgstr "Serwer"
 
-#: src/ui/settings.rs:73
+#: src/ui/settings.rs:74
 msgid "Never"
 msgstr "Nigdy"
 
-#: src/ui/settings.rs:74
+#: src/ui/settings.rs:75
 msgid "From Favorites"
 msgstr "Od ulubionych"
 
-#: src/ui/settings.rs:75
+#: src/ui/settings.rs:76
 msgid "From Everyone"
 msgstr "Od wszystkich"
 
-#: src/ui/settings.rs:78
+#: src/ui/settings.rs:79
 msgid "Accept Without Asking"
 msgstr "Przyjmuj bez pytania"
 
 #: src/ui/settings.rs:101
+msgid "Notification Sounds"
+msgstr "Dźwięki powiadomień"
+
+#: src/ui/settings.rs:119
 msgid "Favorites"
 msgstr "Ulubione"
 
-#: src/ui/settings.rs:103
+#: src/ui/settings.rs:121
 msgid "Devices marked with a star in the list where you choose a device"
 msgstr "Urządzenia oznaczone gwiazdką na liście, z której wybierasz urządzenie"
 
-#: src/ui/settings.rs:133
+#: src/ui/settings.rs:151
 msgid "Device Name"
 msgstr "Nazwa urządzenia"
 
-#: src/ui/settings.rs:160 src/ui/settings.rs:181
+#: src/ui/settings.rs:178 src/ui/settings.rs:199
 msgid "Destination Folder"
 msgstr "Folder zapisu"
 
-#: src/ui/settings.rs:195
+#: src/ui/settings.rs:213
 msgid "Files cannot be saved in this folder"
 msgstr "W tym folderze nie można zapisywać plików"
 
-#: src/ui/settings.rs:202
+#: src/ui/settings.rs:220
 msgid "Run in the Background After Closing the Window"
 msgstr "Działaj w tle po zamknięciu okna"
 
-#: src/ui/settings.rs:206
+#: src/ui/settings.rs:224
 msgid "Start at Login"
 msgstr "Uruchamiaj przy logowaniu"
 
-#: src/ui/settings.rs:281
+#: src/ui/settings.rs:299
 msgid "The system did not allow this change"
 msgstr "System nie pozwolił na tę zmianę"
 

@@ -53,3 +53,6 @@ install_data(
   install_dir: icons_dir / 'symbolic' / 'apps',
   rename: '@0@-symbolic.svg'.format(app_id),
 )
+
+# Made by build-aux/sounds.py.
+install_data('sounds/request.ogg', 'sounds/received.ogg', install_dir: soundsdir)

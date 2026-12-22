@@ -93,6 +93,13 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
 
 ### Wydanie 0.4
 
+- **Dźwięki powiadomień** (zrobione 2026-12-22, domyślnie wyłączone): inny przy prośbie, inny po odebraniu
+  plików lub tekstu. Własne, jak kalimba, z `build-aux/sounds.py`. GNOME 51 pomija dźwięk powiadomienia
+  z portalu, więc gra je `paplay` ze środowiska GNOME, w osobnym procesie, jako dźwięk systemowy
+  (`media.role=event`).
+  Milczą przy „Dźwięk alarmu: Brak” i słuchają suwaka „Dźwięki systemowe”. Trybu „Nie przeszkadzać”
+  i ustawień powiadomień dla aplikacji Flatpak nie widzi. Wymagają uprawnienia `--socket=pulseaudio`,
+  które obejmuje też nagrywanie; osobnego do samego odtwarzania nie ma.
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
 - Kolejność na liście urządzeń: ulubione na górze (razem z dodawaniem po adresie IP).
@@ -347,8 +354,8 @@ Wzór: Harvest. Meson woła cargo (`build/cargo`), profil `development` to osobn
   „folder”, „directory” → „katalog”, „Edit” → „Edytuj”, pora → „Godzina”, czas trwania → „Czas”.
   „Preferences” → „Preferencje”. Tekst z liczbą idzie przez
   `ngettext`, a wartości wstawia `i18n::fill`. Po zmianie: `ninja -C build beam-update-po`.
-- **Flatpak** (`build-aux/flatpak/`): uprawnienia to sieć, folder „Pobrane” i odczyt nazwy komputera
-  (`org.freedesktop.hostname1`). Inne foldery, powiadomienia, tło i autostart idą przez portale.
+- **Flatpak** (`build-aux/flatpak/`): uprawnienia to sieć, folder „Pobrane”, dźwięk i odczyt nazwy
+  komputera (`org.freedesktop.hostname1`). Inne foldery, powiadomienia, tło i autostart idą przez portale.
   Folder wybrany przez portal program widzi pod inną ścieżką; prawdziwą czyta z atrybutu pliku.
 - **Certyfikat i ustawienia** są w `~/.var/app/<ID>/config/beam/`, więc Flatpak jest dla innych
   urządzeń nowym urządzeniem.

@@ -14,7 +14,11 @@ else
   rust_target = 'release'
 endif
 
-cargo_env = ['BEAM_LOCALEDIR=' + localedir, 'BEAM_APP_ID=' + app_id]
+cargo_env = [
+  'BEAM_LOCALEDIR=' + localedir,
+  'BEAM_SOUNDSDIR=' + soundsdir,
+  'BEAM_APP_ID=' + app_id,
+]
 
 beam = custom_target(
   'cargo-build',

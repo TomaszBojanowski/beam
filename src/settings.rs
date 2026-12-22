@@ -30,6 +30,8 @@ pub struct Settings {
     /// Devices marked with a star, in the order they were marked.
     pub favorites: Vec<Favorite>,
     pub quick_save: QuickSave,
+    /// Play a sound when files are offered and when something has arrived.
+    pub sounds: bool,
 }
 
 /// Whose files are accepted without asking.
@@ -172,6 +174,7 @@ mod tests {
         settings.set_name("  Laptop Tomka ");
         settings.set_favorite("AB12", "iPhone", true);
         settings.quick_save = QuickSave::Favorites;
+        settings.sounds = true;
         settings.save(&dir).unwrap();
         assert_eq!(Settings::load(&dir), settings);
         assert_eq!(settings.name(), "Laptop Tomka");
@@ -179,6 +182,7 @@ mod tests {
         // Files from other versions may lack some values or have unknown ones.
         fs::write(dir.join(FILE), r#"{ "background": true, "new": 1 }"#).unwrap();
         assert!(Settings::load(&dir).background);
+        assert!(!Settings::load(&dir).sounds);
         fs::write(dir.join(FILE), "{").unwrap();
         assert_eq!(Settings::load(&dir), Settings::default());
         fs::remove_dir_all(&dir).unwrap();

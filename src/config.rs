@@ -13,6 +13,10 @@ pub const APP_ID: &str = match option_env!("BEAM_APP_ID") {
 };
 pub const GETTEXT_PACKAGE: &str = "beam";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const INSTALLED_SOUNDSDIR: &str = match option_env!("BEAM_SOUNDSDIR") {
+    Some(dir) => dir,
+    None => "/usr/local/share/beam/sounds",
+};
 const INSTALLED_LOCALEDIR: &str = match option_env!("BEAM_LOCALEDIR") {
     Some(dir) => dir,
     None => "/usr/local/share/locale",
@@ -35,4 +39,13 @@ pub fn localedir() -> String {
         return dir;
     }
     INSTALLED_LOCALEDIR.to_owned()
+}
+
+/// The folder with the sounds, the one of the sources under `meson devenv`.
+pub fn soundsdir() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(dir) = std::env::var("BEAM_SOUNDSDIR") {
+        return dir;
+    }
+    INSTALLED_SOUNDSDIR.to_owned()
 }

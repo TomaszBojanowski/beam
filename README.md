@@ -27,6 +27,11 @@ Preferences, Beam accepts files without asking, from favorites or from
 everyone; it knows a favorite by its certificate, not by its name. The last 100
 transfers received are in a history, which can be cleared.
 
+Beam can also play a short sound when files are offered and another one when
+something has arrived. This is off until you turn it on in Preferences. Beam
+stays silent when the alert sound of GNOME is set to “None”, and follows the
+volume of “System Sounds”, but Flatpak apps cannot see the Do Not Disturb mode.
+
 Every connection is encrypted. Beam connects only to devices with encryption
 turned on, which is the default in LocalSend, and checks their certificates
 every time, so no other device on the network can pose as your phone:
@@ -74,7 +79,8 @@ Beam needs GTK 4.18 and libadwaita 1.8 or newer, Rust 1.92 and Meson.
 That is a debug build of Beam Devel. For use, set up the build with
 `--buildtype=release`. Notifications and running in the background need the
 app installed, as GNOME asks for its desktop file; the easiest way is the
-Flatpak.
+Flatpak. The sounds need `paplay`, which is in the GNOME runtime;
+`build-aux/sounds.py` makes them.
 
 ## Flatpak
 
@@ -90,9 +96,10 @@ The crates come from `cargo-sources.yml`, without the network during the
 build; `cargo-sources.py` makes it again when `Cargo.lock` changes, and
 `build-aux/third-party-licenses.py` the list of their licenses.
 
-The sandbox has the network, the Downloads folder and the name of the computer
-(`org.freedesktop.hostname1`). Other folders are chosen through the portal, and
-so are notifications, the background and the start at login.
+The sandbox has the network, the Downloads folder, the sound (`pulseaudio`) and
+the name of the computer (`org.freedesktop.hostname1`). Other folders are chosen
+through the portal, and so are notifications, the background and the start at
+login.
 
 ## Checking
 

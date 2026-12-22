@@ -21,7 +21,9 @@ use super::{
     pages::{Pages, TransferPage},
     pill_button,
     settings::describe_path,
-    shown_name, star_button, status_page, suggested_button, text_area, thumbnail,
+    shown_name,
+    sounds::Sound,
+    star_button, status_page, suggested_button, text_area, thumbnail,
 };
 use crate::{
     event::{Problem, Request, Update},
@@ -395,10 +397,19 @@ impl Receive {
             file.as_deref(),
             photo.as_ref(),
         );
+        if outcome.saved > 0 && !outcome.cancelled {
+            self.play(Sound::Received);
+        }
         let page = Rc::new(Page::Result(outcome));
         self.unread.borrow_mut().push(page.clone());
         self.push(page);
         self.busy.set(false);
+    }
+
+    fn play(&self, sound: Sound) {
+        if let Some(ui) = self.ui.upgrade() {
+            ui.play(sound);
+        }
     }
 
     /// Clears what is left of the previous transfer. False if a newer one has come in the meantime.
@@ -574,6 +585,7 @@ impl Receive {
             .set_description(Some(&glib::markup_escape_text(&body)));
         self.show_question(transfer);
         notifications::request(&self.app, transfer, &body);
+        self.play(Sound::Request);
 
         let accepted = tokio::select! {
             accepted = answered.recv() => accepted == Ok(true),

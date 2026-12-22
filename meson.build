@@ -35,6 +35,7 @@ prefix = get_option('prefix')
 bindir = prefix / get_option('bindir')
 datadir = prefix / get_option('datadir')
 localedir = prefix / get_option('localedir')
+soundsdir = datadir / meson.project_name() / 'sounds'
 
 subdir('data')
 subdir('po')
@@ -56,6 +57,7 @@ test('translations', find_program('sh'),
 # the translations of the build directory.
 devenv = environment()
 devenv.set('BEAM_LOCALEDIR', meson.project_build_root() / 'po')
+devenv.set('BEAM_SOUNDSDIR', meson.project_source_root() / 'data' / 'sounds')
 meson.add_devenv(devenv)
 
 gnome.post_install(

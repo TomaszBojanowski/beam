@@ -33,6 +33,7 @@ impl Ui {
         receiving.add(&self.name_row(&dialog));
         receiving.add(&self.folder_row(&dialog));
         receiving.add(&self.quick_save_row(&dialog));
+        receiving.add(&self.sounds_row(&dialog));
         page.add(&receiving);
         page.add(&self.favorites_group(&dialog));
         page.add(&self.background_group(&dialog));
@@ -90,6 +91,23 @@ impl Ui {
                 if let Some(&choice) = CHOICES.get(row.selected() as usize) {
                     this.change_settings(&dialog, |settings| settings.quick_save = choice);
                 }
+            }
+        ));
+        row
+    }
+
+    fn sounds_row(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::SwitchRow {
+        let row = adw::SwitchRow::builder()
+            .title(gettext("Notification Sounds"))
+            .active(self.settings.borrow().sounds)
+            .build();
+        row.connect_active_notify(clone!(
+            #[strong(rename_to = this)]
+            self,
+            #[weak]
+            dialog,
+            move |row| {
+                this.change_settings(&dialog, |settings| settings.sounds = row.is_active());
             }
         ));
         row

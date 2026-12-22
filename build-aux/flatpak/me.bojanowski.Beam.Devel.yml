@@ -19,6 +19,8 @@ finish-args:
   - --env=GSK_RENDERER=cairo
   # Other devices.
   - --share=network
+  # The sounds of notifications. There is no permission to play sounds alone.
+  - --socket=pulseaudio
   # Where received files go unless another folder is chosen.
   - --filesystem=xdg-download
   # The name of the computer, which other devices see.

@@ -8,6 +8,7 @@ mod pages;
 mod receive;
 mod send;
 mod settings;
+mod sounds;
 mod thumbnail;
 mod warm_up;
 mod window;
@@ -33,6 +34,7 @@ use crate::{
     settings::Settings,
 };
 use receive::{Page, Unread};
+use sounds::Sound;
 use window::Window;
 
 /// Devices that have been found, in this order.
@@ -212,6 +214,7 @@ impl Ui {
                 Event::Text { sender, text } => {
                     let sender = shown_name(&sender).into_owned();
                     notifications::text(&self.app, &sender, receive::link(&text));
+                    self.play(Sound::Received);
                     if let Some(window) = &*self.window.borrow()
                         && window.widget.is_active()
                     {
@@ -264,6 +267,13 @@ impl Ui {
             .retain(|known| known.info.fingerprint != *fingerprint || known.seen > lost.seen);
         if let Some(window) = &*self.window.borrow() {
             window.send.remove_lost_devices();
+        }
+    }
+
+    /// Plays the sound, if the user wants to hear them.
+    fn play(&self, sound: Sound) {
+        if self.settings.borrow().sounds {
+            sounds::play(sound);
         }
     }
 
