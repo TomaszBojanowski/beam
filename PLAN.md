@@ -145,8 +145,8 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
 
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
 i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
-2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest przygotowana,
-ale jeszcze nieopublikowana.
+2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest
+opublikowana 2026-12-22.
 
 ### Wykrywanie i tożsamość urządzeń
 
@@ -309,7 +309,7 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
   Flatpak w profilu Devel.
 - Zamknięcie okna albo Ctrl+Q w trakcie przesyłania pyta „Czy przerwać przesyłanie?” (przy działaniu
   w tle zamknięcie okna niczego nie przerywa, więc nie pyta). Przed wyjściem Beam mówi drugiej
-  stronie, że anulował, i czeka na to najwyżej 2 s; tak samo przy wylogowaniu.
+  stronie, że anulował, i czeka na to najwyżej 5 s; tak samo przy wylogowaniu.
 - Po wysłaniu bez okna przychodzi powiadomienie z wynikiem, a okno jest zwalniane z pamięci.
 - Nieudane przesyłanie podaje powód: brak miejsca na dysku, folder bez możliwości zapisu, nieczytelny
   plik (z nazwą), błąd zgłoszony przez drugą stronę. „Połączenie zostało przerwane” tylko wtedy, gdy

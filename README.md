@@ -18,14 +18,14 @@ or a computer with the LocalSend app, or another computer with Beam.
 
 Choose files or drag them into the window, then choose a device. In Files,
 “Open With” sends them with Beam too. Beam shows what another device wants to
-send and receives it only after you accept it. Folders arrive as folders,
-existing files are never overwritten, and a file that did not arrive whole is
-removed.
+send and receives it only after you accept it, unless you turn on accepting
+without asking. Folders arrive as folders, existing files are never
+overwritten, and a file that did not arrive whole is removed.
 
 Devices can be marked as favorites with a star. If you turn it on in
 Preferences, Beam accepts files without asking, from favorites or from
 everyone; it knows a favorite by its certificate, not by its name. The last 100
-transfers are in a history, which can be cleared.
+transfers received are in a history, which can be cleared.
 
 Every connection is encrypted. Beam connects only to devices with encryption
 turned on, which is the default in LocalSend, and checks their certificates
@@ -128,6 +128,8 @@ LocalSend itself. Not yet tried: Android, Windows and macOS.
 - After you cancel sending to a phone, the LocalSend app there may keep an
   unfinished file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
   You can delete it in the app Files.
+- Beam needs a network with IPv4 addresses. It does not work where there are
+  only IPv6 ones.
 
 ## License
 

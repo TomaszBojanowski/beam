@@ -85,8 +85,8 @@ msgid "Choose one of the devices found on the network"
 msgstr "Wybór jednego z urządzeń znalezionych w sieci"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:47
-msgid "Nothing is received until you accept it"
-msgstr "Nic nie jest odbierane bez przyjęcia"
+msgid "Beam asks whether to receive files"
+msgstr "Beam pyta, czy odebrać pliki"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:51
 msgid "A folder arrives as a folder"
