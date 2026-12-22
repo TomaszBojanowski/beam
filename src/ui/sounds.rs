@@ -5,9 +5,9 @@
 
 use std::{cell::Cell, ffi::OsStr, path::PathBuf, time::Duration};
 
-use gtk::{gio, glib};
+use gtk::glib;
 
-use crate::config;
+use crate::{config, process};
 
 /// A process of its own: the libraries of sound would stay in the memory of Beam.
 const PROGRAM: &str = "paplay";
@@ -54,15 +54,7 @@ pub fn play(sound: Sound) {
 async fn run(sound: Sound) -> Result<(), glib::Error> {
     let path = sound.path();
     let arguments: [&OsStr; 3] = [PROGRAM.as_ref(), ROLE.as_ref(), path.as_ref()];
-    let flags = gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_SILENCE;
-    let process = gio::Subprocess::newv(&arguments, flags)?;
-    match glib::future_with_timeout(TIMEOUT, process.wait_check_future()).await {
-        Ok(result) => result,
-        Err(_) => {
-            process.force_exit();
-            Err(glib::Error::new(gio::IOErrorEnum::TimedOut, "timed out"))
-        }
-    }
+    process::run(&arguments, TIMEOUT).await
 }
 
 #[cfg(test)]

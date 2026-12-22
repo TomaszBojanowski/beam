@@ -19,7 +19,8 @@ use gtk::{gio, glib, glib::clone};
 use super::{
     Devices, Ui, describe_files, help, notifications,
     pages::{Pages, TransferPage},
-    pill_button, shown_name, star_button, status_page, suggested_button, text_area,
+    pill_button, set_accessible_name, shown_name, star_button, status_page, suggested_button,
+    text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -390,7 +391,7 @@ impl Send {
                 .placeholder_text("192.168.1.20")
                 .activates_default(true)
                 .build();
-            entry.update_property(&[gtk::accessible::Property::Label(&gettext("IP Address"))]);
+            set_accessible_name(&entry, &gettext("IP Address"));
             let find = gettext("Connect");
             let is_valid = |text: &str| parse_address(text).is_some();
             let answer = ask(&self.pages.nav, &heading, &body, &entry, &find, is_valid).await;
@@ -687,7 +688,7 @@ async fn ask_pin(parent: &impl IsA<gtk::Widget>, device: &str, wrong: bool) -> O
         .show_peek_icon(true)
         .activates_default(true)
         .build();
-    entry.update_property(&[gtk::accessible::Property::Label(&gettext("PIN"))]);
+    set_accessible_name(&entry, &gettext("PIN"));
     let heading = if wrong {
         gettext("Wrong PIN")
     } else {

@@ -6,6 +6,8 @@ use std::{ffi::OsStr, fs, path::Path, time::Duration};
 
 use gtk::{gdk, gio, glib, prelude::*};
 
+use crate::process;
+
 /// It makes them for Files too. It decodes the photo in a sandbox, and the memory it needs goes
 /// away with it.
 const PROGRAM: &str = "glycin-thumbnailer";
@@ -44,15 +46,7 @@ async fn make(file: &Path, output: &Path) -> Result<(), glib::Error> {
         "--size".as_ref(),
         SIZE.as_ref(),
     ];
-    let flags = gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_SILENCE;
-    let process = gio::Subprocess::newv(&arguments, flags)?;
-    match glib::future_with_timeout(TIMEOUT, process.wait_check_future()).await {
-        Ok(result) => result,
-        Err(_) => {
-            process.force_exit();
-            Err(glib::Error::new(gio::IOErrorEnum::TimedOut, "timed out"))
-        }
-    }
+    process::run(&arguments, TIMEOUT).await
 }
 
 /// The middle of the picture: the portal takes only square icons.

@@ -12,6 +12,7 @@ mod i18n;
 mod memory;
 mod network;
 mod pace;
+mod process;
 mod protocol;
 mod server;
 mod settings;

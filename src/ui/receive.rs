@@ -272,8 +272,7 @@ impl Receive {
             move |_| {
                 if let Err(e) = history::clear(&history::dir()) {
                     log::error!("Could not clear the history: {e}");
-                    this.toasts
-                        .add_toast(adw::Toast::new(&gettext("Cannot clear the history")));
+                    this.toast(&gettext("Cannot clear the history"));
                 }
                 this.show_history();
             }
@@ -285,8 +284,7 @@ impl Receive {
                 let Some(ui) = this.ui.upgrade() else { return };
                 let (fingerprint, name) = this.asking.borrow().clone();
                 if !ui.set_favorite(&fingerprint, &name, star.is_active()) {
-                    this.toasts
-                        .add_toast(adw::Toast::new(&gettext("Cannot save the preferences")));
+                    this.toast(&gettext("Cannot save the preferences"));
                 }
             }
         ));
@@ -315,8 +313,7 @@ impl Receive {
     /// Only a window with the focus can do it.
     pub fn copy(&self, text: &str) {
         self.toasts.clipboard().set_text(text);
-        self.toasts
-            .add_toast(adw::Toast::new(&gettext("Text copied")));
+        self.toast(&gettext("Text copied"));
     }
 
     /// How other devices see us.
