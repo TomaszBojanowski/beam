@@ -685,8 +685,13 @@ fn describe_files(count: usize, folder: Option<&str>) -> String {
 /// but a device can send anything, and a name of megabytes would go whole into a notification.
 const NAME_LIMIT: usize = 100;
 
-/// The name or model of a device as it is shown: cut short with "…" if it is too long.
+/// The name or model of a device as it is shown: without characters that change the direction of
+/// writing, and cut short with "…" if it is too long.
 fn shown_name(name: &str) -> Cow<'_, str> {
+    if name.contains(receive::changes_direction) {
+        let name = name.replace(receive::changes_direction, "");
+        return Cow::Owned(shown_name(&name).into_owned());
+    }
     if name.chars().nth(NAME_LIMIT).is_none() {
         return Cow::Borrowed(name);
     }
@@ -708,6 +713,7 @@ mod tests {
     #[test]
     fn long_names_are_cut_short() {
         assert_eq!(shown_name("iPhone"), "iPhone");
+        assert_eq!(shown_name("\u{202e}iPhone\u{2069}"), "iPhone");
         let longest = "ż".repeat(NAME_LIMIT);
         assert_eq!(shown_name(&longest), longest);
 

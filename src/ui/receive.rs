@@ -767,18 +767,21 @@ impl Receive {
 }
 
 /// The name of a file or a folder as it is shown. The end stays, as it says what the file is.
-/// Characters that change the direction of writing could make "exe" look like something else.
 pub fn shown_file(name: &str) -> String {
     const START: usize = 60;
     const END: usize = 30;
-    let direction = |c: &char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');
-    let name: Vec<char> = name.chars().filter(|c| !direction(c)).collect();
+    let name: Vec<char> = name.chars().filter(|c| !changes_direction(*c)).collect();
     if name.len() <= START + END {
         return name.into_iter().collect();
     }
     let start = name[..START].iter();
     let end = name[name.len() - END..].iter();
     start.chain(&['…']).chain(end).collect()
+}
+
+/// Characters that change the direction of writing could make "exe" look like something else.
+pub fn changes_direction(c: char) -> bool {
+    matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
 }
 
 /// The text, if it is only a link that a browser opens.
