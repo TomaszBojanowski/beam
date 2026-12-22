@@ -60,6 +60,16 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.4.1" date="2026-12-22">
+      <description>
+        <p>A lighter history, and small fixes.</p>
+        <ul>
+          <li>The history shows the 20 newest entries, and all of them on request, so the window opens more smoothly</li>
+          <li>Beam says when a received file or folder is no longer where it was</li>
+          <li>Names of folders and devices from the network are cut short and cleaned like names of files</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-22">
       <description>
         <p>Finding devices more easily, and restarting after an update.</p>

@@ -129,7 +129,7 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Historia:** na starcie 20 ostatnich wpisów i „Pokaż wszystkie”, a nowy wpis jest dokładany, bez budowania
   listy od nowa. Przy 100 wpisach najdłuższa klatka po otwarciu okna: przed 55–60 ms, po 21–22 ms, a okno
   zajmuje 18 zamiast 22 MiB (PSS). W tle bez zmian: 0 wybudzeń, 6 wątków.
-- **Nazwy folderów od nadawcy** są skracane i czyszczone tak jak nazwy plików, także w historii.
+- **Nazwy folderów od nadawcy i nazwy urządzeń** są skracane i czyszczone tak jak nazwy plików, także w historii.
 - **„Otwórz folder” i „Pokaż w folderze”** mówią, gdy pliku lub folderu już nie ma, także z powiadomienia.
 - Na później, przy okazji zmian w tych plikach: podział `Receive::push` i `send_to`, krótsze akcje menu,
   wspólne przyciski z `ui/mod.rs` w osobnym pliku, wspólny odczyt i zapis JSON.
@@ -188,7 +188,7 @@ Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatp
 i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
 2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest
 opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień) i 0.4.0 (adres IP, ulubione na górze,
-ponowne uruchomienie po aktualizacji).
+ponowne uruchomienie po aktualizacji) oraz 0.4.1 (krótsza historia i poprawki po przeglądzie kodu).
 
 ### Wykrywanie i tożsamość urządzeń
 
