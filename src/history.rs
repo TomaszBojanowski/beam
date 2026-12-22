@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 const FILE: &str = "history.json";
 /// The oldest ones go when there are more.
-const LIMIT: usize = 100;
+pub const LIMIT: usize = 100;
 
 /// One transfer.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

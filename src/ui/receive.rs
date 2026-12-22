@@ -34,6 +34,9 @@ use crate::{
 
 const ICON: &str = "folder-download-symbolic";
 
+/// How many entries of the history are shown at first. Each one makes the window slower to open.
+const SHORT_HISTORY: usize = 20;
+
 const ANSWER_DELAY: Duration = Duration::from_millis(500);
 
 /// Numbers of transfers do not repeat, as an old notification may still be there.
@@ -183,7 +186,10 @@ pub struct Receive {
     idle: adw::StatusPage,
     /// On the first page, the newest first.
     history: adw::PreferencesGroup,
-    history_rows: RefCell<Vec<adw::ActionRow>>,
+    history_list: gtk::ListBox,
+    show_all: gtk::Button,
+    /// Whether the user has asked for the whole history.
+    shows_all: Cell<bool>,
     ask: AskPage,
     receiving: TransferPage,
     unread: Unread,
@@ -214,6 +220,14 @@ impl Receive {
             .title(gettext("Received Files"))
             .header_suffix(&clear)
             .build();
+        let history_list = gtk::ListBox::builder()
+            .selection_mode(gtk::SelectionMode::None)
+            .css_classes(["boxed-list"])
+            .build();
+        let show_all = pill_button(&gettext("Show All"));
+        show_all.set_margin_top(12);
+        history.add(&history_list);
+        history.add(&show_all);
         let idle = status_page(
             Some(ICON),
             &gettext("Ready to Receive"),
@@ -232,7 +246,9 @@ impl Receive {
             first,
             idle,
             history,
-            history_rows: RefCell::default(),
+            history_list,
+            show_all,
+            shows_all: Cell::default(),
             ask,
             receiving,
             unread: ui.unread.clone(),
@@ -244,7 +260,12 @@ impl Receive {
             asking: RefCell::default(),
             ui: Rc::downgrade(ui),
         });
-        this.show_history(&history::load(&history::dir()));
+        this.show_history();
+        this.show_all.connect_clicked(clone!(
+            #[weak]
+            this,
+            move |_| this.show_whole_history()
+        ));
         clear.connect_clicked(clone!(
             #[weak]
             this,
@@ -254,7 +275,7 @@ impl Receive {
                     this.toasts
                         .add_toast(adw::Toast::new(&gettext("Cannot clear the history")));
                 }
-                this.show_history(&[]);
+                this.show_history();
             }
         ));
         this.ask.star.connect_toggled(clone!(
@@ -474,57 +495,89 @@ impl Receive {
         (outcome, file)
     }
 
+    /// Adds the transfer to the history, also to the one on the screen.
     fn remember(self: &Rc<Self>, received: Received) {
-        let dir = history::dir();
-        if let Err(e) = history::add(&dir, received) {
+        let row = self.history_row(&received);
+        if let Err(e) = history::add(&history::dir(), received) {
             log::error!("Could not save the history: {e}");
+            return;
         }
-        self.show_history(&history::load(&dir));
+        self.history_list.prepend(&row);
+        self.history.set_visible(true);
+        let limit = if self.shows_all.get() {
+            history::LIMIT
+        } else {
+            SHORT_HISTORY
+        };
+        if let Some(oldest) = self.history_list.row_at_index(limit as i32) {
+            self.history_list.remove(&oldest);
+            self.show_all.set_visible(!self.shows_all.get());
+        }
     }
 
-    fn show_history(self: &Rc<Self>, history: &[Received]) {
-        for row in self.history_rows.take() {
-            self.history.remove(&row);
+    /// Shows the newest entries.
+    fn show_history(self: &Rc<Self>) {
+        while let Some(row) = self.history_list.first_child() {
+            self.history_list.remove(&row);
+        }
+        let history = history::load(&history::dir());
+        for received in history.iter().take(SHORT_HISTORY) {
+            self.history_list.append(&self.history_row(received));
         }
         self.history.set_visible(!history.is_empty());
-        for received in history {
-            let title = match &received.file {
-                Some(file) => shown_file(&file.file_name().unwrap_or_default().to_string_lossy()),
-                None => describe_files(received.files, received.folder_name.as_deref()),
-            };
-            let time = glib::DateTime::from_unix_local(received.time)
-                .and_then(|time| time.format("%x %H:%M"))
-                .unwrap_or_default();
-            // Names come from the network.
-            let row = adw::ActionRow::builder()
-                .title(title)
-                .subtitle(format!("{} · {time}", received.sender))
-                .use_markup(false)
-                .activatable(true)
+        self.show_all.set_visible(history.len() > SHORT_HISTORY);
+        self.shows_all.set(false);
+    }
+
+    /// Adds the older entries.
+    fn show_whole_history(self: &Rc<Self>) {
+        // The button goes away. A new row has no place yet, and the page would jump to its top.
+        if let Some(row) = self.history_list.row_at_index(SHORT_HISTORY as i32 - 1) {
+            row.grab_focus();
+        }
+        for received in history::load(&history::dir()).iter().skip(SHORT_HISTORY) {
+            self.history_list.append(&self.history_row(received));
+        }
+        self.show_all.set_visible(false);
+        self.shows_all.set(true);
+    }
+
+    fn history_row(self: &Rc<Self>, received: &Received) -> adw::ActionRow {
+        let title = match &received.file {
+            Some(file) => shown_file(&file.file_name().unwrap_or_default().to_string_lossy()),
+            None => describe_files(received.files, received.folder_name.as_deref()),
+        };
+        let time = glib::DateTime::from_unix_local(received.time)
+            .and_then(|time| time.format("%x %H:%M"))
+            .unwrap_or_default();
+        // Names come from the network.
+        let row = adw::ActionRow::builder()
+            .title(title)
+            .subtitle(format!("{} · {time}", received.sender))
+            .use_markup(false)
+            .activatable(true)
+            .build();
+        let opened = received.file.as_ref().unwrap_or(&received.folder).clone();
+        row.connect_activated(clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |_| this.open(&opened, false)
+        ));
+        if let Some(file) = received.file.clone() {
+            let show = gtk::Button::builder()
+                .icon_name("folder-open-symbolic")
+                .tooltip_text(gettext("Show in Folder"))
+                .valign(gtk::Align::Center)
+                .css_classes(["flat"])
                 .build();
-            let opened = received.file.as_ref().unwrap_or(&received.folder).clone();
-            row.connect_activated(clone!(
+            show.connect_clicked(clone!(
                 #[weak(rename_to = this)]
                 self,
-                move |_| this.open(&opened, false)
+                move |_| this.open(&file, true)
             ));
-            if let Some(file) = received.file.clone() {
-                let show = gtk::Button::builder()
-                    .icon_name("folder-open-symbolic")
-                    .tooltip_text(gettext("Show in Folder"))
-                    .valign(gtk::Align::Center)
-                    .css_classes(["flat"])
-                    .build();
-                show.connect_clicked(clone!(
-                    #[weak(rename_to = this)]
-                    self,
-                    move |_| this.open(&file, true)
-                ));
-                row.add_suffix(&show);
-            }
-            self.history.add(&row);
-            self.history_rows.borrow_mut().push(row);
+            row.add_suffix(&show);
         }
+        row
     }
 
     fn open(&self, path: &Path, in_folder: bool) {
