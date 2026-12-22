@@ -489,11 +489,7 @@ impl Receive {
         self.history.set_visible(!history.is_empty());
         for received in history {
             let title = match &received.file {
-                Some(file) => file
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into(),
+                Some(file) => shown_file(&file.file_name().unwrap_or_default().to_string_lossy()),
                 None => describe_files(received.files, received.folder_name.as_deref()),
             };
             let time = glib::DateTime::from_unix_local(received.time)
@@ -731,9 +727,9 @@ impl Receive {
     }
 }
 
-/// The name of a file as it is shown in the question. The end stays, as it says what the file is.
+/// The name of a file or a folder as it is shown. The end stays, as it says what the file is.
 /// Characters that change the direction of writing could make "exe" look like something else.
-fn shown_file(name: &str) -> String {
+pub fn shown_file(name: &str) -> String {
     const START: usize = 60;
     const END: usize = 30;
     let direction = |c: &char| matches!(c, '\u{61c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}');

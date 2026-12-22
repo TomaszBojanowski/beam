@@ -669,8 +669,8 @@ fn describe_files(count: usize, folder: Option<&str>) -> String {
         ),
         None => ngettext("{n} file", "{n} files", number(count)),
     };
-    let folder = folder.unwrap_or_default();
-    fill(&text, &[("n", &count.to_string()), ("folder", folder)])
+    let folder = receive::shown_file(folder.unwrap_or_default());
+    fill(&text, &[("n", &count.to_string()), ("folder", &folder)])
 }
 
 /// Names and models of devices are shown up to this many characters. Real ones are much shorter,
@@ -689,6 +689,13 @@ fn shown_name(name: &str) -> Cow<'_, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folders_from_the_network_are_shown_like_files() {
+        let shown = describe_files(3, Some(&"ż".repeat(1_000_000)));
+        assert!(shown.chars().count() < 150);
+        assert!(!describe_files(3, Some("a\u{202e}gpj")).contains('\u{202e}'));
+    }
 
     #[test]
     fn long_names_are_cut_short() {
