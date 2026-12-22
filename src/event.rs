@@ -2,7 +2,12 @@
 
 //! What the network thread reports to the window.
 
-use std::{io, net::IpAddr, path::PathBuf, time::Instant};
+use std::{
+    io,
+    net::{IpAddr, SocketAddr},
+    path::PathBuf,
+    time::Instant,
+};
 
 use async_channel::Receiver;
 use tokio::sync::oneshot;
@@ -16,6 +21,12 @@ pub struct Device {
     pub ip: IpAddr,
     /// When it has last proven that it is there.
     pub seen: Instant,
+}
+
+impl Device {
+    pub fn address(&self) -> SocketAddr {
+        (self.ip, self.info.port).into()
+    }
 }
 
 pub enum Event {

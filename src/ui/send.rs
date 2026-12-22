@@ -6,6 +6,7 @@ use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     io,
+    net::{Ipv4Addr, SocketAddr, SocketAddrV4},
     rc::{Rc, Weak},
     sync::Arc,
     time::Duration,
@@ -26,7 +27,7 @@ use crate::{
     files,
     i18n::{fill, number},
     network::Network,
-    protocol::DeviceType,
+    protocol::{DeviceType, PORT},
     settings::Settings,
 };
 
@@ -137,18 +138,24 @@ impl Send {
             .selection_mode(gtk::SelectionMode::None)
             .css_classes(["boxed-list"])
             .build();
+        // One for each of the pages below.
+        let by_address: [gtk::Button; 3] =
+            std::array::from_fn(|_| pill_button(&gettext("Enter IP Address")));
         let list_status = status_page(
             Some(ICON),
             &gettext("Choose a Device"),
             "",
-            &[list.upcast_ref()],
+            &[list.upcast_ref(), by_address[0].upcast_ref()],
         );
         let advice = gettext("Open LocalSend on the other device, in the same network");
         let searching = status_page(
             None,
             &gettext("Searching for Devices…"),
             &advice,
-            &[help_button(&toasts).upcast_ref()],
+            &[
+                by_address[1].upcast_ref(),
+                help_button(&toasts).upcast_ref(),
+            ],
         );
         searching.set_paintable(Some(&adw::SpinnerPaintable::new(Some(&searching))));
         let search_again = suggested_button(&gettext("Search Again"));
@@ -156,7 +163,11 @@ impl Send {
             Some("system-search-symbolic"),
             &gettext("No Devices Found"),
             &advice,
-            &[search_again.upcast_ref(), help_button(&toasts).upcast_ref()],
+            &[
+                search_again.upcast_ref(),
+                by_address[2].upcast_ref(),
+                help_button(&toasts).upcast_ref(),
+            ],
         );
         let devices_stack = gtk::Stack::new();
         for child in [&searching, &not_found, &list_status] {
@@ -197,6 +208,15 @@ impl Send {
             move |a, b| this.position(a).cmp(&this.position(b)).into()
         ));
         this.connect_buttons(&choose, &choose_folder, &write, &search_again);
+        for button in by_address {
+            button.connect_clicked(clone!(
+                #[weak]
+                this,
+                move |_| {
+                    glib::spawn_future_local(this.clone().find_by_address());
+                }
+            ));
+        }
         for device in &*this.found.borrow() {
             this.show_device(device);
         }
@@ -356,6 +376,40 @@ impl Send {
         self.network.announce();
         self.network.check(&self.found.borrow());
         self.wait_for_devices();
+    }
+
+    /// Asks for the address of a device and looks for it there, again if there is none.
+    async fn find_by_address(self: Rc<Self>) {
+        let mut heading = gettext("Enter IP Address");
+        let mut body =
+            gettext("LocalSend shows it on the Receive tab, after pressing the button with “i”");
+        let mut text = String::new();
+        loop {
+            let entry = gtk::Entry::builder()
+                .text(&text)
+                .placeholder_text("192.168.1.20")
+                .activates_default(true)
+                .build();
+            entry.update_property(&[gtk::accessible::Property::Label(&gettext("IP Address"))]);
+            let find = gettext("Connect");
+            let is_valid = |text: &str| parse_address(text).is_some();
+            let answer = ask(&self.pages.nav, &heading, &body, &entry, &find, is_valid).await;
+            text = answer.unwrap_or_default();
+            let Some(address) = parse_address(&text) else {
+                return;
+            };
+            let name = address.ip().to_string();
+            self.toast(&fill(
+                &gettext("Connecting to {device}…"),
+                &[("device", &name)],
+            ));
+            // The task fails only when the network has stopped.
+            let found = self.network.find(address).await;
+            match found.unwrap_or(Err(Error::Unreachable)) {
+                Ok(()) => return,
+                Err(error) => (heading, body) = explain(&error, &name),
+            }
+        }
     }
 
     /// Gives devices some time to answer. The spinner costs power, so it does not stay for ever.
@@ -639,31 +693,56 @@ async fn ask_pin(parent: &impl IsA<gtk::Widget>, device: &str, wrong: bool) -> O
     } else {
         gettext("Enter the PIN")
     };
+    let body = fill(&pin_needed(), &[("device", device)]);
+    let is_valid = |text: &str| !text.is_empty();
+    ask(parent, &heading, &body, &entry, &gettext("Send"), is_valid).await
+}
+
+/// Asks for something to write in `entry`. The button with the label `action` works when it
+/// `is_valid`. `None` if the user has changed their mind.
+async fn ask(
+    parent: &impl IsA<gtk::Widget>,
+    heading: &str,
+    body: &str,
+    entry: &(impl IsA<gtk::Editable> + IsA<gtk::Widget>),
+    action: &str,
+    is_valid: fn(&str) -> bool,
+) -> Option<String> {
     let dialog = adw::AlertDialog::builder()
         .heading(heading)
-        .body(fill(&pin_needed(), &[("device", device)]))
-        .extra_child(&entry)
+        .body(body)
+        .extra_child(entry)
         .close_response("cancel")
-        .default_response("send")
+        .default_response("done")
         .build();
-    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("send", &gettext("Send"))]);
-    dialog.set_response_appearance("send", adw::ResponseAppearance::Suggested);
-    dialog.set_response_enabled("send", false);
+    dialog.add_responses(&[("cancel", &gettext("Cancel")), ("done", action)]);
+    dialog.set_response_appearance("done", adw::ResponseAppearance::Suggested);
+    dialog.set_response_enabled("done", is_valid(entry.text().trim()));
     entry.connect_changed(clone!(
         #[weak]
         dialog,
-        move |entry| dialog.set_response_enabled("send", !entry.text().trim().is_empty())
+        move |entry| dialog.set_response_enabled("done", is_valid(entry.text().trim()))
     ));
     // After the dialog has taken the focus for itself.
+    let focus: &gtk::Widget = entry.upcast_ref();
     glib::idle_add_local_once(clone!(
         #[weak]
-        entry,
+        focus,
         move || {
-            entry.grab_focus();
+            focus.grab_focus();
         }
     ));
     let response = dialog.choose_future(Some(parent)).await;
-    (response == "send").then(|| entry.text().trim().to_owned())
+    (response == "done").then(|| entry.text().trim().to_owned())
+}
+
+/// An address like "192.168.1.20", or "192.168.1.20:53318" for a device with another port.
+fn parse_address(text: &str) -> Option<SocketAddr> {
+    let address = text.parse::<SocketAddrV4>().or_else(|_| {
+        text.parse::<Ipv4Addr>()
+            .map(|ip| SocketAddrV4::new(ip, PORT))
+    });
+    address.ok().map(SocketAddr::V4)
 }
 
 fn pin_needed() -> String {
@@ -717,6 +796,10 @@ fn explain(error: &Error, name: &str) -> (String, String) {
             about(gettext(
                 "The certificate does not match {device}, so nothing was sent",
             )),
+        ),
+        Error::OwnAddress => (
+            gettext("This Is Your Computer"),
+            gettext("Enter the address of the other device"),
         ),
         Error::File { name, kind } => {
             let text = match kind {
@@ -778,10 +861,20 @@ fn describe(device: &Device) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::{net::Ipv4Addr, time::Instant};
+    use std::time::Instant;
 
     use super::*;
     use crate::protocol::{DeviceInfo, Scheme};
+
+    #[test]
+    fn addresses_can_have_a_port() {
+        let parse = |text| parse_address(text).map(|address| address.to_string());
+        assert_eq!(parse("192.168.1.20").unwrap(), "192.168.1.20:53317");
+        assert_eq!(parse("192.168.1.20:80").unwrap(), "192.168.1.20:80");
+        for wrong in ["", "192.168.1", "192.168.1.300", "iphone.local", "::1"] {
+            assert_eq!(parse(wrong), None);
+        }
+    }
 
     #[test]
     fn long_models_are_cut_short() {

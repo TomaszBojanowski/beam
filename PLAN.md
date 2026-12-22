@@ -117,7 +117,12 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
   na szynie i port. Przerwa w odbieraniu: około 0,2 s. Zadziała od aktualizacji następnej po 0.4.
 - **Ulubione na górze listy urządzeń** (zrobione 2026-12-22): w kolejności oznaczania, potem pozostałe,
   w kolejności znalezienia. Oznaczone gwiazdką od razu idzie na górę.
-- Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
+- **Dodawanie urządzenia po adresie IP** (zrobione 2026-12-22), gdy wykrywanie zawodzi: „Wpisz adres IP” przy
+  wyborze urządzenia, także z innym portem (`adres:port`). Beam pyta urządzenie o dane (`/info`), a potem
+  łączy się jak zwykle, tylko z certyfikatem o podanym odcisku. Adres nie jest zapamiętywany.
+
+### Wydanie 0.5
+
 - Wysyłanie do kilku urządzeń naraz.
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
   sprawdzony przy szerokości 360 px.

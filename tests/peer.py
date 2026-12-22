@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # A device of the LocalSend protocol for screenshots and tests: it announces
-# itself, answers /register, with --accept takes whatever is sent to it and
-# throws it away, and with --send sends a made up folder. It does not check who
-# it talks to, which a real device does.
+# itself, answers /register and /info, with --accept takes whatever is sent to
+# it and throws it away, and with --send sends a made up folder. It does not
+# check who it talks to, which a real device does.
 #
 # Usage: peer.py ALIAS TYPE MODEL PORT [--accept] [--send FOLDER FILES BYTES TARGET]
 #                [--slow SECONDS] [--certificate FOLDER]
@@ -58,6 +58,9 @@ def serve(info, files, accept):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        # /info
+        do_GET = do_POST
 
         def log_message(self, *args):
             pass

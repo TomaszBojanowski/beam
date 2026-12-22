@@ -199,7 +199,7 @@ async fn finished<T>(task: JoinHandle<T>) -> T {
 
 /// A client that sends whatever a test wants, as another app could.
 fn raw_client(sender: &Side, to: &Device) -> reqwest::Client {
-    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
+    let tls = tls::client_config(&sender.client.identity, Some(&to.info.fingerprint)).unwrap();
     reqwest::Client::builder()
         .tls_backend_preconfigured(tls)
         .no_proxy()
@@ -297,6 +297,40 @@ async fn nothing_goes_to_a_device_with_another_certificate() {
     ));
     assert!(events.is_empty());
     assert!(receiver.received_files().is_empty());
+}
+
+#[tokio::test]
+async fn a_device_is_found_by_its_address() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let address = receiver.device().address();
+
+    let found = sender.client.find(address).await.unwrap();
+    assert_eq!(found.info, receiver.device().info);
+    // The other device learns about this one too.
+    assert!(
+        matches!(events.recv().await, Ok(Event::Found(device)) if device.info.alias == "Sender")
+    );
+    // Beam does not find itself.
+    let own = receiver.client.find(address).await;
+    assert!(matches!(own, Err(Error::OwnAddress)));
+}
+
+#[tokio::test]
+async fn a_device_that_lies_who_it_is_is_not_found() {
+    let (sender, receiver, other) = (
+        Side::new("Sender"),
+        Side::new("Receiver"),
+        Side::new("Other"),
+    );
+    let events = receiver.serve();
+    receiver
+        .own
+        .send_modify(|own| own.fingerprint = other.device().info.fingerprint);
+
+    let found = sender.client.find(receiver.device().address()).await;
+    assert!(matches!(found, Err(Error::WrongCertificate)));
+    assert!(events.is_empty());
 }
 
 #[tokio::test]
@@ -500,7 +534,7 @@ const SILENT_FOR: Duration = HEADER_TIMEOUT.saturating_mul(3);
 /// A device that connects, sends `start` and then nothing more. Gives how long the receiver keeps
 /// the connection open, at most `SILENT_FOR`.
 fn silent_connection(sender: &Side, to: &Device, start: &'static [u8]) -> JoinHandle<Duration> {
-    let tls = tls::client_config(&sender.client.identity, &to.info.fingerprint).unwrap();
+    let tls = tls::client_config(&sender.client.identity, Some(&to.info.fingerprint)).unwrap();
     let port = to.info.port;
     tokio::task::spawn_blocking(move || {
         let mut socket = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap();

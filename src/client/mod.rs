@@ -5,14 +5,14 @@
 use std::{
     collections::HashMap,
     io,
-    net::IpAddr,
+    net::{IpAddr, SocketAddr},
     path::PathBuf,
     pin::pin,
     sync::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use async_channel::Sender;
@@ -30,8 +30,8 @@ use crate::{
     event::Device,
     pace::Pace,
     protocol::{
-        DeviceInfo, FileInfo, FileMetadata, Identity, MAX_TEXT_LEN, PrepareUploadRequest,
-        PrepareUploadResponse,
+        DeviceInfo, FileInfo, FileMetadata, Identity, InfoResponse, MAX_TEXT_LEN,
+        PrepareUploadRequest, PrepareUploadResponse,
     },
     tls,
 };
@@ -81,6 +81,8 @@ pub struct Sent {
 pub enum Error {
     /// It is not the device that we know.
     WrongCertificate,
+    /// It is this one.
+    OwnAddress,
     Unreachable,
     Rejected,
     Busy,
@@ -121,12 +123,39 @@ fn find_tls_error<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'
 }
 
 impl Client {
+    /// Finds the device at `address`, when looking for devices in the network does not work.
+    pub async fn find(&self, address: SocketAddr) -> Result<Device, Error> {
+        let info: InfoResponse = self
+            .connect(None)?
+            .get(url(address, "info"))
+            .timeout(CONNECT_TIMEOUT)
+            .send()
+            .await?
+            .error_for_status()?
+            .json()
+            .await?;
+        if info
+            .fingerprint
+            .eq_ignore_ascii_case(&self.own.borrow().fingerprint)
+        {
+            return Err(Error::OwnAddress);
+        }
+        let device = Device {
+            info: info.at_port(address.port()),
+            ip: address.ip(),
+            seen: Instant::now(),
+        };
+        // So far, it has only said who it is. This proves it.
+        self.register(&device).await?;
+        Ok(device)
+    }
+
     /// Tells `device` about us. Success also proves that its fingerprint is genuine.
     pub async fn register(&self, device: &Device) -> Result<(), Error> {
         let own = self.own.borrow().clone();
         let response = self
-            .connect(device)?
-            .post(url(device, "register"))
+            .connect(Some(device))?
+            .post(url(device.address(), "register"))
             .timeout(REGISTER_TIMEOUT)
             .json(&own)
             .send()
@@ -148,10 +177,10 @@ impl Client {
         pin: Option<String>,
     ) -> Result<Sent, Error> {
         let offer = Offer::new(&files).await?;
-        let http = self.connect(&device)?;
+        let http = self.connect(Some(&device))?;
 
         let info = self.own.borrow().clone();
-        let mut request = http.post(url(&device, "prepare-upload"));
+        let mut request = http.post(url(device.address(), "prepare-upload"));
         if let Some(pin) = &pin {
             request = request.query(&[("pin", pin)]);
         }
@@ -213,8 +242,8 @@ impl Client {
     pub async fn cancel(&self, device: &Device, session_id: &str) {
         let request = async {
             let response = self
-                .connect(device)?
-                .post(url(device, "cancel"))
+                .connect(Some(device))?
+                .post(url(device.address(), "cancel"))
                 .query(&[("sessionId", session_id)])
                 .timeout(CONNECT_TIMEOUT)
                 .send()
@@ -230,8 +259,9 @@ impl Client {
     }
 
     /// The client works only with this device, as it checks the certificate.
-    fn connect(&self, device: &Device) -> Result<reqwest::Client, Error> {
-        let tls = tls::client_config(&self.identity, &device.info.fingerprint).map_err(|e| {
+    fn connect(&self, device: Option<&Device>) -> Result<reqwest::Client, Error> {
+        let fingerprint = device.map(|device| device.info.fingerprint.as_str());
+        let tls = tls::client_config(&self.identity, fingerprint).map_err(|e| {
             log::error!("Our certificate does not work: {e}");
             Error::Unreachable
         })?;
@@ -245,9 +275,8 @@ impl Client {
     }
 }
 
-fn url(device: &Device, path: &str) -> String {
-    let (ip, port) = (device.ip, device.info.port);
-    format!("https://{ip}:{port}/api/localsend/v2/{path}")
+fn url(address: SocketAddr, path: &str) -> String {
+    format!("https://{address}/api/localsend/v2/{path}")
 }
 
 /// What we offer to the receiver, by file ID.
@@ -323,7 +352,7 @@ async fn upload(
         let request = async {
             let body = body(content, info, progress.clone(), cancel.clone()).await?;
             let response = http
-                .post(url(device, "upload"))
+                .post(url(device.address(), "upload"))
                 .query(&[
                     ("sessionId", &session.session_id),
                     ("fileId", &info.id),

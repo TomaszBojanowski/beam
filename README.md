@@ -27,6 +27,9 @@ Preferences, Beam accepts files without asking, from favorites or from
 everyone; it knows a favorite by its certificate, not by its name. The last 100
 transfers received are in a history, which can be cleared.
 
+Favorites are at the top of the list of devices. A device that is not found can
+be added by its IP address.
+
 Beam can also play a short sound when files are offered and another one when
 something has arrived. This is off until you turn it on in Preferences. Beam
 stays silent when the alert sound of GNOME is set to “None”, and follows the
@@ -116,9 +119,8 @@ session, `build-aux/sesja.sh`, which cannot touch yours.
 
 ## Coming next
 
-Planned for version 0.4:
+Planned for version 0.5:
 
-- Adding a device by its IP address when it isn't found
 - Sending to several devices at once
 - A layout for narrow screens, such as phones with Linux
 

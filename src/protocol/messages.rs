@@ -23,7 +23,7 @@ pub struct DeviceInfo {
 }
 
 /// Response to `POST /register` and `GET /info`.
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InfoResponse {
     pub alias: String,
@@ -31,7 +31,24 @@ pub struct InfoResponse {
     pub device_model: Option<String>,
     pub device_type: Option<DeviceType>,
     pub fingerprint: String,
+    #[serde(default)]
     pub download: bool,
+}
+
+impl InfoResponse {
+    /// The device that has answered on `port`.
+    pub fn at_port(self, port: u16) -> DeviceInfo {
+        DeviceInfo {
+            alias: self.alias,
+            version: self.version,
+            device_model: self.device_model,
+            device_type: self.device_type,
+            fingerprint: self.fingerprint,
+            port,
+            protocol: Scheme::Https,
+            download: self.download,
+        }
+    }
 }
 
 impl From<&DeviceInfo> for InfoResponse {

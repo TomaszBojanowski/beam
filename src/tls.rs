@@ -36,11 +36,15 @@ pub fn server_config(identity: &Identity) -> Result<ServerConfig, Error> {
 }
 
 /// Connects only to the device with this fingerprint. Anything else fails before any data is sent.
-pub fn client_config(identity: &Identity, fingerprint: &str) -> Result<ClientConfig, Error> {
+/// Without it, connects to any device, which is only for asking who it is.
+pub fn client_config(
+    identity: &Identity,
+    fingerprint: Option<&str>,
+) -> Result<ClientConfig, Error> {
     let (cert, key) = credentials(identity)?;
     let builder = ClientConfig::builder_with_provider(provider());
     let verifier = Verifier {
-        expected: Some(fingerprint.to_owned()),
+        expected: fingerprint.map(str::to_owned),
         algorithms: builder.crypto_provider().signature_verification_algorithms,
     };
     let mut config = builder

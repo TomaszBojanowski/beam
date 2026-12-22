@@ -5,6 +5,7 @@
 use std::{
     cell::RefCell,
     io,
+    net::SocketAddr,
     path::PathBuf,
     pin::pin,
     sync::Arc,
@@ -115,6 +116,16 @@ impl Network {
             self.runtime
                 .spawn(discovery::check(client, events, device.clone()));
         }
+    }
+
+    /// Looks for a device at this address. It is reported like every other one.
+    pub fn find(&self, address: SocketAddr) -> JoinHandle<Result<(), Error>> {
+        let (client, events) = (self.client.clone(), self.events.clone());
+        self.runtime.spawn(async move {
+            let device = client.find(address).await?;
+            let _ = events.send(Event::Found(device)).await;
+            Ok(())
+        })
     }
 
     pub fn send(&self, device: Device, files: Arc<[File]>, pin: Option<String>) -> Transfer {
