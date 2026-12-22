@@ -102,6 +102,10 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
   „Nie przeszkadzać” i ustawień powiadomień dla aplikacji Flatpak nie widzi. Uprawnienie
   `--socket=pulseaudio` (zatwierdzone 2026-12-22) obejmuje też mikrofon, bo osobnego do samego odtwarzania
   nie ma. Beam używa go tylko do odtwarzania i tak ma zostać; mówią o tym README i metainfo.
+- **Pomiar przy wydaniu** (2026-12-22): 0.3.0 i 0.3.1 na przemian, 2 przebiegi po minucie, PSS. W tle: 0.3.0
+  28,2 i 30,2 MiB, 0.3.1 29,8 i 30,2 MiB, 0 wybudzeń, 6 wątków; po 10 dźwiękach 29,0 MiB. Z oknem: 0.3.0 37,5
+  i 39,0 MiB, 0.3.1 39,4 i 37,8 MiB. Czyli bez zmian. Obok działał drugi Beam, co zaniża PSS, więc na stronie
+  i w README zostają liczby 0.3.0, zmierzone bez innych aplikacji Flatpak. Plik Flatpaka: 2,36 MB (0.3.0: 2,35).
 
 ### Wydanie 0.4
 
@@ -158,7 +162,7 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
 Etapy 1–5 są gotowe. Wersja 0.1.0 jest opublikowana 2026-12-20: GitHub, flatpak.bojanowski.me
 i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12-20, a wersja 0.2.0
 2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest
-opublikowana 2026-12-22.
+opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień).
 
 ### Wykrywanie i tożsamość urządzeń
 
