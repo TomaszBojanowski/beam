@@ -41,8 +41,7 @@ Testy i odporność (pakiet 5 z audytu z 2026-12-20), zrobione 2026-12-20:
   Pomiar `build-aux/pomiar-lekkosci.py`, wydawniczy Flatpak w izolowanej sesji, 2 przebiegi, PSS:
   okno otwarte 126 MiB z Vulkanem i 51 MiB z Cairo, po zamknięciu okna 89 i 49 MiB, start w tle 41
   i 41 MiB. Cairo jest więc w obu manifestach (`--env=GSK_RENDERER=cairo`; inny renderer: `flatpak
-  override --user --env=GSK_RENDERER=vulkan me.bojanowski.Beam`), a rozgrzewka z `src/ui/warm_up.rs`
-  działa już tylko z rendererem GPU.
+  override --user --env=GSK_RENDERER=vulkan me.bojanowski.Beam`).
 
 Nowe funkcje, zrobione 2026-12-21:
 
@@ -124,6 +123,17 @@ Tylko dźwięki, bez czekania na resztę 0.4 (decyzja Tomasza z 2026-12-22):
   6 wątków; z oknem 34,0 i 33,7 MiB. Czyli bez zmian. Plik Flatpaka: 2,38 MB (0.3.1: 2,36).
 
 ### Wydanie 0.5
+
+Po przeglądzie kodu (2026-12-22), zrobione:
+
+- **Historia:** na starcie 20 ostatnich wpisów i „Pokaż wszystkie”, a nowy wpis jest dokładany, bez budowania
+  listy od nowa.
+- **Nazwy folderów od nadawcy** są skracane i czyszczone tak jak nazwy plików, także w historii.
+- **„Otwórz folder” i „Pokaż w folderze”** mówią, gdy pliku lub folderu już nie ma, także z powiadomienia.
+- Na później, przy okazji zmian w tych plikach: podział `Receive::push` i `send_to`, krótsze akcje menu,
+  wspólne przyciski z `ui/mod.rs` w osobnym pliku, wspólny odczyt i zapis JSON.
+
+Do zrobienia:
 
 - Wysyłanie do kilku urządzeń naraz.
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
@@ -300,11 +310,10 @@ przebiegach, po jednej aplikacji naraz. Liczony jest sam proces aplikacji.
   Miejsce na pasek postępu jest od początku, żeby nic się nie przesuwało.
 - **Postęp** idzie do okna najwyżej 10 razy na sekundę (`src/pace.rs`), w obie strony.
 - **Listę plików i ich typy** przygotowuje osobny wątek, zanim zacznie się przejście.
-- **Pierwsze uruchomienie** po instalacji albo aktualizacji sterownika: sterownik grafiki kompiluje
-  program dla każdego nowego kształtu przy pierwszym rysowaniu. `src/ui/warm_up.rs` rysuje je raz,
-  niewidocznie, zaraz po pokazaniu okna. Musi to być w samym oknie: poza ekranem sterownik kompiluje
-  inne programy (sprawdzone). Zmiana modułu na `ngl` nie pomaga. Koszt: raz, około 0,15 s po pokazaniu
-  okna, jedna klatka trwa około 0,5 s (tak samo we Flatpaku). Przy następnych uruchomieniach go nie ma.
+- **Pierwsze uruchomienie:** Cairo nie kompiluje programów sterownika grafiki, więc rozgrzewka (`warm_up.rs`)
+  została usunięta (2026-12-22). Pomiar z Cairo, te same przejścia: najdłuższa klatka 18,9 ms przy pierwszym
+  uruchomieniu, potem do 15,8 ms, żadne przejście nie jest ucięte. Wersja zbudowana ze źródeł, z rendererem
+  GPU, może przyciąć przy pierwszych animacjach.
 - **Pomiar:** `build-aux/pomiar-plynnosci.py`. Beam z `BEAM_FRAME_STATS=1` zapisuje czas każdej klatki
   do `beam-frame-stats.txt` w katalogu pamięci podręcznej, a skrypt sam przechodzi wysyłanie
   i odbieranie w prywatnym GNOME Shell (2560×1440, 120 Hz, skala 1,25). Drugim urządzeniem jest

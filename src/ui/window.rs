@@ -8,7 +8,7 @@ use adw::prelude::*;
 use gettextrs::gettext;
 use gtk::{gdk, gio, glib, glib::clone};
 
-use super::{Ui, notifications, receive::Receive, send::Send, warm_up::warm_up};
+use super::{Ui, notifications, receive::Receive, send::Send};
 use crate::{config, frame_stats};
 
 pub struct Window {
@@ -75,8 +75,6 @@ impl Window {
         view.add_top_bar(&banner);
         view.add_bottom_bar(&switcher_bar);
 
-        let overlay = gtk::Overlay::builder().child(&view).build();
-
         let widget = adw::ApplicationWindow::builder()
             .application(&ui.app)
             .title(config::app_name())
@@ -84,7 +82,7 @@ impl Window {
             .default_height(600)
             .width_request(360)
             .height_request(200)
-            .content(&overlay)
+            .content(&view)
             .build();
         // Stripes on the header bar, as in other apps of GNOME, so that it is not taken for the
         // released app.
@@ -95,11 +93,6 @@ impl Window {
         widget.add_breakpoint(narrow_layout(&header, &switcher_bar));
 
         frame_stats::watch(&widget, [&send.pages.nav, &receive.pages.nav]);
-        widget.connect_map(clone!(
-            #[weak]
-            overlay,
-            move |_| warm_up(&overlay)
-        ));
         let window = Rc::new(Self {
             widget,
             send,

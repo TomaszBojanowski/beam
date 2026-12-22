@@ -10,7 +10,6 @@ mod send;
 mod settings;
 mod sounds;
 mod thumbnail;
-mod warm_up;
 mod window;
 
 use std::{
