@@ -46,7 +46,7 @@
 <p class="badge">Version 0.3.0</p>
 </div>
 </div>
-<p class="lead">Beam sends files between a computer with GNOME and your phone, and works with the LocalSend app on iPhone, Android, Windows and Mac.</p>
+<p class="lead">Beam sends files between your GNOME computer and your phone, and works with the LocalSend app on iPhone, Android, Windows and Mac.</p>
 <div class="actions">
 <a class="button install" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Install</a>
 <a class="button source" href="https://github.com/TomaszBojanowski/beam">Source on GitHub</a>
@@ -81,7 +81,7 @@
 <p class="indicator-note">Beam doesn’t wake the processor in the background, so it doesn’t drain your laptop’s battery.</p>
 <details class="method">
 <summary>How it was measured</summary>
-<p>Memory of the app’s own process (PSS) and its processor wake-ups, started in the background without a window, and memory with the window open, each measured for 5&nbsp;minutes, twice. Beam 0.3.0 and LocalSend 1.19.1, both from Flatpak, each app alone in a fresh GNOME session on Fedora 45, with no other Flatpak app running, 22 December 2026. Threads in the background: Beam 6, LocalSend 64.</p>
+<p>Memory (PSS) and processor wake-ups of the app’s own process after starting in the background without a window, and memory with the window open, each measured twice for 5&nbsp;minutes. Beam 0.3.0 and LocalSend 1.19.1, both installed as Flatpaks, each app alone in a fresh GNOME session on Fedora 45, with no other Flatpak app running, 22 December 2026. Threads in the background: Beam 6, LocalSend 64.</p>
 </details>
 </div>
 </div>
@@ -107,7 +107,7 @@
 <div class="zoomable">
 <picture>
 <source srcset="screenshots/0.1.1/send-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab, with buttons to choose files or a folder and to send text.">
 </picture>
 <a class="zoom-file" href="screenshots/0.1.1/send.webp" aria-labelledby="caption-send"></a>
 <button class="zoom" type="button" popovertarget="zoom-send" aria-labelledby="caption-send"></button>
@@ -118,7 +118,7 @@
 <button class="zoom-shade" type="button" popovertarget="zoom-send" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
 <source srcset="screenshots/0.1.1/send-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab: buttons that choose files or a folder and one that sends text.">
+<img src="screenshots/0.1.1/send.webp" width="920" height="1200" alt="The Send tab, with buttons to choose files or a folder and to send text.">
 </picture>
 <p id="zoom-caption-send">Choose files or a folder, or drag them into the window</p>
 </dialog>
@@ -126,8 +126,8 @@
 <div class="step-body">
 <h3 id="step-title-1">Choose files</h3>
 <div class="step-text">
-<p>Choose files or a whole folder, drag them from Files anywhere into the window, or use “Open With” there. Text can be sent too.</p>
-<p class="guards">Nothing goes through the Internet: there is no server and no account.</p>
+<p>Choose files or a whole folder, drag them from Files to anywhere in the window, or use “Open With” in Files. You can send text too.</p>
+<p class="guards">Nothing goes over the Internet: there is no server and no account.</p>
 </div>
 </div>
 </div>
@@ -155,7 +155,7 @@
 <div class="step-body">
 <h3 id="step-title-2">Choose a device</h3>
 <div class="step-text">
-<p>Beam finds devices on the network by itself. Open LocalSend on the phone or the computer, and it appears on the list.</p>
+<p>Beam finds devices on the network on its own. Open LocalSend on your phone or another computer, and it appears in the list.</p>
 <p class="guards">Beam checks the certificate of every device: one that pretends to be another is not shown, and nothing is sent to it.</p>
 </div>
 </div>
@@ -165,7 +165,7 @@
 <div class="zoomable">
 <picture>
 <source srcset="screenshots/0.1.1/sent-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the folder Mountains sent to the iPhone; the button Done.">
+<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the “Mountains” folder sent to the iPhone, and a Done button.">
 </picture>
 <a class="zoom-file" href="screenshots/0.1.1/sent.webp" aria-labelledby="caption-sent"></a>
 <button class="zoom" type="button" popovertarget="zoom-sent" aria-labelledby="caption-sent"></button>
@@ -176,7 +176,7 @@
 <button class="zoom-shade" type="button" popovertarget="zoom-sent" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
 <source srcset="screenshots/0.1.1/sent-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the folder Mountains sent to the iPhone; the button Done.">
+<img src="screenshots/0.1.1/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the “Mountains” folder sent to the iPhone, and a Done button.">
 </picture>
 <p id="zoom-caption-sent">Sent: the files are on the phone</p>
 </dialog>
@@ -184,8 +184,8 @@
 <div class="step-body">
 <h3 id="step-title-3">Done</h3>
 <div class="step-text">
-<p>The phone asks whether to accept the files, and they are there. Beam says when everything has arrived, or why something has not.</p>
-<p class="guards">The other way round is just as simple: Beam asks before it receives files, also with its window closed. If you prefer, it accepts them without asking from the devices you mark with a star, or from everyone. The Receive tab keeps a history of received files.</p>
+<p>The phone asks whether to accept the files, and that’s it. Beam tells you when everything has arrived, or why something hasn’t.</p>
+<p class="guards">Receiving is just as simple: Beam asks before it accepts files, even with its window closed. If you prefer, it can accept them without asking, from devices you mark with a star or from everyone. The Receive tab keeps a history of received files.</p>
 </div>
 </div>
 </div>
@@ -198,22 +198,22 @@
 <li class="feature feature-look">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><path d="M7 13h6M7 16h4"/></svg>
 <h3>Looks like GNOME</h3>
-<p>Made with GTK and libadwaita, Beam takes the light or dark style and the accent colour of your system.</p>
+<p>Built with GTK and libadwaita, Beam follows your system’s light or dark style and accent color.</p>
 </li>
 <li class="feature feature-background">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
 <h3>Works in the background</h3>
-<p>If you turn it on, Beam keeps receiving with its window closed, and tells you with a notification. It can start when you log in.</p>
+<p>If you turn this on, Beam keeps receiving with its window closed and lets you know with a notification. It can also start when you log in.</p>
 </li>
 <li class="feature feature-folders">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M8 13h8"/></svg>
 <h3>Folders stay folders</h3>
-<p>Send a whole folder: it arrives with the same subfolders, in both directions.</p>
+<p>Send a whole folder, and it arrives with the same subfolders. This works in both directions.</p>
 </li>
 <li class="feature feature-secure">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><path d="M12 14.5v2"/></svg>
 <h3>Encrypted and checked</h3>
-<p>Every connection is encrypted, and Beam checks the certificate of each device, so no other device on the network can take the place of your phone.</p>
+<p>Every connection is encrypted, and Beam checks the certificate of each device, so no other device on the network can pose as your phone.</p>
 </li>
 <li class="feature feature-light">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/></svg>
@@ -227,7 +227,7 @@
 <h2 id="next-title">Coming next</h2>
 <p>Planned for version 0.4:</p>
 <ul>
-<li>Adding a device by its IP address, when it is not found.</li>
+<li>Adding a device by its IP address when it isn’t found.</li>
 <li>Sending to several devices at once.</li>
 <li>A layout for narrow screens, such as phones with Linux.</li>
 </ul>
@@ -236,29 +236,29 @@
 <section id="know" aria-labelledby="know-title">
 <h2 id="know-title">Good to know</h2>
 <ul>
-<li>Beam and the LocalSend app use the same port, 53317, so only one of them runs on a computer at a time.</li>
-<li>Beam receives from one device at a time, as the LocalSend app does.</li>
-<li>Empty folders are not sent, as the protocol carries only files.</li>
-<li>After you cancel sending to a phone, the LocalSend app there may keep an unfinished file. You can delete it in the app Files.</li>
+<li>Beam and the LocalSend app use the same port, 53317, so only one of them can run on a computer at a time.</li>
+<li>Beam receives from one device at a time, just like the LocalSend app.</li>
+<li>Empty folders are not sent, because the protocol only carries files.</li>
+<li>After you cancel sending to a phone, the LocalSend app there may keep an unfinished file. You can delete it in the Files app.</li>
 <li>Beam connects only to devices with encryption turned on, which is the default in LocalSend.</li>
-<li>Beam has been tried with LocalSend on an iPhone, and in tests with the code of LocalSend itself. Android, Windows and macOS are not yet tried.</li>
-<li>Beam needs a network with IPv4 addresses. It does not work where there are only IPv6 ones.</li>
+<li>Beam has been tested with LocalSend on an iPhone and with LocalSend’s own code. Android, Windows and macOS have not been tested yet.</li>
+<li>Beam needs a network with IPv4 addresses. It does not work on IPv6-only networks.</li>
 </ul>
 </section>
 
 <section id="install" aria-labelledby="install-title">
 <h2 id="install-title">Install</h2>
-<p>Beam comes as a Flatpak.</p>
+<p>Beam is available as a Flatpak.</p>
 <h3>From the bojanowski.me repository (recommended)</h3>
 <p>The repository is signed and shared with the author’s other apps. Updates come with a regular <code>flatpak update</code>; the GNOME runtime comes from Flathub.</p>
-<p>The Install button at the top downloads a file that opens in GNOME Software. Or in a terminal:</p>
+<p>The Install button at the top downloads a file that opens in GNOME Software. Or use a terminal:</p>
 <pre><code>flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref</code></pre>
-<p>Or with the repository added once:</p>
+<p>Or add the repository once and install from it:</p>
 <pre><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
 flatpak install --user bojanowski me.bojanowski.Beam</code></pre>
 <h3>From the release file</h3>
-<p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it. Flatpak takes the GNOME runtime from Flathub. A package installed this way does not update itself; install a newer release the same way.</p>
+<p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it. Flatpak gets the GNOME runtime from Flathub. A package installed this way does not update itself; install a newer release the same way.</p>
 <pre><code>flatpak install --user me.bojanowski.Beam.flatpak</code></pre>
 <h3>From source</h3>
 <p>Requires GTK 4.18 and libadwaita 1.8 or newer, Rust 1.92 and Meson.</p>
