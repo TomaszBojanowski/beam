@@ -527,25 +527,14 @@ impl Receive {
         }
     }
 
-    /// Opens a received file or folder, or shows the file in its folder.
     fn open(&self, path: &Path, in_folder: bool) {
-        let launcher = gtk::FileLauncher::new(Some(&gio::File::for_path(path)));
-        let window = self.pages.nav.root().and_downcast::<gtk::Window>();
-        let toasts = self.toasts.clone();
-        let done = move |result: Result<(), glib::Error>| {
-            if let Err(e) = result
-                && !e.matches(gtk::DialogError::Dismissed)
-                && !e.matches(gtk::DialogError::Cancelled)
-            {
-                log::warn!("Could not open a received file: {e}");
-                toasts.add_toast(adw::Toast::new(&gettext("It is no longer where it was")));
-            }
-        };
-        if in_folder {
-            launcher.open_containing_folder(window.as_ref(), gio::Cancellable::NONE, done);
-        } else {
-            launcher.launch(window.as_ref(), gio::Cancellable::NONE, done);
+        if let Some(ui) = self.ui.upgrade() {
+            ui.open_received(&gio::File::for_path(path), in_folder);
         }
+    }
+
+    pub fn toast(&self, message: &str) {
+        self.toasts.add_toast(adw::Toast::new(message));
     }
 
     /// Shows the question on a page and in a notification. Whether the user has accepted.

@@ -325,6 +325,33 @@ impl Ui {
         self.problem.replace(problem);
     }
 
+    /// Opens a received file or folder, or shows the file in its folder. If it is gone, the window
+    /// says so.
+    fn open_received(self: &Rc<Self>, file: &gio::File, in_folder: bool) {
+        let launcher = gtk::FileLauncher::new(Some(file));
+        let window = self
+            .app
+            .active_window()
+            .filter(|window| window.is_visible());
+        let ui = self.clone();
+        let done = move |result: Result<(), glib::Error>| {
+            if let Err(e) = result
+                && !e.matches(gtk::DialogError::Dismissed)
+                && !e.matches(gtk::DialogError::Cancelled)
+            {
+                log::warn!("Could not open a received file: {e}");
+                ui.present();
+                let message = gettext("It is no longer where it was");
+                ui.window().receive.toast(&message);
+            }
+        };
+        if in_folder {
+            launcher.open_containing_folder(window.as_ref(), gio::Cancellable::NONE, done);
+        } else {
+            launcher.launch(window.as_ref(), gio::Cancellable::NONE, done);
+        }
+    }
+
     fn show_about(self: &Rc<Self>) {
         let dialog = adw::AboutDialog::builder()
             .application_name(config::app_name())
@@ -468,19 +495,27 @@ impl Ui {
             .build();
         let open_folder = gio::ActionEntry::builder("open-folder")
             .parameter_type(Some(&String::static_variant_type()))
-            .activate(|app: &adw::Application, _, parameter| {
-                if let Some(uri) = parameter.and_then(glib::Variant::str) {
-                    open_folder(app, &gio::File::for_uri(uri));
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, parameter| {
+                    if let Some(uri) = parameter.and_then(glib::Variant::str) {
+                        ui.open_received(&gio::File::for_uri(uri), false);
+                    }
                 }
-            })
+            ))
             .build();
         let show_in_folder = gio::ActionEntry::builder("show-in-folder")
             .parameter_type(Some(&String::static_variant_type()))
-            .activate(|app: &adw::Application, _, parameter| {
-                if let Some(uri) = parameter.and_then(glib::Variant::str) {
-                    show_in_folder(app, &gio::File::for_uri(uri));
+            .activate(clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move |_: &adw::Application, _, parameter| {
+                    if let Some(uri) = parameter.and_then(glib::Variant::str) {
+                        ui.open_received(&gio::File::for_uri(uri), true);
+                    }
                 }
-            })
+            ))
             .build();
         self.app.add_action_entries([
             show_received,
@@ -530,32 +565,6 @@ fn open_link(app: &adw::Application, link: &str) {
             log::warn!("Could not open a link: {e}");
         }
     });
-}
-
-fn open_folder(app: &adw::Application, folder: &gio::File) {
-    let window = app.active_window().filter(|window| window.is_visible());
-    gtk::FileLauncher::new(Some(folder)).launch(
-        window.as_ref(),
-        gio::Cancellable::NONE,
-        |result| {
-            if let Err(e) = result {
-                log::warn!("Could not open the folder: {e}");
-            }
-        },
-    );
-}
-
-fn show_in_folder(app: &adw::Application, file: &gio::File) {
-    let window = app.active_window().filter(|window| window.is_visible());
-    gtk::FileLauncher::new(Some(file)).open_containing_folder(
-        window.as_ref(),
-        gio::Cancellable::NONE,
-        |result| {
-            if let Err(e) = result {
-                log::warn!("Could not show the file in its folder: {e}");
-            }
-        },
-    );
 }
 
 /// Dialogs do not let shortcuts of the app through, but quitting should always work.
