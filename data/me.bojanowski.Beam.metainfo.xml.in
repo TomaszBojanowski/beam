@@ -10,6 +10,7 @@
     <p>Beam sends files, folders and text between devices on the same network, without the Internet and without an account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer with the LocalSend app, or another computer with Beam.</p>
     <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and receives it only after you accept it, unless you turn on accepting without asking. Folders arrive as folders, existing files are never overwritten, and a file that did not arrive whole is removed.</p>
     <p>Every connection is encrypted, and Beam checks that the other device is the one it has found. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
+    <p>Beam can play a short sound when files are offered and when something has arrived, if you turn it on. It uses its access to sound only for playing, and never records.</p>
     <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
   </description>
   <url type="homepage">https://beam.bojanowski.me</url>

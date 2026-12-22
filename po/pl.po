@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 07:09+0100\n"
+"POT-Creation-Date: 2026-12-22 11:16+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -70,29 +70,39 @@ msgstr ""
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:13
 msgid ""
+"Beam can play a short sound when files are offered and when something has "
+"arrived, if you turn it on. It uses its access to sound only for playing, "
+"and never records."
+msgstr ""
+"Beam może odtwarzać krótki dźwięk, gdy ktoś chce wysłać pliki i gdy coś "
+"zostanie odebrane, jeśli to włączysz. Z dostępu do dźwięku korzysta tylko do "
+"odtwarzania i nigdy nie nagrywa."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:14
+msgid ""
 "Beam is an independent app compatible with the LocalSend protocol. It is not "
 "affiliated with or endorsed by the LocalSend project."
 msgstr ""
 "Beam to niezależna aplikacja zgodna z protokołem LocalSend. Nie jest "
 "powiązana z projektem LocalSend ani przez niego popierana."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:39
+#: data/me.bojanowski.Beam.metainfo.xml.in:40
 msgid "Choose files or a folder, or drag them into the window"
 msgstr "Wybór plików albo folderu; można je też przeciągnąć do okna"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:43
+#: data/me.bojanowski.Beam.metainfo.xml.in:44
 msgid "Choose one of the devices found on the network"
 msgstr "Wybór jednego z urządzeń znalezionych w sieci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:47
+#: data/me.bojanowski.Beam.metainfo.xml.in:48
 msgid "Beam asks whether to receive files"
 msgstr "Beam pyta, czy odebrać pliki"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:51
+#: data/me.bojanowski.Beam.metainfo.xml.in:52
 msgid "Received files stay in the history"
 msgstr "Odebrane pliki zostają w historii"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:64
+#: data/me.bojanowski.Beam.metainfo.xml.in:65
 msgid ""
 "Favorite devices, a history of received files, and sending straight from "
 "Files."
@@ -100,11 +110,11 @@ msgstr ""
 "Ulubione urządzenia, historia odebranych plików i wysyłanie prosto "
 "z aplikacji Pliki."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:66
+#: data/me.bojanowski.Beam.metainfo.xml.in:67
 msgid "Mark devices as favorites with a star"
 msgstr "Oznaczanie ulubionych urządzeń gwiazdką"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:67
+#: data/me.bojanowski.Beam.metainfo.xml.in:68
 msgid ""
 "Accept files without asking, from favorites or from everyone, if you turn it "
 "on in Preferences"
@@ -112,7 +122,7 @@ msgstr ""
 "Przyjmowanie plików bez pytania, od ulubionych albo od wszystkich, po "
 "włączeniu w Preferencjach"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:68
+#: data/me.bojanowski.Beam.metainfo.xml.in:69
 msgid ""
 "A history of received files: open them, show them in their folder, or clear "
 "the list"
@@ -120,61 +130,61 @@ msgstr ""
 "Historia odebranych plików: można je otworzyć, pokazać w folderze albo "
 "wyczyścić listę"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:69
+#: data/me.bojanowski.Beam.metainfo.xml.in:70
 msgid "Send files from Files with “Open With”"
 msgstr "Wysyłanie z aplikacji Pliki przez „Otwórz za pomocą”"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:70
+#: data/me.bojanowski.Beam.metainfo.xml.in:71
 msgid "Copy received text from its notification, and open a link in it"
 msgstr "Kopiowanie odebranego tekstu z powiadomienia i otwieranie linku"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:71
+#: data/me.bojanowski.Beam.metainfo.xml.in:72
 msgid "The notification of a received photo shows the photo"
 msgstr "Powiadomienie o odebranym zdjęciu pokazuje to zdjęcie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:72
+#: data/me.bojanowski.Beam.metainfo.xml.in:73
 msgid "Try again with the same files after sending has failed"
 msgstr "Ponowna próba z tymi samymi plikami po nieudanym wysłaniu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:73
+#: data/me.bojanowski.Beam.metainfo.xml.in:74
 msgid "The question shows the name of the file when there is only one"
 msgstr "Pytanie o odbiór pokazuje nazwę pliku, gdy jest tylko jeden"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:79
+#: data/me.bojanowski.Beam.metainfo.xml.in:80
 msgid "Fixes for receiving files."
 msgstr "Poprawki odbierania plików."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:81
+#: data/me.bojanowski.Beam.metainfo.xml.in:82
 msgid ""
 "A device that connects and then sends nothing can no longer block receiving"
 msgstr ""
 "Urządzenie, które się połączy i nic nie wysyła, nie zablokuje już odbierania"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:82
+#: data/me.bojanowski.Beam.metainfo.xml.in:83
 msgid "Memory taken by a long list of files is given back right after it"
 msgstr "Pamięć zajęta przez długą listę plików jest od razu oddawana"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:83
+#: data/me.bojanowski.Beam.metainfo.xml.in:84
 msgid "Very long names and models of devices are shortened on the screen"
 msgstr "Bardzo długie nazwy i modele urządzeń są skracane na ekranie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:89
+#: data/me.bojanowski.Beam.metainfo.xml.in:90
 msgid "PIN-protected devices, original file dates and much less memory."
 msgstr "Urządzenia z kodem PIN, oryginalne daty plików i dużo mniej pamięci."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:91
+#: data/me.bojanowski.Beam.metainfo.xml.in:92
 msgid "Send files to phones and computers that require a PIN"
 msgstr "Wysyłanie plików do telefonów i komputerów, które wymagają kodu PIN"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:92
+#: data/me.bojanowski.Beam.metainfo.xml.in:93
 msgid "Files keep their original dates, both received and sent"
 msgstr "Pliki zachowują oryginalne daty — zarówno odebrane, jak i wysłane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:93
+#: data/me.bojanowski.Beam.metainfo.xml.in:94
 msgid "The open window uses much less memory"
 msgstr "Otwarte okno zajmuje dużo mniej pamięci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:94
+#: data/me.bojanowski.Beam.metainfo.xml.in:95
 msgid ""
 "Files still arriving end in “.part”, so an interrupted transfer never looks "
 "complete"
@@ -182,7 +192,7 @@ msgstr ""
 "Plik, który jeszcze dociera, ma na końcu nazwy „.part”, więc przerwane "
 "przesyłanie nigdy nie wygląda na zakończone"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:95
+#: data/me.bojanowski.Beam.metainfo.xml.in:96
 msgid ""
 "Names with accented letters from iPhones and Macs no longer create look-"
 "alike duplicates"
@@ -190,15 +200,15 @@ msgstr ""
 "Nazwy z literami ze znakami diakrytycznymi z iPhone’ów i Maców nie tworzą "
 "już podobnie wyglądających duplikatów"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:96
+#: data/me.bojanowski.Beam.metainfo.xml.in:97
 msgid "Beam starts even if its certificate is damaged"
 msgstr "Beam uruchamia się nawet z uszkodzonym certyfikatem"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:102
+#: data/me.bojanowski.Beam.metainfo.xml.in:103
 msgid "More reliable finding of devices, and clearer messages."
 msgstr "Pewniejsze wykrywanie urządzeń i jaśniejsze komunikaty."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:104
+#: data/me.bojanowski.Beam.metainfo.xml.in:105
 msgid ""
 "Devices are found in all networks of the computer at once, also after "
 "switching between a cable and Wi-Fi"
@@ -206,7 +216,7 @@ msgstr ""
 "Urządzenia są wykrywane we wszystkich sieciach komputera naraz, także po "
 "przełączeniu między kablem a Wi-Fi"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:105
+#: data/me.bojanowski.Beam.metainfo.xml.in:106
 msgid ""
 "Choosing a device searches again, and devices that are gone disappear from "
 "the list"
@@ -214,17 +224,17 @@ msgstr ""
 "Przy wyborze urządzenia Beam szuka ponownie, a urządzenia, których już nie "
 "ma, znikają z listy"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:106
+#: data/me.bojanowski.Beam.metainfo.xml.in:107
 msgid "A key pressed while typing can no longer accept files"
 msgstr "Klawisz naciśnięty w trakcie pisania nie może już przyjąć plików"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:107
+#: data/me.bojanowski.Beam.metainfo.xml.in:108
 msgid "When a transfer fails, Beam says why, for example that the disk is full"
 msgstr ""
 "Gdy przesyłanie się nie uda, Beam podaje powód, na przykład brak miejsca na "
 "dysku"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:108
+#: data/me.bojanowski.Beam.metainfo.xml.in:109
 msgid ""
 "Beam asks before closing it would interrupt a transfer, and tells the other "
 "device"
@@ -232,27 +242,27 @@ msgstr ""
 "Beam pyta, zanim zamknięcie okna przerwie przesyłanie, i informuje o tym "
 "drugie urządzenie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:109
+#: data/me.bojanowski.Beam.metainfo.xml.in:110
 msgid "A notification when sending ends without the window"
 msgstr "Powiadomienie, gdy wysyłanie skończy się bez otwartego okna"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:110
+#: data/me.bojanowski.Beam.metainfo.xml.in:111
 msgid "Keyboard shortcuts, and names of text fields for screen readers"
 msgstr "Skróty klawiszowe i nazwy pól tekstowych dla czytników ekranu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:116
+#: data/me.bojanowski.Beam.metainfo.xml.in:117
 msgid "The first release."
 msgstr "Pierwsze wydanie."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:118
+#: data/me.bojanowski.Beam.metainfo.xml.in:119
 msgid "Sending files, folders and text to devices on the same network"
 msgstr "Wysyłanie plików, folderów i tekstu do urządzeń w tej samej sieci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:119
+#: data/me.bojanowski.Beam.metainfo.xml.in:120
 msgid "Receiving them after a question, with folders kept as folders"
 msgstr "Odbieranie po zapytaniu, z zachowaniem folderów"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:120
+#: data/me.bojanowski.Beam.metainfo.xml.in:121
 msgid "Running in the background, with notifications"
 msgstr "Działanie w tle, z powiadomieniami"
 

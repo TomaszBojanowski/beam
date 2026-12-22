@@ -101,6 +101,10 @@ the name of the computer (`org.freedesktop.hostname1`). Other folders are chosen
 through the portal, and so are notifications, the background and the start at
 login.
 
+Beam uses the access to sound only to play its two sounds, and never records.
+Flatpak has no permission for playing alone: `pulseaudio` also allows the use of
+the microphone.
+
 ## Checking
 
 `meson test -C build` runs the tests of the code and the checks of the

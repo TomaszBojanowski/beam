@@ -96,10 +96,10 @@ Zrobione 2026-12-21 i 2026-12-22, każdy punkt z testem w izolowanej sesji:
 - **Dźwięki powiadomień** (zrobione 2026-12-22, domyślnie wyłączone): inny przy prośbie, inny po odebraniu
   plików lub tekstu. Własne, jak kalimba, z `build-aux/sounds.py`. GNOME 51 pomija dźwięk powiadomienia
   z portalu, więc gra je `paplay` ze środowiska GNOME, w osobnym procesie, jako dźwięk systemowy
-  (`media.role=event`).
-  Milczą przy „Dźwięk alarmu: Brak” i słuchają suwaka „Dźwięki systemowe”. Trybu „Nie przeszkadzać”
-  i ustawień powiadomień dla aplikacji Flatpak nie widzi. Wymagają uprawnienia `--socket=pulseaudio`,
-  które obejmuje też nagrywanie; osobnego do samego odtwarzania nie ma.
+  (`media.role=event`). Milczą przy „Dźwięk alarmu: Brak” i słuchają suwaka „Dźwięki systemowe”. Trybu
+  „Nie przeszkadzać” i ustawień powiadomień dla aplikacji Flatpak nie widzi. Uprawnienie
+  `--socket=pulseaudio` (zatwierdzone 2026-12-22) obejmuje też mikrofon, bo osobnego do samego odtwarzania
+  nie ma. Beam używa go tylko do odtwarzania i tak ma zostać; mówią o tym README i metainfo.
 - Ręczne dodanie urządzenia po adresie IP, gdy wykrywanie zawodzi.
 - Wysyłanie do kilku urządzeń naraz.
 - Kolejność na liście urządzeń: ulubione na górze (razem z dodawaniem po adresie IP).
