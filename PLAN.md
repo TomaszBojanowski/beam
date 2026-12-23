@@ -131,12 +131,20 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   zajmuje 18 zamiast 22 MiB (PSS). W tle bez zmian: 0 wybudzeń, 6 wątków.
 - **Nazwy folderów od nadawcy i nazwy urządzeń** są skracane i czyszczone tak jak nazwy plików, także w historii.
 - **„Otwórz folder” i „Pokaż w folderze”** mówią, gdy pliku lub folderu już nie ma, także z powiadomienia.
-- Na później, przy okazji zmian w tych plikach: podział `Receive::push` i `send_to`, krótsze akcje menu,
+- Na później, przy okazji zmian w tych plikach: podział `Receive::push`, krótsze akcje menu,
   wspólne przyciski z `ui/mod.rs` w osobnym pliku, wspólny odczyt i zapis JSON.
+
+- **Wysyłanie do kilku urządzeń naraz** (2026-12-23, `src/ui/send_many.rs`): „Wybierz kilka” pod listą zamienia
+  gwiazdki i strzałki na pola wyboru; bez tego kliknięcie urządzenia nadal od razu wysyła. Do wszystkich naraz,
+  bez kolejki, żeby nikt nie czekał na cudzą zgodę. Każde urządzenie ma swój wiersz ze stanem, paskiem
+  i anulowaniem, bez wspólnego paska. Błąd, odmowa i anulowanie dotyczą tylko jednego wiersza, a „Spróbuj
+  ponownie” wysyła tylko do nieudanych. O PIN-y Beam pyta po kolei. Powiadomienie jest jedno, na końcu.
+  Pomiar z oknem, 3 pliki po 6 MB, wersja spoza Flatpaka: przy jednym urządzeniu 23,1 MiB (PSS), przy trzech
+  26,4 MiB, klatki w trakcie wysyłania do 1,8 ms, najdłuższa ze wszystkich 19,9 ms; potem w tle 0 wybudzeń, 6 wątków.
 
 Do zrobienia:
 
-- Wysyłanie do kilku urządzeń naraz.
+- Próba wysyłania do kilku urządzeń na prawdziwych telefonach.
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
   sprawdzony przy szerokości 360 px.
 
@@ -172,7 +180,8 @@ Do zrobienia:
 - Wyślij: start („Wyślij pliki”, „Przeciągnij pliki lub foldery tutaj albo wybierz je”, przyciski
   „Wybierz pliki”, „Wybierz folder” i „Wyślij tekst”; upuszczenie w dowolnym miejscu okna) → „Wybierz urządzenie” (lista
   urządzeń) → przesyłanie („Czekanie na akceptację…”, potem pasek postępu, „Anuluj”) → koniec
-  („Wysłano”, „Gotowe”).
+  („Wysłano”, „Gotowe”). Kilka urządzeń: „Wybierz kilka” → „Wyślij do N urządzeń” → jedna strona z listą
+  urządzeń, na której jest i przesyłanie („Anuluj wszystko”), i koniec („Wysłano do N z M urządzeń”).
 - Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
   wysłać N plików (rozmiar)” albo „…N plików w folderze »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
   sama przełącza się na tę kartę) → postęp („Anuluj”) → koniec („Odebrano N plików”, „Nie odebrano

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 22:25+0100\n"
+"POT-Creation-Date: 2026-12-23 20:08+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -372,7 +372,7 @@ msgstr ""
 "Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora Workstation jest "
 "już otwarty. W innych systemach z firewalld otworzy go to polecenie:"
 
-#: src/ui/help.rs:63 src/ui/send.rs:754
+#: src/ui/help.rs:63 src/ui/send.rs:995
 msgid "Don’t See Your Devices?"
 msgstr "Nie widać urządzeń?"
 
@@ -388,7 +388,7 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:76
+#: src/ui/mod.rs:77
 msgid ""
 "Beam cannot save its certificate. After a restart, other devices will see it "
 "as a new device"
@@ -396,26 +396,26 @@ msgstr ""
 "Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
 "urządzenia zobaczą go jako nowe urządzenie"
 
-#: src/ui/mod.rs:234
+#: src/ui/mod.rs:235
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:246
+#: src/ui/mod.rs:247
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:249
+#: src/ui/mod.rs:250
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:343
+#: src/ui/mod.rs:344
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
-#: src/ui/mod.rs:361
+#: src/ui/mod.rs:362
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -426,55 +426,55 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:368
+#: src/ui/mod.rs:369
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:378 src/ui/settings.rs:29
+#: src/ui/mod.rs:379 src/ui/settings.rs:29
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:379
+#: src/ui/mod.rs:380
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:380
+#: src/ui/mod.rs:381
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:381
+#: src/ui/mod.rs:382
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:545
+#: src/ui/mod.rs:546
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:547
+#: src/ui/mod.rs:548
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:553
+#: src/ui/mod.rs:554
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:554
+#: src/ui/mod.rs:555
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:609
+#: src/ui/mod.rs:610
 msgid "Remove From Favorites"
 msgstr "Usuń z ulubionych"
 
-#: src/ui/mod.rs:611
+#: src/ui/mod.rs:612
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:638
+#: src/ui/mod.rs:653
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:674
+#: src/ui/mod.rs:689
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -482,7 +482,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:678
+#: src/ui/mod.rs:693
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"
@@ -528,7 +528,8 @@ msgstr "Kopiuj"
 msgid "Open"
 msgstr "Otwórz"
 
-#: src/ui/pages.rs:76 src/ui/send.rs:719
+#: src/ui/pages.rs:76 src/ui/send.rs:185 src/ui/send.rs:960
+#: src/ui/send_many.rs:212
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -610,7 +611,7 @@ msgstr "Odbierz"
 msgid "Cannot clear the history"
 msgstr "Nie można wyczyścić historii"
 
-#: src/ui/receive.rs:287 src/ui/send.rs:476 src/ui/settings.rs:48
+#: src/ui/receive.rs:287 src/ui/send.rs:588 src/ui/settings.rs:48
 #: src/ui/settings.rs:139
 msgid "Cannot save the preferences"
 msgstr "Nie można zapisać preferencji"
@@ -647,7 +648,7 @@ msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:668 src/ui/send.rs:107
+#: src/ui/receive.rs:668 src/ui/send.rs:145 src/ui/send_many.rs:67
 msgid "Done"
 msgstr "Gotowe"
 
@@ -655,119 +656,133 @@ msgstr "Gotowe"
 msgid "Received Text"
 msgstr "Odebrany tekst"
 
-#: src/ui/send.rs:78
+#: src/ui/send.rs:108
 msgid "Text"
 msgstr "Tekst"
 
-#: src/ui/send.rs:106
+#: src/ui/send.rs:144 src/ui/send_many.rs:66
 msgid "Try Again"
 msgstr "Spróbuj ponownie"
 
-#: src/ui/send.rs:120 src/ui/send.rs:288
+#: src/ui/send.rs:158 src/ui/send.rs:361
 msgid "Choose Files"
 msgstr "Wybierz pliki"
 
-#: src/ui/send.rs:121 src/ui/send.rs:300
+#: src/ui/send.rs:159 src/ui/send.rs:373
 msgid "Choose Folder"
 msgstr "Wybierz folder"
 
-#: src/ui/send.rs:122 src/ui/send.rs:358 src/ui/send.rs:362
+#: src/ui/send.rs:160 src/ui/send.rs:431 src/ui/send.rs:435
 msgid "Send Text"
 msgstr "Wyślij tekst"
 
-#: src/ui/send.rs:127
+#: src/ui/send.rs:165
 msgid "Send Files"
 msgstr "Wyślij pliki"
 
-#: src/ui/send.rs:128
+#: src/ui/send.rs:166
 msgid "Drag files or folders here, or choose them"
 msgstr "Przeciągnij pliki lub foldery tutaj albo wybierz je"
 
-#: src/ui/send.rs:135 src/ui/send.rs:338 src/ui/send.rs:699 src/ui/window.rs:49
+#: src/ui/send.rs:173 src/ui/send.rs:411 src/ui/send.rs:548 src/ui/send.rs:940
+#: src/ui/window.rs:49
 msgid "Send"
 msgstr "Wyślij"
 
 #. / Asks for the address of a device and looks for it there, again if there is none.
-#: src/ui/send.rs:144 src/ui/send.rs:384
+#: src/ui/send.rs:182 src/ui/send.rs:458
 msgid "Enter IP Address"
 msgstr "Wpisz adres IP"
 
-#: src/ui/send.rs:147 src/ui/send.rs:177
+#: src/ui/send.rs:183
+msgid "Choose Several"
+msgstr "Wybierz kilka"
+
+#: src/ui/send.rs:188 src/ui/send.rs:222
 msgid "Choose a Device"
 msgstr "Wybierz urządzenie"
 
-#: src/ui/send.rs:151
+#: src/ui/send.rs:196
 msgid "Open LocalSend on the other device, in the same network"
 msgstr "Otwórz aplikację LocalSend na drugim urządzeniu w tej samej sieci"
 
-#: src/ui/send.rs:154
+#: src/ui/send.rs:199
 msgid "Searching for Devices…"
 msgstr "Wyszukiwanie urządzeń…"
 
-#: src/ui/send.rs:162
+#: src/ui/send.rs:207
 msgid "Search Again"
 msgstr "Szukaj ponownie"
 
-#: src/ui/send.rs:165
+#: src/ui/send.rs:210
 msgid "No Devices Found"
 msgstr "Nie znaleziono urządzeń"
 
-#: src/ui/send.rs:322
+#: src/ui/send.rs:395
 msgid "Wait until sending ends"
 msgstr "Poczekaj na koniec wysyłania"
 
-#: src/ui/send.rs:331
+#: src/ui/send.rs:404
 msgid "There are no files in this folder"
 msgstr "W tym folderze nie ma plików"
 
-#: src/ui/send.rs:332
+#: src/ui/send.rs:405
 msgid "Cannot read these files"
 msgstr "Nie można odczytać tych plików"
 
-#: src/ui/send.rs:337
+#: src/ui/send.rs:410
 msgid "Text to Send"
 msgstr "Tekst do wysłania"
 
-#: src/ui/send.rs:386
+#: src/ui/send.rs:460
 msgid ""
 "LocalSend shows it on the Receive tab, after pressing the button with “i”"
 msgstr ""
 "LocalSend pokazuje go na karcie Odbierz, po naciśnięciu przycisku z „i”"
 
-#: src/ui/send.rs:394
+#: src/ui/send.rs:468
 msgid "IP Address"
 msgstr "Adres IP"
 
-#: src/ui/send.rs:395
+#: src/ui/send.rs:469
 msgid "Connect"
 msgstr "Połącz"
 
-#: src/ui/send.rs:404
+#: src/ui/send.rs:478
 #, rust-format
 msgid "Connecting to {device}…"
 msgstr "Łączenie z {device}…"
 
-#: src/ui/send.rs:557
+#: src/ui/send.rs:551
+#, rust-format
+msgid "Send to {n} Device"
+msgid_plural "Send to {n} Devices"
+msgstr[0] "Wyślij do {n} urządzenia"
+msgstr[1] "Wyślij do {n} urządzeń"
+msgstr[2] "Wyślij do {n} urządzeń"
+
+#. / The device has been asked. "Cancel" will interrupt `transfer`.
+#: src/ui/send.rs:697 src/ui/send_many.rs:253
 msgid "Waiting for Acceptance…"
 msgstr "Czekanie na akceptację…"
 
-#: src/ui/send.rs:564
+#: src/ui/send.rs:706 src/ui/send.rs:755 src/ui/send_many.rs:134
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:606
-msgid "Sent"
-msgstr "Wysłano"
-
-#: src/ui/send.rs:612 src/ui/send.rs:823
+#: src/ui/send.rs:819 src/ui/send.rs:1064 src/ui/send_many.rs:271
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
-#: src/ui/send.rs:621 src/ui/send.rs:819
+#: src/ui/send.rs:845 src/ui/send_many.rs:162
+msgid "Sent"
+msgstr "Wysłano"
+
+#: src/ui/send.rs:854 src/ui/send.rs:1060 src/ui/send_many.rs:164
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
-#: src/ui/send.rs:624
+#: src/ui/send.rs:857
 #, rust-format
 msgid "Sent {saved} of {n} File"
 msgid_plural "Sent {saved} of {n} Files"
@@ -775,23 +790,23 @@ msgstr[0] "Wysłano {saved} z {n} pliku"
 msgstr[1] "Wysłano {saved} z {n} plików"
 msgstr[2] "Wysłano {saved} z {n} plików"
 
-#: src/ui/send.rs:634
+#: src/ui/send.rs:867
 msgid "The connection to the device was lost"
 msgstr "Połączenie z urządzeniem zostało przerwane"
 
-#: src/ui/send.rs:691
+#: src/ui/send.rs:932
 msgid "PIN"
 msgstr "Kod PIN"
 
-#: src/ui/send.rs:693
+#: src/ui/send.rs:934
 msgid "Wrong PIN"
 msgstr "Nieprawidłowy kod PIN"
 
-#: src/ui/send.rs:695
+#: src/ui/send.rs:936
 msgid "Enter the PIN"
 msgstr "Wpisz kod PIN"
 
-#: src/ui/send.rs:750
+#: src/ui/send.rs:991
 #, rust-format
 msgid "{device} accepts files only with the PIN set in its LocalSend settings"
 msgstr ""
@@ -800,117 +815,139 @@ msgstr ""
 
 #. / "3 files to: iPhone".
 #. Translators: {what} is “Text” or “3 files”.
-#: src/ui/send.rs:769
+#: src/ui/send.rs:1010
 #, rust-format
 msgid "{what} to: {device}"
 msgstr "{what} do: {device}"
 
-#: src/ui/send.rs:778
+#: src/ui/send.rs:1019
 msgid "Declined"
 msgstr "Odrzucono"
 
-#: src/ui/send.rs:779
+#: src/ui/send.rs:1020
 #, rust-format
 msgid "{device} does not accept this transfer"
 msgstr "Urządzenie {device} odrzuciło przesyłkę"
 
-#: src/ui/send.rs:782
+#: src/ui/send.rs:1023
 msgid "Device Is Busy"
 msgstr "Urządzenie jest zajęte"
 
-#: src/ui/send.rs:783
+#: src/ui/send.rs:1024
 msgid "Another transfer is in progress there. Try again in a moment"
 msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
 
-#: src/ui/send.rs:786
+#: src/ui/send.rs:1027
 msgid "Too Many Attempts"
 msgstr "Zbyt wiele prób"
 
-#: src/ui/send.rs:787
+#: src/ui/send.rs:1028
 msgid "Wait a moment and try again"
 msgstr "Odczekaj chwilę i spróbuj ponownie"
 
 #. Asked for before it comes to this.
-#: src/ui/send.rs:790
+#: src/ui/send.rs:1031
 msgid "PIN Required"
 msgstr "Wymagany kod PIN"
 
-#: src/ui/send.rs:792
+#: src/ui/send.rs:1033
 msgid "Transfer Interrupted"
 msgstr "Przerwano przesyłanie"
 
-#: src/ui/send.rs:793
+#: src/ui/send.rs:1034
 #, rust-format
 msgid "{device} canceled the transfer"
 msgstr "Urządzenie {device} anulowało przesyłanie"
 
-#: src/ui/send.rs:796
+#: src/ui/send.rs:1037
 msgid "This Is Not the Right Device"
 msgstr "To nie jest właściwe urządzenie"
 
-#: src/ui/send.rs:798
+#: src/ui/send.rs:1039
 #, rust-format
 msgid "The certificate does not match {device}, so nothing was sent"
 msgstr ""
 "Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
 "wysłane"
 
-#: src/ui/send.rs:802
+#: src/ui/send.rs:1043
 msgid "This Is Your Computer"
 msgstr "To jest ten komputer"
 
-#: src/ui/send.rs:803
+#: src/ui/send.rs:1044
 msgid "Enter the address of the other device"
 msgstr "Wpisz adres drugiego urządzenia"
 
-#: src/ui/send.rs:807
+#: src/ui/send.rs:1048
 #, rust-format
 msgid "“{file}” does not exist any more"
 msgstr "Plik „{file}” już nie istnieje"
 
-#: src/ui/send.rs:808
+#: src/ui/send.rs:1049
 #, rust-format
 msgid "“{file}” cannot be read"
 msgstr "Nie można odczytać pliku „{file}”"
 
-#: src/ui/send.rs:811
+#: src/ui/send.rs:1052
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:816
+#: src/ui/send.rs:1057
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:825
+#: src/ui/send.rs:1066
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:827
+#: src/ui/send.rs:1068
 #, rust-format
 msgid "Check that {device} is in the same network and has LocalSend open"
 msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
 
-#: src/ui/send.rs:848
+#: src/ui/send.rs:1089
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:849
+#: src/ui/send.rs:1090
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:850
+#: src/ui/send.rs:1091
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:851
+#: src/ui/send.rs:1092
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:852
+#: src/ui/send.rs:1093
 msgid "Server"
 msgstr "Serwer"
+
+#: src/ui/send_many.rs:65
+msgid "Cancel All"
+msgstr "Anuluj wszystko"
+
+#: src/ui/send_many.rs:167
+#, rust-format
+msgid "Sent to {sent} of {n} Device"
+msgid_plural "Sent to {sent} of {n} Devices"
+msgstr[0] "Wysłano do {sent} z {n} urządzenia"
+msgstr[1] "Wysłano do {sent} z {n} urządzeń"
+msgstr[2] "Wysłano do {sent} z {n} urządzeń"
+
+#: src/ui/send_many.rs:177
+#, rust-format
+msgid "Not sent to: {devices}"
+msgstr "Nie wysłano do: {devices}"
+
+#: src/ui/send_many.rs:217
+#, rust-format
+msgid "Cancel Sending to {device}"
+msgstr "Anuluj wysyłanie do: {device}"
 
 #: src/ui/settings.rs:74
 msgid "Never"
