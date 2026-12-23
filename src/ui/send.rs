@@ -15,6 +15,7 @@ use std::{
 use adw::prelude::*;
 use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
+use tokio_util::sync::CancellationToken;
 
 use super::{
     Devices, Ui, describe_files, help, notifications,
@@ -90,6 +91,14 @@ impl Payload {
             }]),
         }
     }
+}
+
+/// How sending to a device has ended, for the user.
+struct Outcome {
+    title: String,
+    /// What was sent, or why it was not.
+    description: String,
+    failed: bool,
 }
 
 /// How a transfer has ended. Used again for every transfer.
@@ -548,49 +557,85 @@ impl Send {
         let files = self.payload.borrow().files();
         let this = self.clone();
         glib::spawn_future_local(async move {
-            let mut pin = None;
-            for attempt in 0.. {
-                let transfer = this
-                    .network
-                    .send(device.clone(), files.clone(), pin.clone());
+            let started = async |cancel| {
                 this.transfer.start(
                     &gettext("Waiting for Acceptance…"),
                     &describe_receiver(&what, &shown_name(&device.info.alias)),
-                    transfer.cancel,
+                    cancel,
                 );
-                if attempt == 0 {
+                // It is still there after asking for the PIN.
+                if this.pages.nav.visible_page().as_ref() != Some(&this.transfer.page) {
                     this.pages.push(&this.transfer.page).await;
                 }
-                let sending = gettext("Sending…");
-                while let Ok(fraction) = transfer.progress.recv().await {
-                    this.transfer.set_progress(&sending, fraction);
-                }
-                // The task fails only when the network has stopped.
-                let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
-                this.pages.settled().await;
-                // As in the official app: asked again until it is right, or the receiver has had
-                // enough of wrong ones.
-                if let Err(error @ (Error::PinRequired | Error::WrongPin)) = &result {
-                    let wrong = matches!(error, Error::WrongPin);
-                    pin = ask_pin(&this.pages.nav, &shown_name(&device.info.alias), wrong).await;
-                    if pin.is_some() {
-                        continue;
-                    }
-                    this.sending.set(false);
-                    this.pages.go_back(&this.devices).await;
-                    return;
-                }
-                this.sending.set(false);
-                this.finish(&device, &what, result);
-                return;
+            };
+            let sending = gettext("Sending…");
+            let progress = |fraction| this.transfer.set_progress(&sending, fraction);
+            let result = this.deliver(&device, &files, started, progress).await;
+            this.sending.set(false);
+            match result {
+                Some(result) => this.finish(&device, &what, result),
+                None => this.pages.go_back(&this.devices).await,
             }
         });
     }
 
+    /// Sends files to one device. `started` gets what cancels it, again after asking for the PIN.
+    /// `None` if the user does not want to give the PIN.
+    async fn deliver(
+        &self,
+        device: &Device,
+        files: &Arc<[File]>,
+        started: impl AsyncFn(CancellationToken),
+        progress: impl Fn(f64),
+    ) -> Option<Result<Sent, Error>> {
+        let mut pin = None;
+        loop {
+            let transfer = self.network.send(device.clone(), files.clone(), pin);
+            started(transfer.cancel).await;
+            while let Ok(fraction) = transfer.progress.recv().await {
+                progress(fraction);
+            }
+            // The task fails only when the network has stopped.
+            let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
+            self.pages.settled().await;
+            // As in the official app: asked again until it is right, or the receiver has had
+            // enough of wrong ones.
+            let wrong = match &result {
+                Err(Error::PinRequired) => false,
+                Err(Error::WrongPin) => true,
+                _ => return Some(result),
+            };
+            pin = Some(ask_pin(&self.pages.nav, &shown_name(&device.info.alias), wrong).await?);
+        }
+    }
+
     fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
+        let Some(outcome) = self.outcome(device, what, result) else {
+            self.pages.nav.pop_to_page(&self.start);
+            self.toast(&gettext("Sending canceled"));
+            return;
+        };
+        let Outcome {
+            title,
+            mut description,
+            failed,
+        } = outcome;
+        if !failed {
+            description = describe_receiver(&description, &shown_name(&device.info.alias));
+        }
+        self.show_result(&title, &description, failed);
+        if let Some(ui) = self.ui.upgrade() {
+            notifications::sent(&ui.app, &title, &description);
+            // The notification has said everything, but only the window can try again.
+            ui.release_window(!failed);
+        }
+    }
+
+    /// Describes how sending `what` has ended. `None` if the user has canceled it. A device that
+    /// is gone is also removed from the list.
+    fn outcome(&self, device: &Device, what: &str, result: Result<Sent, Error>) -> Option<Outcome> {
         let name = &*shown_name(&device.info.alias);
-        let failed = !matches!(&result, Ok(sent) if sent.saved == sent.accepted);
-        let (icon, title, description) = match result {
+        let (title, description, failed) = match result {
             Ok(Sent {
                 saved, accepted, ..
             }) if saved == accepted => {
@@ -601,17 +646,9 @@ impl Send {
                     }
                     _ => what.to_owned(),
                 };
-                (
-                    "object-select-symbolic",
-                    gettext("Sent"),
-                    describe_receiver(&what, name),
-                )
+                (gettext("Sent"), what, false)
             }
-            Err(Error::CancelledByUs) => {
-                self.pages.nav.pop_to_page(&self.start);
-                self.toast(&gettext("Sending canceled"));
-                return;
-            }
+            Err(Error::CancelledByUs) => return None,
             Ok(Sent {
                 saved,
                 accepted,
@@ -635,7 +672,7 @@ impl Send {
                     }
                     Some(error) => explain(&error, name).1,
                 };
-                ("dialog-error-symbolic", title, reason)
+                (title, reason, true)
             }
             Err(error) => {
                 if matches!(error, Error::WrongCertificate | Error::Unreachable) {
@@ -645,18 +682,17 @@ impl Send {
                     self.remove_lost_devices();
                 }
                 let (title, description) = explain(&error, name);
-                ("dialog-error-symbolic", title, description)
+                (title, description, true)
             }
         };
-        self.show_result(icon, &title, &description, failed);
-        if let Some(ui) = self.ui.upgrade() {
-            notifications::sent(&ui.app, &title, &description);
-            // The notification has said everything, but only the window can try again.
-            ui.release_window(!failed);
-        }
+        Some(Outcome {
+            title,
+            description,
+            failed,
+        })
     }
 
-    fn show_result(&self, icon: &str, title: &str, description: &str, failed: bool) {
+    fn show_result(&self, title: &str, description: &str, failed: bool) {
         let ResultPage {
             page,
             status,
@@ -670,7 +706,11 @@ impl Send {
             done.add_css_class("suggested-action");
         }
         page.set_title(title);
-        status.set_icon_name(Some(icon));
+        status.set_icon_name(Some(if failed {
+            "dialog-error-symbolic"
+        } else {
+            "object-select-symbolic"
+        }));
         status.set_title(title);
         status.set_description(Some(&glib::markup_escape_text(description)));
         self.pages.nav.push(page);
