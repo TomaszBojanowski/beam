@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 22:19+0100\n"
+"POT-Creation-Date: 2026-12-22 22:25+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -34,10 +34,10 @@ msgstr "plik;udostępnianie;wysyłanie;odbieranie;przesyłanie;telefon;iPhone;An
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:10
 msgid ""
-"Beam sends files, folders and text between devices on the same network, "
-"without the Internet and without an account. It is compatible with the "
-"LocalSend protocol, so the other device can be a phone, a tablet or a "
-"computer with the LocalSend app, or another computer with Beam."
+"Beam sends files, folders and text between devices on the same network, with "
+"no Internet connection and no account. It is compatible with the LocalSend "
+"protocol, so the other device can be a phone, a tablet or a computer running "
+"the LocalSend app, or another computer running Beam."
 msgstr ""
 "Beam przesyła pliki, foldery i tekst między urządzeniami w tej samej sieci, "
 "bez Internetu i bez konta. Jest zgodny z protokołem LocalSend, więc drugim "
@@ -47,32 +47,31 @@ msgstr ""
 #: data/me.bojanowski.Beam.metainfo.xml.in:11
 msgid ""
 "Choose files or drag them into the window, then choose a device. Beam shows "
-"what another device wants to send and receives it only after you accept it, "
-"unless you turn on accepting without asking. Folders arrive as folders, "
-"existing files are never overwritten, and a file that did not arrive whole "
-"is removed."
+"what another device wants to send and waits for you to accept it, unless "
+"you’ve chosen to accept files without asking. Folders arrive as folders, "
+"existing files are never overwritten, and incomplete files are removed."
 msgstr ""
 "Wystarczy wybrać pliki albo przeciągnąć je do okna, a potem wybrać "
-"urządzenie. Beam wyświetla, co chce wysłać inne urządzenie, i odbiera to "
-"dopiero po przyjęciu, chyba że w Preferencjach włączysz przyjmowanie bez "
-"pytania. Foldery docierają jako foldery, istniejące pliki nigdy nie są "
-"zastępowane, a plik, który nie dotarł w całości, jest usuwany."
+"urządzenie. Beam wyświetla, co chce wysłać inne urządzenie, i czeka na "
+"przyjęcie, chyba że w Preferencjach włączysz przyjmowanie bez pytania. "
+"Foldery docierają jako foldery, istniejące pliki nigdy nie są zastępowane, "
+"a niepełne pliki są usuwane."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:12
 msgid ""
-"Every connection is encrypted, and Beam checks that the other device is the "
-"one it has found. If you want, Beam can keep receiving in the background "
-"after its window is closed, and start when you log in."
+"Every connection is encrypted, and Beam checks each device’s certificate, so "
+"no other device can pose as yours. If you want, Beam can keep receiving in "
+"the background after its window is closed, and start when you log in."
 msgstr ""
-"Każde połączenie jest szyfrowane, a Beam sprawdza, czy drugie urządzenie "
-"jest tym, które zostało znalezione. Można włączyć odbieranie w tle po "
-"zamknięciu okna oraz uruchamianie przy logowaniu."
+"Każde połączenie jest szyfrowane, a Beam sprawdza certyfikat każdego "
+"urządzenia, więc żadne inne nie może podszyć się pod Twoje. Można włączyć "
+"odbieranie w tle po zamknięciu okna oraz uruchamianie przy logowaniu."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:13
 msgid ""
 "Beam can play a short sound when files are offered and when something has "
-"arrived, if you turn it on. It uses its access to sound only for playing, "
-"and never records."
+"arrived, if you turn it on. It only uses sound access for playback and never "
+"records."
 msgstr ""
 "Beam może odtwarzać krótki dźwięk, gdy ktoś chce wysłać pliki i gdy coś "
 "zostanie odebrane, jeśli to włączysz. Z dostępu do dźwięku korzysta tylko do "
@@ -103,28 +102,32 @@ msgid "Received files stay in the history"
 msgstr "Odebrane pliki zostają w historii"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:65
-msgid "A lighter history, and small fixes."
-msgstr "Lżejsza historia i drobne poprawki."
+msgid "A faster history and small fixes."
+msgstr "Szybsza historia i drobne poprawki."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:67
 msgid ""
-"The history shows the 20 newest entries, and all of them on request, so the "
-"window opens more smoothly"
+"The history now shows the 20 most recent entries, with a “Show All” button "
+"for the rest, so the window opens more smoothly"
 msgstr ""
-"Historia pokazuje 20 najnowszych wpisów, a wszystkie na życzenie, więc okno "
-"otwiera się płynniej"
+"Historia pokazuje teraz 20 najnowszych wpisów, a resztę po naciśnięciu "
+"„Pokaż wszystkie”, więc okno otwiera się płynniej"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:68
-msgid "Beam says when a received file or folder is no longer where it was"
-msgstr "Beam mówi, gdy odebranego pliku lub folderu nie ma już tam, gdzie był"
+msgid ""
+"Notifications and the “Open Folder” button now tell you if a received file "
+"or folder has been moved or deleted"
+msgstr ""
+"Powiadomienia i przycisk „Otwórz folder” informują teraz, gdy odebrany plik "
+"lub folder został przeniesiony lub usunięty"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:69
 msgid ""
-"Names of folders and devices from the network are cut short and cleaned like "
-"names of files"
+"Long folder names are shortened, and hidden characters that could disguise a "
+"folder or device name are removed"
 msgstr ""
-"Nazwy folderów i urządzeń z sieci są skracane i czyszczone tak jak nazwy "
-"plików"
+"Długie nazwy folderów są skracane, a ukryte znaki, które mogłyby zafałszować "
+"nazwę folderu lub urządzenia, są usuwane"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:75
 msgid "Finding devices more easily, and restarting after an update."
@@ -132,8 +135,8 @@ msgstr ""
 "Łatwiejsze znajdowanie urządzeń i ponowne uruchamianie po aktualizacji."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:77
-msgid "Add a device by its IP address when it is not found"
-msgstr "Dodawanie urządzenia po adresie IP, gdy nie zostanie znalezione"
+msgid "Enter a device’s IP address if it doesn’t show up in the list"
+msgstr "Można wpisać adres IP urządzenia, którego nie ma na liście"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:78
 msgid "Favorites are at the top of the list of devices"
@@ -141,11 +144,12 @@ msgstr "Ulubione są na górze listy urządzeń"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:79
 msgid ""
-"After an update, Beam in the background starts its new version by itself, "
-"when its window is closed and nothing is being transferred"
+"If Beam is running in the background during an update, it switches to the "
+"new version by itself once its window is closed and nothing is being "
+"transferred"
 msgstr ""
-"Po aktualizacji Beam działający w tle sam uruchamia nową wersję, gdy okno "
-"jest zamknięte i nic nie jest przesyłane"
+"Jeśli podczas aktualizacji Beam działa w tle, sam uruchomi się w nowej "
+"wersji, gdy okno będzie zamknięte i nic nie będzie przesyłane"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:85
 msgid "Sounds for notifications."
@@ -160,7 +164,7 @@ msgstr ""
 "odebrane, jeśli włączysz „Dźwięki powiadomień” w Preferencjach"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:88
-msgid "Beam now has access to sound, which it uses only for playing"
+msgid "Beam now has access to sound, which it only uses for playback"
 msgstr ""
 "Beam ma teraz dostęp do dźwięku, z którego korzysta tylko do odtwarzania"
 
@@ -209,8 +213,8 @@ msgid "Try again with the same files after sending has failed"
 msgstr "Ponowna próba z tymi samymi plikami po nieudanym wysłaniu"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:103
-msgid "The question shows the name of the file when there is only one"
-msgstr "Pytanie o odbiór pokazuje nazwę pliku, gdy jest tylko jeden"
+msgid "When someone sends a single file, Beam shows its name before you accept"
+msgstr "Gdy ktoś wysyła jeden plik, Beam pokazuje jego nazwę przed przyjęciem"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:109
 msgid "Fixes for receiving files."
@@ -223,8 +227,9 @@ msgstr ""
 "Urządzenie, które się połączy i nic nie wysyła, nie zablokuje już odbierania"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:112
-msgid "Memory taken by a long list of files is given back right after it"
-msgstr "Pamięć zajęta przez długą listę plików jest od razu oddawana"
+msgid "Memory used for a long list of files is freed right after the transfer"
+msgstr ""
+"Pamięć zajęta przez długą listę plików jest zwalniana zaraz po przesłaniu"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:113
 msgid "Very long names and models of devices are shortened on the screen"

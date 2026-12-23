@@ -7,10 +7,10 @@
   <name>Beam</name>
   <summary>Send files between devices</summary>
   <description>
-    <p>Beam sends files, folders and text between devices on the same network, without the Internet and without an account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer with the LocalSend app, or another computer with Beam.</p>
-    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and receives it only after you accept it, unless you turn on accepting without asking. Folders arrive as folders, existing files are never overwritten, and a file that did not arrive whole is removed.</p>
-    <p>Every connection is encrypted, and Beam checks that the other device is the one it has found. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
-    <p>Beam can play a short sound when files are offered and when something has arrived, if you turn it on. It uses its access to sound only for playing, and never records.</p>
+    <p>Beam sends files, folders and text between devices on the same network, with no Internet connection and no account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer running the LocalSend app, or another computer running Beam.</p>
+    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and waits for you to accept it, unless you’ve chosen to accept files without asking. Folders arrive as folders, existing files are never overwritten, and incomplete files are removed.</p>
+    <p>Every connection is encrypted, and Beam checks each device’s certificate, so no other device can pose as yours. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
+    <p>Beam can play a short sound when files are offered and when something has arrived, if you turn it on. It only uses sound access for playback and never records.</p>
     <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
   </description>
   <url type="homepage">https://beam.bojanowski.me</url>
@@ -62,11 +62,11 @@
   <releases>
     <release version="0.4.1" date="2026-12-22">
       <description>
-        <p>A lighter history, and small fixes.</p>
+        <p>A faster history and small fixes.</p>
         <ul>
-          <li>The history shows the 20 newest entries, and all of them on request, so the window opens more smoothly</li>
-          <li>Beam says when a received file or folder is no longer where it was</li>
-          <li>Names of folders and devices from the network are cut short and cleaned like names of files</li>
+          <li>The history now shows the 20 most recent entries, with a “Show All” button for the rest, so the window opens more smoothly</li>
+          <li>Notifications and the “Open Folder” button now tell you if a received file or folder has been moved or deleted</li>
+          <li>Long folder names are shortened, and hidden characters that could disguise a folder or device name are removed</li>
         </ul>
       </description>
     </release>
@@ -74,9 +74,9 @@
       <description>
         <p>Finding devices more easily, and restarting after an update.</p>
         <ul>
-          <li>Add a device by its IP address when it is not found</li>
+          <li>Enter a device’s IP address if it doesn’t show up in the list</li>
           <li>Favorites are at the top of the list of devices</li>
-          <li>After an update, Beam in the background starts its new version by itself, when its window is closed and nothing is being transferred</li>
+          <li>If Beam is running in the background during an update, it switches to the new version by itself once its window is closed and nothing is being transferred</li>
         </ul>
       </description>
     </release>
@@ -85,7 +85,7 @@
         <p>Sounds for notifications.</p>
         <ul>
           <li>A short sound when files are offered and another one when something has arrived, if you turn on “Notification Sounds” in Preferences</li>
-          <li>Beam now has access to sound, which it uses only for playing</li>
+          <li>Beam now has access to sound, which it only uses for playback</li>
         </ul>
       </description>
     </release>
@@ -100,7 +100,7 @@
           <li>Copy received text from its notification, and open a link in it</li>
           <li>The notification of a received photo shows the photo</li>
           <li>Try again with the same files after sending has failed</li>
-          <li>The question shows the name of the file when there is only one</li>
+          <li>When someone sends a single file, Beam shows its name before you accept</li>
         </ul>
       </description>
     </release>
@@ -109,7 +109,7 @@
         <p>Fixes for receiving files.</p>
         <ul>
           <li>A device that connects and then sends nothing can no longer block receiving</li>
-          <li>Memory taken by a long list of files is given back right after it</li>
+          <li>Memory used for a long list of files is freed right after the transfer</li>
           <li>Very long names and models of devices are shortened on the screen</li>
         </ul>
       </description>
