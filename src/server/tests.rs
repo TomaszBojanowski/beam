@@ -528,6 +528,41 @@ async fn a_file_cancelled_by_the_receiver_is_removed() {
     until(|| receiver.received_files().is_empty()).await;
 }
 
+/// Sends the same files to several devices at once, as the window does.
+#[tokio::test]
+async fn devices_do_not_wait_for_each_other_or_stop_each_other() {
+    let sender = Side::new("Sender");
+    // The receiver that cancels tells the sender about it.
+    let _ = sender.serve();
+    let paths = [sender.file("film.mov", BIG), sender.file("a.txt", 10)];
+    let receivers = ["Accepts", "Declines", "Cancels", "Waits"].map(Side::new);
+    let events = receivers.each_ref().map(Side::serve);
+    let sending = receivers.each_ref().map(|receiver| {
+        let cancel = CancellationToken::new();
+        sender.send(receiver.device(), &paths, cancel).0
+    });
+    let [accepts, declines, cancels, waits] = sending;
+    let [first, second, third, fourth] = events;
+
+    // Nobody has answered on this one until the others have ended.
+    let waiting = request(&fourth).await;
+    let (updates, _) = accept(request(&first).await);
+    request(&second).await.reply.send(false).unwrap();
+    let (_, cancel) = accept(request(&third).await);
+    cancel.cancel();
+
+    assert!(matches!(finished(declines).await, Err(Error::Rejected)));
+    assert!(matches!(
+        finished(cancels).await,
+        Err(Error::CancelledByReceiver)
+    ));
+    assert_eq!(finished(accepts).await.unwrap().saved, 2);
+    assert_eq!(done(&updates).await, (2, false));
+    assert!(!waits.is_finished());
+    accept(waiting);
+    assert_eq!(finished(waits).await.unwrap().saved, 2);
+}
+
 /// Longer than a silent connection can stay open.
 const SILENT_FOR: Duration = HEADER_TIMEOUT.saturating_mul(3);
 

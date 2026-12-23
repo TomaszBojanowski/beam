@@ -9,5 +9,6 @@ src/ui/notifications.rs
 src/ui/pages.rs
 src/ui/receive.rs
 src/ui/send.rs
+src/ui/send_many.rs
 src/ui/settings.rs
 src/ui/window.rs

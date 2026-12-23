@@ -13,15 +13,17 @@ use std::{
 };
 
 use adw::prelude::*;
+use futures_util::future;
 use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    Devices, Ui, describe_files, help, notifications,
+    Devices, Ui, button_row, describe_files, help, notifications,
     pages::{Pages, TransferPage},
-    pill_button, set_accessible_name, shown_name, star_button, status_page, suggested_button,
-    text_area,
+    pill_button,
+    send_many::{Receiver, SendMany},
+    set_accessible_name, shown_name, star_button, status_page, suggested_button, text_area,
 };
 use crate::{
     client::{Content, Error, File, Sent},
@@ -47,19 +49,46 @@ pub struct Send {
     not_found: adw::StatusPage,
     list_status: adw::StatusPage,
     list: gtk::ListBox,
+    /// Starts choosing several devices.
+    several: gtk::Button,
+    send_selected: gtk::Button,
+    stop_selecting: gtk::Button,
+    by_address: gtk::Button,
+    /// Whether the user is choosing several devices.
+    selecting: Cell<bool>,
     transfer: TransferPage,
     result: ResultPage,
+    many: SendMany,
     found: Devices,
     /// The number of the search that is going on, if there is any.
     search: Cell<Option<u32>>,
     searches: Cell<u32>,
-    /// By fingerprint, with their stars.
-    rows: RefCell<HashMap<String, (adw::ActionRow, gtk::ToggleButton)>>,
+    /// By fingerprint.
+    rows: RefCell<HashMap<String, DeviceRow>>,
     payload: RefCell<Payload>,
     sending: Cell<bool>,
+    /// Several devices may need a PIN, but only one is asked for at a time.
+    asking_pin: tokio::sync::Mutex<()>,
     network: Rc<Network>,
     toasts: adw::ToastOverlay,
     ui: Weak<Ui>,
+}
+
+struct DeviceRow {
+    row: adw::ActionRow,
+    star: gtk::ToggleButton,
+    arrow: gtk::Image,
+    /// Instead of the two above, when choosing several devices.
+    check: gtk::CheckButton,
+}
+
+impl DeviceRow {
+    fn set_selecting(&self, selecting: bool) {
+        self.star.set_visible(!selecting);
+        self.arrow.set_visible(!selecting);
+        self.check.set_visible(selecting);
+        self.check.set_active(false);
+    }
 }
 
 #[derive(Clone)]
@@ -94,11 +123,11 @@ impl Payload {
 }
 
 /// How sending to a device has ended, for the user.
-struct Outcome {
-    title: String,
+pub struct Outcome {
+    pub title: String,
     /// What was sent, or why it was not.
-    description: String,
-    failed: bool,
+    pub description: String,
+    pub failed: bool,
 }
 
 /// How a transfer has ended. Used again for every transfer.
@@ -151,11 +180,18 @@ impl Send {
         // One for each of the pages below.
         let by_address: [gtk::Button; 3] =
             std::array::from_fn(|_| pill_button(&gettext("Enter IP Address")));
+        let several = pill_button(&gettext("Choose Several"));
+        let send_selected = suggested_button("");
+        let stop_selecting = pill_button(&gettext("Cancel"));
         let list_status = status_page(
             Some(ICON),
             &gettext("Choose a Device"),
             "",
-            &[list.upcast_ref(), by_address[0].upcast_ref()],
+            &[
+                list.upcast_ref(),
+                button_row(&[&several, &by_address[0], &stop_selecting, &send_selected])
+                    .upcast_ref(),
+            ],
         );
         let advice = gettext("Open LocalSend on the other device, in the same network");
         let searching = status_page(
@@ -187,6 +223,7 @@ impl Send {
 
         let transfer = TransferPage::new(&pages, ICON);
         let result = ResultPage::new(&pages);
+        let many = SendMany::new(&pages, ICON);
         pages.nav.add(&start);
         let this = Rc::new(Self {
             pages,
@@ -197,14 +234,21 @@ impl Send {
             not_found,
             list_status,
             list,
+            several,
+            send_selected,
+            stop_selecting,
+            by_address: by_address[0].clone(),
+            selecting: Cell::default(),
             transfer,
             result,
+            many,
             found: ui.devices.clone(),
             search: Cell::default(),
             searches: Cell::default(),
             rows: RefCell::default(),
             payload: RefCell::new(Payload::Text(String::new())),
             sending: Cell::default(),
+            asking_pin: tokio::sync::Mutex::default(),
             network: ui.network.clone(),
             toasts,
             ui: Rc::downgrade(ui),
@@ -217,6 +261,7 @@ impl Send {
             gtk::Ordering::Equal,
             move |a, b| this.position(a).cmp(&this.position(b)).into()
         ));
+        this.set_selecting(false);
         this.connect_buttons(&choose, &choose_folder, &write, &search_again);
         for button in by_address {
             button.connect_clicked(clone!(
@@ -268,12 +313,31 @@ impl Send {
                 this.pages.nav.pop_to_page(&this.devices);
             }
         ));
-        self.result.done.connect_clicked(clone!(
+        for done in [&self.result.done, &self.many.done] {
+            done.connect_clicked(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| {
+                    this.pages.nav.pop_to_page(&this.start);
+                }
+            ));
+        }
+        self.many.retry.connect_clicked(clone!(
             #[weak(rename_to = this)]
             self,
-            move |_| {
-                this.pages.nav.pop_to_page(&this.start);
-            }
+            move |_| this.send_again()
+        ));
+        for (button, selecting) in [(&self.several, true), (&self.stop_selecting, false)] {
+            button.connect_clicked(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| this.set_selecting(selecting)
+            ));
+        }
+        self.send_selected.connect_clicked(clone!(
+            #[weak(rename_to = this)]
+            self,
+            move |_| this.send_to_selected()
         ));
         search_again.connect_clicked(clone!(
             #[weak(rename_to = this)]
@@ -377,6 +441,7 @@ impl Send {
         self.list_status
             .set_description(Some(&glib::markup_escape_text(&payload.describe())));
         self.payload.replace(payload);
+        self.set_selecting(false);
         self.search();
         self.pages.push(&self.devices).await;
     }
@@ -452,13 +517,51 @@ impl Send {
             &self.not_found
         };
         self.devices_stack.set_visible_child(child);
+        self.update_list_buttons();
+    }
+
+    /// Starts or ends choosing several devices.
+    fn set_selecting(&self, selecting: bool) {
+        self.selecting.set(selecting);
+        for row in self.rows.borrow().values() {
+            row.set_selecting(selecting);
+        }
+        self.update_list_buttons();
+    }
+
+    fn is_selected(&self, fingerprint: &str) -> bool {
+        let rows = self.rows.borrow();
+        rows.get(fingerprint)
+            .is_some_and(|row| row.check.is_active())
+    }
+
+    fn update_list_buttons(&self) {
+        let rows = self.rows.borrow();
+        let selecting = self.selecting.get();
+        self.several.set_visible(!selecting && rows.len() > 1);
+        self.by_address.set_visible(!selecting);
+        self.stop_selecting.set_visible(selecting);
+        self.send_selected.set_visible(selecting);
+        let selected = rows.values().filter(|row| row.check.is_active()).count();
+        self.send_selected.set_sensitive(selected > 0);
+        self.send_selected.set_label(&match selected {
+            0 => gettext("Send"),
+            _ => fill(
+                &ngettext(
+                    "Send to {n} Device",
+                    "Send to {n} Devices",
+                    number(selected),
+                ),
+                &[("n", &selected.to_string())],
+            ),
+        });
     }
 
     /// Adds a device to the list, or updates it.
     pub fn show_device(self: &Rc<Self>, device: &Device) {
         let mut rows = self.rows.borrow_mut();
         let fingerprint = device.info.fingerprint.clone();
-        let (row, _) = rows.entry(fingerprint.clone()).or_insert_with(|| {
+        let DeviceRow { row, check, .. } = rows.entry(fingerprint.clone()).or_insert_with(|| {
             // Names come from the network, so they must not be parsed as markup.
             let row = adw::ActionRow::builder()
                 .name(&fingerprint)
@@ -466,7 +569,7 @@ impl Send {
                 .title_lines(1)
                 .activatable(true)
                 .build();
-            row.add_prefix(&gtk::Image::from_icon_name(icon(device)));
+            row.add_prefix(&gtk::Image::from_icon_name(device_icon(device)));
             let favorite = self
                 .ui
                 .upgrade()
@@ -487,23 +590,50 @@ impl Send {
                 }
             ));
             row.add_suffix(&star);
-            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+            let arrow = gtk::Image::from_icon_name("go-next-symbolic");
+            row.add_suffix(&arrow);
+            let check = gtk::CheckButton::builder()
+                .valign(gtk::Align::Center)
+                .build();
+            check.connect_toggled(clone!(
+                #[weak(rename_to = this)]
+                self,
+                move |_| this.update_list_buttons()
+            ));
+            row.add_suffix(&check);
             row.connect_activated(clone!(
                 #[weak(rename_to = this)]
                 self,
-                move |_| this.send_to(&fingerprint)
+                #[weak]
+                check,
+                move |_| {
+                    if this.selecting.get() {
+                        check.set_active(!check.is_active());
+                    } else {
+                        this.send_to(&fingerprint);
+                    }
+                }
             ));
             self.list.append(&row);
-            (row, star)
+            let row = DeviceRow {
+                row,
+                star,
+                arrow,
+                check,
+            };
+            row.set_selecting(self.selecting.get());
+            row
         });
-        row.set_title(&shown_name(&device.info.alias));
+        let name = shown_name(&device.info.alias);
+        row.set_title(&name);
+        set_accessible_name(check, &name);
         row.set_subtitle(&describe(device));
         drop(rows);
         self.update_devices_stack();
     }
 
     pub fn show_favorites(&self, settings: &Settings) {
-        for (fingerprint, (_, star)) in &*self.rows.borrow() {
+        for (fingerprint, DeviceRow { star, .. }) in &*self.rows.borrow() {
             star.set_active(settings.is_favorite(fingerprint));
         }
         self.list.invalidate_sort();
@@ -512,11 +642,14 @@ impl Send {
     /// What the list is sorted by: favorites are first, in the order they were marked, then the
     /// other devices, in the order they were found. The name of a row is the fingerprint.
     fn position(&self, row: &gtk::ListBoxRow) -> (usize, usize) {
-        let fingerprint = row.widget_name();
+        self.position_of(&row.widget_name())
+    }
+
+    fn position_of(&self, fingerprint: &str) -> (usize, usize) {
         let favorite = self
             .ui
             .upgrade()
-            .and_then(|ui| ui.settings.borrow().favorite_position(&fingerprint));
+            .and_then(|ui| ui.settings.borrow().favorite_position(fingerprint));
         let found = self
             .found
             .borrow()
@@ -529,15 +662,17 @@ impl Send {
     /// Leaves only devices that are still in `found`.
     pub fn remove_lost_devices(&self) {
         let found = self.found.borrow();
-        self.rows.borrow_mut().retain(|fingerprint, (row, _)| {
-            let is_found = found
-                .iter()
-                .any(|device| device.info.fingerprint == *fingerprint);
-            if !is_found {
-                self.list.remove(row);
-            }
-            is_found
-        });
+        self.rows
+            .borrow_mut()
+            .retain(|fingerprint, DeviceRow { row, .. }| {
+                let is_found = found
+                    .iter()
+                    .any(|device| device.info.fingerprint == *fingerprint);
+                if !is_found {
+                    self.list.remove(row);
+                }
+                is_found
+            });
         self.update_devices_stack();
     }
 
@@ -579,6 +714,62 @@ impl Send {
         });
     }
 
+    fn send_to_selected(self: &Rc<Self>) {
+        let mut devices = self.found.borrow().clone();
+        devices.retain(|device| self.is_selected(&device.info.fingerprint));
+        // In the order of the list.
+        devices.sort_by_key(|device| self.position_of(&device.info.fingerprint));
+        self.set_selecting(false);
+        match &devices[..] {
+            [] => {}
+            [device] => self.send_to(&device.info.fingerprint),
+            _ => {
+                let what = self.payload.borrow().describe();
+                self.send_to_many(|| self.many.start(devices, &what));
+            }
+        }
+    }
+
+    fn send_again(self: &Rc<Self>) {
+        let newest = |device: &Device| {
+            let found = self.found.borrow();
+            let same = |known: &&Device| known.info.fingerprint == device.info.fingerprint;
+            found.iter().find(same).cloned()
+        };
+        self.send_to_many(|| self.many.restart(newest));
+    }
+
+    /// Sends to all devices at the same time, so that none waits for another one.
+    fn send_to_many(self: &Rc<Self>, start: impl FnOnce() -> Vec<Rc<Receiver>>) {
+        if self.sending.replace(true) {
+            return;
+        }
+        let receivers = start();
+        let what = self.payload.borrow().describe();
+        let files = self.payload.borrow().files();
+        let this = self.clone();
+        glib::spawn_future_local(async move {
+            if this.pages.nav.visible_page().as_ref() != Some(&this.many.page) {
+                this.pages.push(&this.many.page).await;
+            }
+            let sending = gettext("Sending…");
+            future::join_all(receivers.iter().map(async |receiver| {
+                let device = &receiver.device;
+                let started = async |cancel| receiver.start(cancel);
+                let progress = |fraction| receiver.set_progress(&sending, fraction);
+                let result = this.deliver(device, &files, started, progress).await;
+                let outcome = result.and_then(|result| this.outcome(device, &what, result));
+                receiver.finish(&what, outcome);
+            }))
+            .await;
+            this.sending.set(false);
+            match this.many.finish(&what) {
+                Some(outcome) => this.notify(&outcome),
+                None => this.canceled(),
+            }
+        });
+    }
+
     /// Sends files to one device. `started` gets what cancels it, again after asking for the PIN.
     /// `None` if the user does not want to give the PIN.
     async fn deliver(
@@ -605,29 +796,34 @@ impl Send {
                 Err(Error::WrongPin) => true,
                 _ => return Some(result),
             };
+            let _asking = self.asking_pin.lock().await;
             pin = Some(ask_pin(&self.pages.nav, &shown_name(&device.info.alias), wrong).await?);
         }
     }
 
     fn finish(&self, device: &Device, what: &str, result: Result<Sent, Error>) {
-        let Some(outcome) = self.outcome(device, what, result) else {
-            self.pages.nav.pop_to_page(&self.start);
-            self.toast(&gettext("Sending canceled"));
+        let Some(mut outcome) = self.outcome(device, what, result) else {
+            self.canceled();
             return;
         };
-        let Outcome {
-            title,
-            mut description,
-            failed,
-        } = outcome;
-        if !failed {
-            description = describe_receiver(&description, &shown_name(&device.info.alias));
+        if !outcome.failed {
+            let name = shown_name(&device.info.alias);
+            outcome.description = describe_receiver(&outcome.description, &name);
         }
-        self.show_result(&title, &description, failed);
+        self.show_result(&outcome);
+        self.notify(&outcome);
+    }
+
+    fn canceled(&self) {
+        self.pages.nav.pop_to_page(&self.start);
+        self.toast(&gettext("Sending canceled"));
+    }
+
+    fn notify(&self, outcome: &Outcome) {
         if let Some(ui) = self.ui.upgrade() {
-            notifications::sent(&ui.app, &title, &description);
+            notifications::sent(&ui.app, &outcome.title, &outcome.description);
             // The notification has said everything, but only the window can try again.
-            ui.release_window(!failed);
+            ui.release_window(!outcome.failed);
         }
     }
 
@@ -692,21 +888,26 @@ impl Send {
         })
     }
 
-    fn show_result(&self, title: &str, description: &str, failed: bool) {
+    fn show_result(&self, outcome: &Outcome) {
+        let Outcome {
+            title,
+            description,
+            failed,
+        } = outcome;
         let ResultPage {
             page,
             status,
             retry,
             done,
         } = &self.result;
-        retry.set_visible(failed);
-        if failed {
+        retry.set_visible(*failed);
+        if *failed {
             done.remove_css_class("suggested-action");
         } else {
             done.add_css_class("suggested-action");
         }
         page.set_title(title);
-        status.set_icon_name(Some(if failed {
+        status.set_icon_name(Some(if *failed {
             "dialog-error-symbolic"
         } else {
             "object-select-symbolic"
@@ -804,7 +1005,7 @@ fn help_button(toasts: &adw::ToastOverlay) -> gtk::Button {
 }
 
 /// "3 files to: iPhone".
-fn describe_receiver(what: &str, device: &str) -> String {
+pub fn describe_receiver(what: &str, device: &str) -> String {
     // Translators: {what} is “Text” or “3 files”.
     let text = gettext("{what} to: {device}");
     fill(&text, &[("what", what), ("device", device)])
@@ -870,7 +1071,7 @@ fn explain(error: &Error, name: &str) -> (String, String) {
     }
 }
 
-fn icon(device: &Device) -> &'static str {
+pub fn device_icon(device: &Device) -> &'static str {
     match device.info.device_type {
         Some(DeviceType::Mobile) => "phone-symbolic",
         Some(DeviceType::Web) => "web-browser-symbolic",

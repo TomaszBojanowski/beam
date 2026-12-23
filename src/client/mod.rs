@@ -228,7 +228,7 @@ impl Client {
             () = cancel.cancelled() => Err(Error::CancelledByUs),
             () = receiver_cancel.cancelled() => Err(Error::CancelledByReceiver),
         };
-        self.sessions.remove(id);
+        self.sessions.remove(id, device.ip);
 
         let finished = matches!(&result, Ok(sent) if sent.saved == sent.accepted);
         if !finished && !receiver_cancel.is_cancelled() {
@@ -478,9 +478,10 @@ impl Progress {
     }
 }
 
-/// Transfers that a receiver can cancel with `POST /cancel` to our server.
+/// Transfers that a receiver can cancel with `POST /cancel` to our server. Each receiver chooses the
+/// ID of its session, so two of them may choose the same one.
 #[derive(Clone, Default)]
-pub struct Sessions(Arc<Mutex<HashMap<String, (IpAddr, CancellationToken)>>>);
+pub struct Sessions(Arc<Mutex<HashMap<(IpAddr, String), CancellationToken>>>);
 
 impl Sessions {
     fn add(&self, id: &str, receiver: IpAddr) -> CancellationToken {
@@ -488,18 +489,17 @@ impl Sessions {
         self.0
             .lock()
             .unwrap()
-            .insert(id.to_owned(), (receiver, cancel.clone()));
+            .insert((receiver, id.to_owned()), cancel.clone());
         cancel
     }
 
-    fn remove(&self, id: &str) {
-        self.0.lock().unwrap().remove(id);
+    fn remove(&self, id: &str, receiver: IpAddr) {
+        self.0.lock().unwrap().remove(&(receiver, id.to_owned()));
     }
 
     pub fn cancel(&self, id: &str, ip: IpAddr) {
-        match self.0.lock().unwrap().get(id) {
-            Some((receiver, cancel)) if *receiver == ip => cancel.cancel(),
-            _ => {}
+        if let Some(cancel) = self.0.lock().unwrap().get(&(ip, id.to_owned())) {
+            cancel.cancel();
         }
     }
 }

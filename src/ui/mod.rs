@@ -7,6 +7,7 @@ mod notifications;
 mod pages;
 mod receive;
 mod send;
+mod send_many;
 mod settings;
 mod sounds;
 mod thumbnail;
@@ -631,6 +632,20 @@ fn suggested_button(label: &str) -> gtk::Button {
     let button = pill_button(label);
     button.add_css_class("suggested-action");
     button
+}
+
+/// Buttons next to each other, or one below another if there is no room. Under a list, which takes
+/// most of the height.
+fn button_row(buttons: &[&gtk::Button]) -> adw::WrapBox {
+    let row = adw::WrapBox::builder()
+        .align(0.5)
+        .child_spacing(12)
+        .line_spacing(12)
+        .build();
+    for button in buttons {
+        row.append(*button);
+    }
+    row
 }
 
 fn progress_bar() -> gtk::ProgressBar {
