@@ -22,8 +22,8 @@ arrive as folders, with everything in its place.
 
 When another device wants to send you something, Beam shows you what it is and
 waits for you to accept it. It never overwrites existing files, and it removes
-any file that didn’t arrive complete. The last 100 transfers you received are
-kept in a history, which you can clear.
+any file that didn’t arrive complete. Beam keeps a history of the last 100 file
+transfers you received, which you can clear.
 
 Devices you use often can be marked with a star. These favorites come first in
 the list of devices, and in Preferences you can let Beam accept files without
@@ -70,7 +70,8 @@ Or add the repository once and install from it:
 
 You get updates with `flatpak update`; the GNOME runtime comes from Flathub. If
 Beam is running in the background during an update, it switches to the new
-version by itself once its window is closed and nothing is being transferred.
+version by itself once its window is closed and nothing is being transferred. If
+you’ve received a text, it waits until you click “Done”.
 
 Each release on GitHub also includes the file `me.bojanowski.Beam.flatpak`. You
 can install it with `flatpak install --user me.bojanowski.Beam.flatpak`, but it
@@ -144,8 +145,8 @@ It hasn’t been tested with Android, Windows or macOS yet.
 - Beam and the LocalSend app use the same port, 53317, so you can only run one of
   them at a time on the same computer.
 - Beam receives from one device at a time, just like the LocalSend app.
-- Received text is copied to the clipboard right away only if you’re in Beam’s
-  window, because Wayland doesn’t let apps in the background change the
+- Received text is copied to the clipboard right away only if Beam’s window is
+  active, because Wayland doesn’t let apps in the background change the
   clipboard. Otherwise, use the “Copy” button in the notification.
 - Empty folders aren’t sent, because the protocol only carries files.
 - If you cancel while sending to a phone, the LocalSend app there may keep an
