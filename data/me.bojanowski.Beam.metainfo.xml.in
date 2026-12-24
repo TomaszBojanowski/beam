@@ -68,6 +68,16 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.0" date="2026-12-24">
+      <description>
+        <p>A layout for small windows.</p>
+        <ul>
+          <li>In a narrow or low window, everything is smaller and the big icon makes way for the list and the buttons</li>
+          <li>In a low and wide window, the list of devices is next to the buttons, so you can always see them</li>
+          <li>When the buttons are one below another, the main one is on top</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-24">
       <description>
         <p>Sending to several devices at once.</p>

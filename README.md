@@ -134,12 +134,6 @@ metainfo, the manifests and the website. There are also a few scripts in
 
 The last two run Beam in a private session (`sesja.sh`) that can’t touch yours.
 
-## Coming next
-
-Planned for version 0.6:
-
-- A layout for narrow windows
-
 ## Not yet tested
 
 Beam has been tested with LocalSend on an iPhone and an iPad, and with

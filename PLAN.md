@@ -208,6 +208,7 @@ i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12
 opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień) i 0.4.0 (adres IP, ulubione na górze,
 ponowne uruchomienie po aktualizacji) oraz 0.4.1 (krótsza historia i poprawki po przeglądzie kodu).
 Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24.
+Wersja 0.6.0 (układ na wąskie i niskie okna) jest opublikowana 2026-12-24.
 
 ### Wykrywanie i tożsamość urządzeń
 
