@@ -25,6 +25,7 @@
 <link rel="alternate" hreflang="x-default" href="https://beam.bojanowski.me/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script defer src="https://licznik.bojanowski.me/licz.js" data-website-id="8a02ab43-8938-440e-993c-a13ca68e9196" data-domains="beam.bojanowski.me"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -48,8 +49,8 @@
 </div>
 <p class="lead">Send files between your GNOME computer and your phone. Beam works with the LocalSend app for iPhone, Android, Windows and Mac.</p>
 <div class="actions">
-<a class="button install" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Install</a>
-<a class="button source" href="https://github.com/TomaszBojanowski/beam">Source on GitHub</a>
+<a class="button install" data-licz="instalacja" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Install</a>
+<a class="button source" data-licz="github" href="https://github.com/TomaszBojanowski/beam">Source on GitHub</a>
 </div>
 </div>
 <div class="weight">
@@ -104,7 +105,7 @@
 <div class="panels">
 <div class="panel panel-1">
 <figure class="shot">
-<div class="zoomable">
+<div class="zoomable" data-licz="obrazek-start">
 <picture>
 <source srcset="screenshots/0.3.0/send-dark.webp" media="(prefers-color-scheme: dark)">
 <img src="screenshots/0.3.0/send.webp" width="920" height="1200" alt="The Send tab, with buttons to choose files or a folder and to send text.">
@@ -133,7 +134,7 @@
 </div>
 <div class="panel panel-2">
 <figure class="shot">
-<div class="zoomable">
+<div class="zoomable" data-licz="obrazek-urzadzenia">
 <picture>
 <source srcset="screenshots/0.5.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
 <img src="screenshots/0.5.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone and a MacBook, marked with a star, and a Windows PC below them.">
@@ -162,7 +163,7 @@
 </div>
 <div class="panel panel-3">
 <figure class="shot">
-<div class="zoomable">
+<div class="zoomable" data-licz="obrazek-wyslano">
 <picture>
 <source srcset="screenshots/0.3.0/sent-dark.webp" media="(prefers-color-scheme: dark)">
 <img src="screenshots/0.3.0/sent.webp" width="920" height="1200" loading="lazy" alt="The Send tab: 24 files in the “Mountains” folder sent to the iPhone, and a Done button.">
@@ -198,7 +199,7 @@
 <p>Each device has its own progress bar and cancel button. If sending to one of them fails, the others still get their files, and “Try Again” sends only to the ones that missed out.</p>
 <div class="pair">
 <figure class="shot">
-<div class="zoomable">
+<div class="zoomable" data-licz="obrazek-kilka">
 <picture>
 <source srcset="screenshots/0.5.0/several-dark.webp" media="(prefers-color-scheme: dark)">
 <img src="screenshots/0.5.0/several.webp" width="920" height="1200" loading="lazy" alt="The list of devices with a check mark next to the iPhone, the MacBook and the Windows PC, and a “Send to 3 Devices” button.">
@@ -218,7 +219,7 @@
 </dialog>
 </figure>
 <figure class="shot">
-<div class="zoomable">
+<div class="zoomable" data-licz="obrazek-postep">
 <picture>
 <source srcset="screenshots/0.5.0/progress-dark.webp" media="(prefers-color-scheme: dark)">
 <img src="screenshots/0.5.0/progress.webp" width="920" height="1200" loading="lazy" alt="Sending to three devices: progress bars for the iPhone and the MacBook, and the Windows PC waiting for acceptance.">
@@ -296,7 +297,7 @@
 flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
 flatpak install --user bojanowski me.bojanowski.Beam</code></pre>
 <h3>From the release file</h3>
-<p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it with the command below. The GNOME runtime comes from Flathub. Beam won’t update itself if you install it this way; to update, download and install the newer release.</p>
+<p>Download <code>me.bojanowski.Beam.flatpak</code> from the <a data-licz="wydanie" href="https://github.com/TomaszBojanowski/beam/releases/latest">latest release on GitHub</a> and install it with the command below. The GNOME runtime comes from Flathub. Beam won’t update itself if you install it this way; to update, download and install the newer release.</p>
 <pre><code>flatpak install --user me.bojanowski.Beam.flatpak</code></pre>
 <h3>From source</h3>
 <p>You need GTK 4.18, libadwaita 1.8 and Rust 1.92, or newer, and Meson.</p>
@@ -310,16 +311,22 @@ meson devenv -C build ./src/beam</code></pre>
 
 <footer>
 <ul>
-<li><a href="https://github.com/TomaszBojanowski/beam">Source code on GitHub</a></li>
-<li><a href="https://github.com/TomaszBojanowski/beam/issues">Report a problem</a></li>
-<li><a href="https://github.com/TomaszBojanowski/beam/blob/main/LICENSE">License: GPL-3.0-or-later</a></li>
+<li><a data-licz="github" href="https://github.com/TomaszBojanowski/beam">Source code on GitHub</a></li>
+<li><a data-licz="github" href="https://github.com/TomaszBojanowski/beam/issues">Report a problem</a></li>
+<li><a data-licz="github" href="https://github.com/TomaszBojanowski/beam/blob/main/LICENSE">License: GPL-3.0-or-later</a></li>
 <li><a href="https://flatpak.bojanowski.me/">Flatpak repository</a></li>
 <li><a href="https://buymeacoffee.com/sojer2005">Buy me a coffee</a></li>
 </ul>
 <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
 <p>Beam is made by Tomasz Bojanowski with the help of an AI assistant.</p>
-<p>This website is part of Beam and is licensed under GPL-3.0-or-later; the icon is under CC-BY-SA-4.0. There are no cookies, no tracking and no scripts.</p>
+<p>This website is part of Beam and is licensed under GPL-3.0-or-later; the icon is under CC-BY-SA-4.0. This page counts visits with self-hosted Umami, without cookies.</p>
 </footer>
 </div>
+<script>
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-licz]");
+  if (el && window.umami) umami.track(el.dataset.licz);
+}, true);
+</script>
 </body>
 </html>
