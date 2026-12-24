@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     Devices, Ui, button_row, describe_files, help,
-    layout::{Below, fit, when_small},
+    layout::{Below, fit, fit_low, when_small},
     notifications,
     pages::{Pages, TransferPage},
     pill_button,
@@ -164,20 +164,21 @@ impl Send {
         let choose = suggested_button(&gettext("Choose Files"));
         let choose_folder = pill_button(&gettext("Choose Folder"));
         let write = pill_button(&gettext("Send Text"));
+        let start_buttons = gtk::Box::new(gtk::Orientation::Vertical, 12);
+        for button in [&choose, &choose_folder, &write] {
+            start_buttons.append(button);
+        }
         let pages = Pages::default();
         let start = pages.page(
-            &fit(
+            &fit_low(
                 &status_page(
                     Some(ICON),
                     &gettext("Send Files"),
                     &gettext("Drag files or folders here, or choose them"),
-                    &[
-                        choose.upcast_ref(),
-                        choose_folder.upcast_ref(),
-                        write.upcast_ref(),
-                    ],
+                    &[],
                 ),
-                Below::Buttons,
+                None,
+                &start_buttons,
             ),
             &gettext("Send"),
         );
@@ -193,12 +194,7 @@ impl Send {
         let send_selected = suggested_button("");
         let stop_selecting = pill_button(&gettext("Cancel"));
         let list_buttons = button_row(&[&several, &by_address[0], &stop_selecting, &send_selected]);
-        let list_status = status_page(
-            Some(ICON),
-            &gettext("Choose a Device"),
-            "",
-            &[list.upcast_ref(), list_buttons.upcast_ref()],
-        );
+        let list_status = status_page(Some(ICON), &gettext("Choose a Device"), "", &[]);
         let advice = gettext("Open LocalSend on the other device, in the same network");
         let searching = status_page(
             None,
@@ -225,7 +221,7 @@ impl Send {
         for (name, status) in [(SEARCHING, &searching), (NOT_FOUND, &not_found)] {
             devices_stack.add_named(&fit(status, Below::Buttons), Some(name));
         }
-        let list_bin = fit(&list_status, Below::List);
+        let list_bin = fit_low(&list_status, Some(&list), &list_buttons);
         devices_stack.add_named(&list_bin, Some(LIST));
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 

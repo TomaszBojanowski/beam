@@ -642,6 +642,8 @@ fn button_row(buttons: &[&gtk::Button]) -> adw::WrapBox {
         .align(0.5)
         .child_spacing(12)
         .line_spacing(12)
+        // Asks for the width of the widest button, not of all.
+        .natural_line_length(0)
         .build();
     for button in buttons {
         row.append(*button);
