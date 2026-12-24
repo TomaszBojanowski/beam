@@ -11,7 +11,10 @@ use gtk::{glib, glib::clone};
 use tokio::sync::Notify;
 use tokio_util::sync::CancellationToken;
 
-use super::{pill_button, progress_bar, status_page};
+use super::{
+    layout::{Below, fit},
+    pill_button, progress_bar, status_page,
+};
 
 #[derive(Default)]
 pub struct Pages {
@@ -36,8 +39,8 @@ impl Pages {
     }
 
     /// The user can leave the page only with its buttons.
-    pub fn locked_page(&self, status: &adw::StatusPage) -> adw::NavigationPage {
-        let page = self.page(status, &status.title());
+    pub fn locked_page(&self, status: &adw::StatusPage, below: Below) -> adw::NavigationPage {
+        let page = self.page(&fit(status, below), &status.title());
         page.set_can_pop(false);
         page
     }
@@ -88,7 +91,7 @@ impl TransferPage {
         ));
         let status = status_page(Some(icon), "", "", &[bar.upcast_ref(), cancel.upcast_ref()]);
         Self {
-            page: pages.locked_page(&status),
+            page: pages.locked_page(&status, Below::Buttons),
             status,
             bar,
             cancel,

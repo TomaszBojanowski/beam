@@ -19,7 +19,9 @@ use gtk::{gio, glib, glib::clone};
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    Devices, Ui, button_row, describe_files, help, notifications,
+    Devices, Ui, button_row, describe_files, help,
+    layout::{Below, fit},
+    notifications,
     pages::{Pages, TransferPage},
     pill_button,
     send_many::{Receiver, SendMany},
@@ -36,6 +38,9 @@ use crate::{
 };
 
 const ICON: &str = "send-to-symbolic";
+const SEARCHING: &str = "searching";
+const NOT_FOUND: &str = "not-found";
+const LIST: &str = "list";
 /// Devices that hear us answer sooner. The last announcement is after less than three seconds.
 const SEARCH_TIME: Duration = Duration::from_secs(10);
 
@@ -43,10 +48,8 @@ pub struct Send {
     pub pages: Pages,
     start: adw::NavigationPage,
     devices: adw::NavigationPage,
-    /// Shows one of the three below.
+    /// Shows `SEARCHING`, `NOT_FOUND` or `LIST`.
     devices_stack: gtk::Stack,
-    searching: adw::StatusPage,
-    not_found: adw::StatusPage,
     list_status: adw::StatusPage,
     list: gtk::ListBox,
     /// Starts choosing several devices.
@@ -145,7 +148,7 @@ impl ResultPage {
         let done = pill_button(&gettext("Done"));
         let status = status_page(None, "", "", &[retry.upcast_ref(), done.upcast_ref()]);
         Self {
-            page: pages.locked_page(&status),
+            page: pages.locked_page(&status, Below::Buttons),
             status,
             retry,
             done,
@@ -160,15 +163,18 @@ impl Send {
         let write = pill_button(&gettext("Send Text"));
         let pages = Pages::default();
         let start = pages.page(
-            &status_page(
-                Some(ICON),
-                &gettext("Send Files"),
-                &gettext("Drag files or folders here, or choose them"),
-                &[
-                    choose.upcast_ref(),
-                    choose_folder.upcast_ref(),
-                    write.upcast_ref(),
-                ],
+            &fit(
+                &status_page(
+                    Some(ICON),
+                    &gettext("Send Files"),
+                    &gettext("Drag files or folders here, or choose them"),
+                    &[
+                        choose.upcast_ref(),
+                        choose_folder.upcast_ref(),
+                        write.upcast_ref(),
+                    ],
+                ),
+                Below::Buttons,
             ),
             &gettext("Send"),
         );
@@ -216,8 +222,12 @@ impl Send {
             ],
         );
         let devices_stack = gtk::Stack::new();
-        for child in [&searching, &not_found, &list_status] {
-            devices_stack.add_child(child);
+        for (name, status, below) in [
+            (SEARCHING, &searching, Below::Buttons),
+            (NOT_FOUND, &not_found, Below::Buttons),
+            (LIST, &list_status, Below::List),
+        ] {
+            devices_stack.add_named(&fit(status, below), Some(name));
         }
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
@@ -230,8 +240,6 @@ impl Send {
             start,
             devices,
             devices_stack,
-            searching,
-            not_found,
             list_status,
             list,
             several,
@@ -432,7 +440,9 @@ impl Send {
             "",
             &[frame.upcast_ref(), next.upcast_ref()],
         );
-        let page = self.pages.page(&status, &gettext("Send Text"));
+        let page = self
+            .pages
+            .page(&fit(&status, Below::Buttons), &gettext("Send Text"));
         self.pages.nav.push(&page);
         view.grab_focus();
     }
@@ -510,13 +520,13 @@ impl Send {
 
     fn update_devices_stack(&self) {
         let child = if !self.rows.borrow().is_empty() {
-            &self.list_status
+            LIST
         } else if self.search.get().is_some() {
-            &self.searching
+            SEARCHING
         } else {
-            &self.not_found
+            NOT_FOUND
         };
-        self.devices_stack.set_visible_child(child);
+        self.devices_stack.set_visible_child_name(child);
         self.update_list_buttons();
     }
 

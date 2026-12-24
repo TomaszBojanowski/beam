@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     button_row,
+    layout::Below,
     pages::Pages,
     pill_button, progress_bar,
     send::{Outcome, describe_receiver, device_icon},
@@ -86,7 +87,7 @@ impl SendMany {
             }
         ));
         Self {
-            page: pages.locked_page(&status),
+            page: pages.locked_page(&status, Below::List),
             status,
             list,
             cancel,

@@ -17,7 +17,9 @@ use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    Ui, describe_files, notifications,
+    Ui, describe_files,
+    layout::{Below, fit},
+    notifications,
     pages::{Pages, TransferPage},
     pill_button,
     settings::describe_path,
@@ -165,7 +167,7 @@ impl AskPage {
             "",
             &[star.upcast_ref(), buttons.upcast_ref()],
         );
-        let page = pages.locked_page(&status);
+        let page = pages.locked_page(&status, Below::Buttons);
         page.set_focusable(true);
         Self {
             page,
@@ -234,7 +236,7 @@ impl Receive {
             "",
             &[history.upcast_ref()],
         );
-        let first = pages.page(&idle, &gettext("Receive"));
+        let first = pages.page(&fit(&idle, Below::List), &gettext("Receive"));
         pages.nav.add(&first);
 
         let ask = AskPage::new(&pages);
@@ -724,7 +726,7 @@ impl Receive {
                 )
             }
         };
-        let widget = self.pages.locked_page(&status);
+        let widget = self.pages.locked_page(&status, Below::Buttons);
         self.pages.nav.push(&widget);
         self.shown.borrow_mut().push(Shown { page, widget });
     }

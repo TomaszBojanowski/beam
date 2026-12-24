@@ -8,7 +8,7 @@ use adw::prelude::*;
 use gettextrs::gettext;
 use gtk::{gdk, gio, glib, glib::clone};
 
-use super::{Ui, notifications, receive::Receive, send::Send};
+use super::{Ui, layout, notifications, receive::Receive, send::Send};
 use crate::{config, frame_stats};
 
 pub struct Window {
@@ -21,11 +21,7 @@ pub struct Window {
 
 /// The switcher goes to the bottom when there is no place for it at the top.
 fn narrow_layout(header: &adw::HeaderBar, switcher_bar: &adw::ViewSwitcherBar) -> adw::Breakpoint {
-    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-        adw::BreakpointConditionLengthType::MaxWidth,
-        400.0,
-        adw::LengthUnit::Sp,
-    ));
+    let narrow = layout::narrow();
     narrow.add_setter(switcher_bar, "reveal", Some(&true.to_value()));
     narrow.add_setter(
         header,

@@ -3,6 +3,7 @@
 //! What the user sees: the window, its dialogs and notifications.
 
 mod help;
+mod layout;
 mod notifications;
 mod pages;
 mod receive;
