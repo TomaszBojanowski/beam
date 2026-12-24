@@ -15,7 +15,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     button_row,
-    layout::Below,
+    layout::{Below, fit, when_small},
     pages::Pages,
     pill_button, progress_bar,
     send::{Outcome, describe_receiver, device_icon},
@@ -35,6 +35,7 @@ pub struct SendMany {
     pub retry: gtk::Button,
     pub done: gtk::Button,
     receivers: Rc<RefCell<Vec<Rc<Receiver>>>>,
+    small: Rc<Cell<bool>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -51,6 +52,11 @@ pub struct Receiver {
     pub device: Device,
     row: adw::ActionRow,
     bar: gtk::ProgressBar,
+    /// Instead of `bar` in a small window: that one cannot be as short.
+    short_bar: gtk::LevelBar,
+    small: Cell<bool>,
+    /// From 0 to 1, when the device has accepted.
+    progress: Cell<Option<f64>>,
     cancel: gtk::Button,
     result: gtk::Image,
     transfer: RefCell<Option<CancellationToken>>,
@@ -66,14 +72,14 @@ impl SendMany {
         let cancel = pill_button(&gettext("Cancel All"));
         let retry = suggested_button(&gettext("Try Again"));
         let done = pill_button(&gettext("Done"));
+        let buttons = button_row(&[&cancel, &done, &retry]);
+        // The main one is the last, or the first of those one below another.
+        buttons.set_wrap_reverse(true);
         let status = status_page(
             Some(icon),
             "",
             "",
-            &[
-                list.upcast_ref(),
-                button_row(&[&cancel, &done, &retry]).upcast_ref(),
-            ],
+            &[list.upcast_ref(), buttons.upcast_ref()],
         );
         let receivers = Rc::<RefCell<Vec<Rc<Receiver>>>>::default();
         cancel.connect_clicked(clone!(
@@ -86,20 +92,43 @@ impl SendMany {
                 }
             }
         ));
+        let bin = fit(&status, Below::List);
+        let page = pages.page(&bin, "");
+        page.set_can_pop(false);
+        let small = Rc::new(Cell::new(false));
+        when_small(
+            &bin,
+            clone!(
+                #[strong]
+                receivers,
+                #[strong]
+                small,
+                move |is_small| {
+                    small.set(is_small);
+                    for receiver in &*receivers.borrow() {
+                        receiver.set_small(is_small);
+                    }
+                }
+            ),
+        );
         Self {
-            page: pages.locked_page(&status, Below::List),
+            page,
             status,
             list,
             cancel,
             retry,
             done,
             receivers,
+            small,
         }
     }
 
     /// Prepares the page for sending `what` to the devices.
     pub fn start(&self, devices: Vec<Device>, what: &str) -> Vec<Rc<Receiver>> {
-        let receivers: Vec<_> = devices.into_iter().map(Receiver::new).collect();
+        let receivers: Vec<_> = devices
+            .into_iter()
+            .map(|device| Receiver::new(device, self.small.get()))
+            .collect();
         for receiver in self.receivers.replace(receivers.clone()) {
             self.list.remove(&receiver.row);
         }
@@ -123,7 +152,7 @@ impl SendMany {
             let device = newest(&receiver.device).unwrap_or_else(|| receiver.device.clone());
             let index = receiver.row.index();
             self.list.remove(&receiver.row);
-            *receiver = Receiver::new(device);
+            *receiver = Receiver::new(device, self.small.get());
             self.list.insert(&receiver.row, index);
             again.push(receiver.clone());
         }
@@ -197,7 +226,7 @@ impl SendMany {
 }
 
 impl Receiver {
-    fn new(device: Device) -> Rc<Self> {
+    fn new(device: Device, small: bool) -> Rc<Self> {
         let name = shown_name(&device.info.alias);
         // Names come from the network, so they must not be parsed as markup.
         let row = adw::ActionRow::builder()
@@ -220,7 +249,9 @@ impl Receiver {
         );
         set_accessible_name(&cancel, &label);
         let result = gtk::Image::builder().visible(false).build();
+        let short_bar = short_bar();
         row.add_suffix(&bar);
+        row.add_suffix(&short_bar);
         row.add_suffix(&cancel);
         row.add_suffix(&result);
 
@@ -228,6 +259,9 @@ impl Receiver {
             device,
             row,
             bar,
+            short_bar,
+            small: Cell::new(small),
+            progress: Cell::default(),
             cancel,
             result,
             transfer: RefCell::default(),
@@ -238,7 +272,41 @@ impl Receiver {
             this,
             move |_| this.cancel()
         ));
+        this.update();
         this
+    }
+
+    fn set_small(&self, small: bool) {
+        self.small.set(small);
+        self.update();
+    }
+
+    /// Shows how far the transfer is, unless it has ended.
+    fn update(&self) {
+        let (small, progress) = (self.small.get(), self.progress.get());
+        let going = self.state.get() == State::Going;
+        // Takes its place already, so that nothing moves when it appears. A small window has no
+        // place to spare.
+        self.bar.set_visible(going && !small);
+        self.bar
+            .set_opacity(if progress.is_some() { 1.0 } else { 0.0 });
+        self.short_bar
+            .set_visible(going && small && progress.is_some());
+        if !going {
+            return;
+        }
+        let Some(fraction) = progress else {
+            self.row.set_subtitle(&gettext("Waiting for Acceptance…"));
+            return;
+        };
+        self.bar.set_fraction(fraction);
+        self.short_bar.set_value(fraction);
+        let mut text = gettext("Sending…");
+        if small {
+            // The other bar shows it by itself.
+            text += &format!(" {:.0}%", fraction * 100.0);
+        }
+        self.row.set_subtitle(&text);
     }
 
     fn cancel(&self) {
@@ -251,22 +319,19 @@ impl Receiver {
 
     /// The device has been asked. "Cancel" will interrupt `transfer`.
     pub fn start(&self, transfer: CancellationToken) {
-        self.row.set_subtitle(&gettext("Waiting for Acceptance…"));
-        // Takes its place already, so that nothing moves when it appears.
-        self.bar.set_opacity(0.0);
         self.transfer.replace(Some(transfer));
+        self.progress.set(None);
+        self.update();
     }
 
-    pub fn set_progress(&self, title: &str, fraction: f64) {
-        self.row.set_subtitle(title);
-        self.bar.set_opacity(1.0);
-        self.bar.set_fraction(fraction);
+    pub fn set_progress(&self, fraction: f64) {
+        self.progress.set(Some(fraction));
+        self.update();
     }
 
     /// Shows how sending `what` has ended, which is `None` if the user has canceled it.
     pub fn finish(&self, what: &str, outcome: Option<Outcome>) {
         self.transfer.take();
-        self.bar.set_visible(false);
         self.cancel.set_visible(false);
         let (state, text) = match outcome {
             None => (State::Canceled, gettext("Sending canceled")),
@@ -284,6 +349,7 @@ impl Receiver {
             ),
         };
         self.state.set(state);
+        self.update();
         self.row.set_subtitle(&text);
         let icon = match state {
             State::Sent => "object-select-symbolic",
@@ -293,4 +359,17 @@ impl Receiver {
         self.result.set_icon_name(Some(icon));
         self.result.set_visible(true);
     }
+}
+
+fn short_bar() -> gtk::LevelBar {
+    let bar = gtk::LevelBar::builder()
+        .width_request(72)
+        .valign(gtk::Align::Center)
+        .build();
+    // They change its color.
+    for level in ["low", "high", "full"] {
+        bar.remove_offset_value(Some(level));
+    }
+    set_accessible_name(&bar, &gettext("Progress"));
+    bar
 }

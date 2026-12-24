@@ -28,6 +28,11 @@ fn breakpoint(condition: &str) -> adw::Breakpoint {
     adw::Breakpoint::new(condition)
 }
 
+/// Calls `change` when the page becomes small, or stops being so.
+pub fn when_small(bin: &adw::BreakpointBin, change: impl Fn(bool) + 'static) {
+    bin.connect_current_breakpoint_notify(move |bin| change(bin.current_breakpoint().is_some()));
+}
+
 /// Makes the page adapt to the size it gets.
 pub fn fit(status: &adw::StatusPage, below: Below) -> adw::BreakpointBin {
     // As small as the window can be, without its bars.

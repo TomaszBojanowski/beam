@@ -167,7 +167,7 @@ impl AskPage {
             "",
             &[star.upcast_ref(), buttons.upcast_ref()],
         );
-        let page = pages.locked_page(&status, Below::Buttons);
+        let page = pages.locked_page(&status);
         page.set_focusable(true);
         Self {
             page,
@@ -726,7 +726,7 @@ impl Receive {
                 )
             }
         };
-        let widget = self.pages.locked_page(&status, Below::Buttons);
+        let widget = self.pages.locked_page(&status);
         self.pages.nav.push(&widget);
         self.shown.borrow_mut().push(Shown { page, widget });
     }

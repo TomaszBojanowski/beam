@@ -39,8 +39,8 @@ impl Pages {
     }
 
     /// The user can leave the page only with its buttons.
-    pub fn locked_page(&self, status: &adw::StatusPage, below: Below) -> adw::NavigationPage {
-        let page = self.page(&fit(status, below), &status.title());
+    pub fn locked_page(&self, status: &adw::StatusPage) -> adw::NavigationPage {
+        let page = self.page(&fit(status, Below::Buttons), &status.title());
         page.set_can_pop(false);
         page
     }
@@ -91,7 +91,7 @@ impl TransferPage {
         ));
         let status = status_page(Some(icon), "", "", &[bar.upcast_ref(), cancel.upcast_ref()]);
         Self {
-            page: pages.locked_page(&status, Below::Buttons),
+            page: pages.locked_page(&status),
             status,
             bar,
             cancel,

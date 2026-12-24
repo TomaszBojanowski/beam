@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::{
     Devices, Ui, button_row, describe_files, help,
-    layout::{Below, fit},
+    layout::{Below, fit, when_small},
     notifications,
     pages::{Pages, TransferPage},
     pill_button,
@@ -54,6 +54,9 @@ pub struct Send {
     list: gtk::ListBox,
     /// Starts choosing several devices.
     several: gtk::Button,
+    list_buttons: adw::WrapBox,
+    /// Whether there is little place for the list.
+    small: Cell<bool>,
     send_selected: gtk::Button,
     stop_selecting: gtk::Button,
     by_address: gtk::Button,
@@ -148,7 +151,7 @@ impl ResultPage {
         let done = pill_button(&gettext("Done"));
         let status = status_page(None, "", "", &[retry.upcast_ref(), done.upcast_ref()]);
         Self {
-            page: pages.locked_page(&status, Below::Buttons),
+            page: pages.locked_page(&status),
             status,
             retry,
             done,
@@ -189,15 +192,12 @@ impl Send {
         let several = pill_button(&gettext("Choose Several"));
         let send_selected = suggested_button("");
         let stop_selecting = pill_button(&gettext("Cancel"));
+        let list_buttons = button_row(&[&several, &by_address[0], &stop_selecting, &send_selected]);
         let list_status = status_page(
             Some(ICON),
             &gettext("Choose a Device"),
             "",
-            &[
-                list.upcast_ref(),
-                button_row(&[&several, &by_address[0], &stop_selecting, &send_selected])
-                    .upcast_ref(),
-            ],
+            &[list.upcast_ref(), list_buttons.upcast_ref()],
         );
         let advice = gettext("Open LocalSend on the other device, in the same network");
         let searching = status_page(
@@ -222,13 +222,11 @@ impl Send {
             ],
         );
         let devices_stack = gtk::Stack::new();
-        for (name, status, below) in [
-            (SEARCHING, &searching, Below::Buttons),
-            (NOT_FOUND, &not_found, Below::Buttons),
-            (LIST, &list_status, Below::List),
-        ] {
-            devices_stack.add_named(&fit(status, below), Some(name));
+        for (name, status) in [(SEARCHING, &searching), (NOT_FOUND, &not_found)] {
+            devices_stack.add_named(&fit(status, Below::Buttons), Some(name));
         }
+        let list_bin = fit(&list_status, Below::List);
+        devices_stack.add_named(&list_bin, Some(LIST));
         let devices = pages.page(&devices_stack, &gettext("Choose a Device"));
 
         let transfer = TransferPage::new(&pages, ICON);
@@ -243,6 +241,8 @@ impl Send {
             list_status,
             list,
             several,
+            list_buttons,
+            small: Cell::default(),
             send_selected,
             stop_selecting,
             by_address: by_address[0].clone(),
@@ -269,6 +269,22 @@ impl Send {
             gtk::Ordering::Equal,
             move |a, b| this.position(a).cmp(&this.position(b)).into()
         ));
+        when_small(
+            &list_bin,
+            clone!(
+                #[weak]
+                this,
+                move |small| {
+                    this.small.set(small);
+                    let rows = this.rows.borrow();
+                    for device in &*this.found.borrow() {
+                        if let Some(DeviceRow { row, .. }) = rows.get(&device.info.fingerprint) {
+                            row.set_subtitle(&describe(device, small));
+                        }
+                    }
+                }
+            ),
+        );
         this.set_selecting(false);
         this.connect_buttons(&choose, &choose_folder, &write, &search_again);
         for button in by_address {
@@ -538,6 +554,8 @@ impl Send {
         } else {
             gettext("Choose a Device")
         };
+        // One below another, the main one is the first.
+        self.list_buttons.set_wrap_reverse(selecting);
         self.devices.set_title(&title);
         self.list_status.set_title(&title);
         for row in self.rows.borrow().values() {
@@ -644,7 +662,7 @@ impl Send {
         let name = shown_name(&device.info.alias);
         row.set_title(&name);
         set_accessible_name(check, &name);
-        row.set_subtitle(&describe(device));
+        row.set_subtitle(&describe(device, self.small.get()));
         drop(rows);
         self.update_devices_stack();
     }
@@ -769,11 +787,10 @@ impl Send {
             if this.pages.nav.visible_page().as_ref() != Some(&this.many.page) {
                 this.pages.push(&this.many.page).await;
             }
-            let sending = gettext("Sending…");
             future::join_all(receivers.iter().map(async |receiver| {
                 let device = &receiver.device;
                 let started = async |cancel| receiver.start(cancel);
-                let progress = |fraction| receiver.set_progress(&sending, fraction);
+                let progress = |fraction| receiver.set_progress(fraction);
                 let result = this.deliver(device, &files, started, progress).await;
                 let outcome = result.and_then(|result| this.outcome(device, &what, result));
                 receiver.finish(&what, outcome);
@@ -1098,7 +1115,9 @@ pub fn device_icon(device: &Device) -> &'static str {
     }
 }
 
-fn describe(device: &Device) -> String {
+/// The model, the type and the address. In a `small` window, the type only if
+/// the model is not known: the icon shows it too.
+fn describe(device: &Device, small: bool) -> String {
     let type_name = device
         .info
         .device_type
@@ -1111,6 +1130,7 @@ fn describe(device: &Device) -> String {
         });
     let model = device.info.device_model.as_deref().map(shown_name);
     let ip = device.ip.to_string();
+    let type_name = type_name.filter(|_| !small || model.is_none());
     [model.as_deref(), type_name.as_deref(), Some(&ip)]
         .into_iter()
         .flatten()
@@ -1136,8 +1156,8 @@ mod tests {
     }
 
     #[test]
-    fn long_models_are_cut_short() {
-        let device = Device {
+    fn models_are_cut_short_and_types_left_out() {
+        let mut device = Device {
             info: DeviceInfo {
                 alias: "Phone".into(),
                 version: "2.1".into(),
@@ -1151,6 +1171,12 @@ mod tests {
             ip: Ipv4Addr::new(10, 0, 0, 2).into(),
             seen: Instant::now(),
         };
-        assert_eq!(describe(&device), "x".repeat(99) + "… · 10.0.0.2");
+        assert_eq!(describe(&device, false), "x".repeat(99) + "… · 10.0.0.2");
+
+        device.info.device_type = Some(DeviceType::Mobile);
+        device.info.device_model = Some("iPhone".into());
+        assert_eq!(describe(&device, true), "iPhone · 10.0.0.2");
+        device.info.device_model = None;
+        assert_eq!(describe(&device, true), "Mobile device · 10.0.0.2");
     }
 }
