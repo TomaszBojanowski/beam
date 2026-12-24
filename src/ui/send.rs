@@ -523,6 +523,13 @@ impl Send {
     /// Starts or ends choosing several devices.
     fn set_selecting(&self, selecting: bool) {
         self.selecting.set(selecting);
+        let title = if selecting {
+            gettext("Choose Devices")
+        } else {
+            gettext("Choose a Device")
+        };
+        self.devices.set_title(&title);
+        self.list_status.set_title(&title);
         for row in self.rows.borrow().values() {
             row.set_selecting(selecting);
         }
