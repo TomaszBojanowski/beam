@@ -146,11 +146,17 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 
 ### Wydanie 0.6
 
-- **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
-  sprawdzony przy szerokości 360 px.
+- **Układ na wąskie i niskie okna** (2026-12-24, `src/ui/layout.rs`): każda strona jest w `AdwBreakpointBin`.
+  W wąskim oknie (do 400 sp) ikony i odstępy są mniejsze, a strony z listą nie mają ikony; w niskim (do 400 sp)
+  nie ma jej żadna. W małym oknie podpis urządzenia to model i adres, a pasek postępu jest krótszy (`GtkLevelBar`,
+  bo `GtkProgressBar` ma w stylu libadwaita co najmniej 150 px). Przyciski jeden pod drugim mają główny na górze.
+  Okno 460×600 wygląda jak w 0.5.0. Sprawdzone w 360×640, 360×800 i 640×330, po polsku i angielsku,
+  także z tekstem powiększonym 1,5 raza. Nie sprawdzone na telefonie z Linuksem.
 
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
+- **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
+  ARM. Do tego czasu strona i README nie wspominają o telefonach z Linuksem.
 - Sprawdzić wymagania Flathuba i GNOME Circle, także zasady dotyczące kodu pisanego z pomocą AI,
   i przygotować listę braków. Bez zgłaszania.
 

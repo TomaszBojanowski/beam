@@ -138,7 +138,7 @@ The last two run Beam in a private session (`sesja.sh`) that can’t touch yours
 
 Planned for version 0.6:
 
-- A layout for narrow screens, such as Linux phones
+- A layout for narrow windows
 
 ## Not yet tested
 
