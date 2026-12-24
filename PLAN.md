@@ -142,9 +142,10 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   Pomiar z oknem, 3 pliki po 6 MB, wersja spoza Flatpaka: przy jednym urządzeniu 23,1 MiB (PSS), przy trzech
   26,4 MiB, klatki w trakcie wysyłania do 1,8 ms, najdłuższa ze wszystkich 19,9 ms; potem w tle 0 wybudzeń, 6 wątków.
 
-Do zrobienia:
+- **Próba na iPhonie i iPadzie** (Tomasz): wybór kilku, wysyłanie do obu naraz i postęp każdego działają.
 
-- Próba wysyłania do kilku urządzeń na prawdziwych telefonach.
+### Wydanie 0.6
+
 - **Układ adaptacyjny na wąskie ekrany** (telefony z Linuksem, Phosh), jak w Warpie: `AdwBreakpoint`,
   sprawdzony przy szerokości 360 px.
 
@@ -198,6 +199,7 @@ i beam.bojanowski.me. Wersja 0.1.1 (poprawki z audytu) jest opublikowana 2026-12
 2026-12-21, tak jak 0.2.1 (poprawki z drugiego audytu i data z NUL). Wersja 0.3.0 jest
 opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień) i 0.4.0 (adres IP, ulubione na górze,
 ponowne uruchomienie po aktualizacji) oraz 0.4.1 (krótsza historia i poprawki po przeglądzie kodu).
+Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24.
 
 ### Wykrywanie i tożsamość urządzeń
 

@@ -1004,6 +1004,20 @@ footer p {
     }
 }
 
+/* Two screenshots next to each other. */
+.pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem;
+    margin-top: 1.75rem;
+}
+
+@media (max-width: 40rem) {
+    .pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
 /* What Beam is good at: two in a row, each with its icon in a circle of
    its own colour of GNOME; the last one as wide as both. */
 .features {

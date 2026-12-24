@@ -3,8 +3,8 @@
 <p align="center">
   <a href="https://beam.bojanowski.me">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="website/screenshots/0.4.0/devices-dark.webp">
-      <img src="website/screenshots/0.4.0/devices.webp" width="400" alt="The list of devices found on the network: an iPhone, a MacBook and a Windows PC. It leads to the website.">
+      <source media="(prefers-color-scheme: dark)" srcset="website/screenshots/0.5.0/devices-dark.webp">
+      <img src="website/screenshots/0.5.0/devices.webp" width="400" alt="The list of devices found on the network: an iPhone, a MacBook and a Windows PC. It leads to the website.">
     </picture>
   </a>
 </p>
@@ -19,6 +19,12 @@ LocalSend app, or another computer running Beam.
 To send something, choose files or drag them into the window, then pick a
 device. You can also select files in Files and choose “Open With”. Folders
 arrive as folders, with everything in its place.
+
+To send to several devices at once, press “Choose Several” and mark them. Beam
+sends to all of them at the same time, so nobody has to wait for someone else to
+accept. Each device has its own progress bar and cancel button. If sending to one
+of them fails, the others still get their files, and “Try Again” sends only to
+the ones that missed out.
 
 When another device wants to send you something, Beam shows you what it is and
 waits for you to accept it. It never overwrites existing files, and it removes
@@ -130,15 +136,14 @@ The last two run Beam in a private session (`sesja.sh`) that can’t touch yours
 
 ## Coming next
 
-Planned for version 0.5:
+Planned for version 0.6:
 
-- Sending to several devices at once
 - A layout for narrow screens, such as Linux phones
 
 ## Not yet tested
 
-Beam has been tested with LocalSend on an iPhone and with LocalSend’s own code.
-It hasn’t been tested with Android, Windows or macOS yet.
+Beam has been tested with LocalSend on an iPhone and an iPad, and with
+LocalSend’s own code. It hasn’t been tested with Android, Windows or macOS yet.
 
 ## Good to know
 

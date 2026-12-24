@@ -43,7 +43,7 @@
 <div class="icon"><img src="icon.svg" alt="" width="96" height="96"></div>
 <div>
 <h1>Beam</h1>
-<p class="badge">Version 0.4.1</p>
+<p class="badge">Version 0.5.0</p>
 </div>
 </div>
 <p class="lead">Send files between your GNOME computer and your phone. Beam works with the LocalSend app for iPhone, Android, Windows and Mac.</p>
@@ -135,10 +135,10 @@
 <figure class="shot">
 <div class="zoomable">
 <picture>
-<source srcset="screenshots/0.4.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.4.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone and a MacBook, marked with a star, and a Windows PC below them.">
+<source srcset="screenshots/0.5.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone and a MacBook, marked with a star, and a Windows PC below them.">
 </picture>
-<a class="zoom-file" href="screenshots/0.4.0/devices.webp" aria-labelledby="caption-devices"></a>
+<a class="zoom-file" href="screenshots/0.5.0/devices.webp" aria-labelledby="caption-devices"></a>
 <button class="zoom" type="button" popovertarget="zoom-devices" aria-labelledby="caption-devices"></button>
 </div>
 <figcaption id="caption-devices">Choose one of the devices found on the network</figcaption>
@@ -146,8 +146,8 @@
 <button class="zoom-close" type="button" popovertarget="zoom-devices" popovertargetaction="hide" aria-label="Close">×</button>
 <button class="zoom-shade" type="button" popovertarget="zoom-devices" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
 <picture>
-<source srcset="screenshots/0.4.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
-<img src="screenshots/0.4.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone and a MacBook, marked with a star, and a Windows PC below them.">
+<source srcset="screenshots/0.5.0/devices-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/devices.webp" width="920" height="1200" loading="lazy" alt="The list of devices found on the network: an iPhone and a MacBook, marked with a star, and a Windows PC below them.">
 </picture>
 <p id="zoom-caption-devices">Choose one of the devices found on the network</p>
 </dialog>
@@ -192,6 +192,54 @@
 </div>
 </section>
 
+<section id="several" aria-labelledby="several-title">
+<h2 id="several-title">Several devices at once</h2>
+<p>Press “Choose Several” and mark the devices. Beam sends to all of them at the same time, so nobody has to wait for someone else to accept.</p>
+<p>Each device has its own progress bar and cancel button. If sending to one of them fails, the others still get their files, and “Try Again” sends only to the ones that missed out.</p>
+<div class="pair">
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.5.0/several-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/several.webp" width="920" height="1200" loading="lazy" alt="The list of devices with a check mark next to the iPhone, the MacBook and the Windows PC, and a “Send to 3 Devices” button.">
+</picture>
+<a class="zoom-file" href="screenshots/0.5.0/several.webp" aria-labelledby="caption-several"></a>
+<button class="zoom" type="button" popovertarget="zoom-several" aria-labelledby="caption-several"></button>
+</div>
+<figcaption id="caption-several">Choose who gets the files</figcaption>
+<dialog class="zoom-view" id="zoom-several" popover aria-labelledby="zoom-caption-several">
+<button class="zoom-close" type="button" popovertarget="zoom-several" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-several" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.5.0/several-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/several.webp" width="920" height="1200" loading="lazy" alt="The list of devices with a check mark next to the iPhone, the MacBook and the Windows PC, and a “Send to 3 Devices” button.">
+</picture>
+<p id="zoom-caption-several">Choose who gets the files</p>
+</dialog>
+</figure>
+<figure class="shot">
+<div class="zoomable">
+<picture>
+<source srcset="screenshots/0.5.0/progress-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/progress.webp" width="920" height="1200" loading="lazy" alt="Sending to three devices: progress bars for the iPhone and the MacBook, and the Windows PC waiting for acceptance.">
+</picture>
+<a class="zoom-file" href="screenshots/0.5.0/progress.webp" aria-labelledby="caption-progress"></a>
+<button class="zoom" type="button" popovertarget="zoom-progress" aria-labelledby="caption-progress"></button>
+</div>
+<figcaption id="caption-progress">Every device has its own progress</figcaption>
+<dialog class="zoom-view" id="zoom-progress" popover aria-labelledby="zoom-caption-progress">
+<button class="zoom-close" type="button" popovertarget="zoom-progress" popovertargetaction="hide" aria-label="Close">×</button>
+<button class="zoom-shade" type="button" popovertarget="zoom-progress" popovertargetaction="hide" tabindex="-1" aria-hidden="true"></button>
+<picture>
+<source srcset="screenshots/0.5.0/progress-dark.webp" media="(prefers-color-scheme: dark)">
+<img src="screenshots/0.5.0/progress.webp" width="920" height="1200" loading="lazy" alt="Sending to three devices: progress bars for the iPhone and the MacBook, and the Windows PC waiting for acceptance.">
+</picture>
+<p id="zoom-caption-progress">Every device has its own progress</p>
+</dialog>
+</figure>
+</div>
+</section>
+
 <section id="why" aria-labelledby="why-title">
 <h2 id="why-title">Why Beam</h2>
 <ul class="features">
@@ -225,9 +273,8 @@
 
 <section id="next" aria-labelledby="next-title">
 <h2 id="next-title">Coming next</h2>
-<p>Planned for version 0.5:</p>
+<p>Planned for version 0.6:</p>
 <ul>
-<li>Sending to several devices at once.</li>
 <li>A layout for narrow screens, such as Linux phones.</li>
 </ul>
 </section>
@@ -240,7 +287,7 @@
 <li>Empty folders aren’t sent, because the protocol only carries files.</li>
 <li>If you cancel while sending to a phone, the LocalSend app there may keep an incomplete file. You can delete it in the Files app.</li>
 <li>Beam only connects to devices that have encryption turned on, which is the default in LocalSend.</li>
-<li>Beam has been tested with LocalSend on an iPhone and with LocalSend’s own code. It hasn’t been tested with Android, Windows or macOS yet.</li>
+<li>Beam has been tested with LocalSend on an iPhone and an iPad, and with LocalSend’s own code. It hasn’t been tested with Android, Windows or macOS yet.</li>
 <li>Beam needs IPv4. It doesn’t work on IPv6-only networks.</li>
 </ul>
 </section>

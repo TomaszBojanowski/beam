@@ -7,8 +7,10 @@
 # check who it talks to, which a real device does.
 #
 # Usage: peer.py ALIAS TYPE MODEL PORT [--accept] [--send FOLDER FILES BYTES TARGET]
-#                [--slow SECONDS] [--certificate FOLDER]
+#                [--slow SECONDS] [--wait SECONDS] [--certificate FOLDER]
 #   TYPE is mobile, desktop, web, headless or server. Needs openssl.
+#   --slow is how long the files take, in both directions, and --wait how long it thinks
+#   before it accepts them.
 #   With --certificate it is the same device every time: its certificate stays in FOLDER.
 
 import argparse
@@ -39,16 +41,22 @@ def certificate(folder):
     return files, hashlib.sha256(der).hexdigest().upper()
 
 
-def serve(info, files, accept):
+def serve(info, files, args):
+    pause = 0
+
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
         def do_POST(self):
+            nonlocal pause
             request = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-            if accept and self.path.startswith("/api/localsend/v2/prepare-upload"):
+            if args.accept and self.path.startswith("/api/localsend/v2/prepare-upload"):
                 offer = json.loads(request)["files"]
+                pause = args.slow / len(offer)
+                time.sleep(args.wait)
                 answer = {"sessionId": "session", "files": {i: f"token-{i}" for i in offer}}
-            elif accept and self.path.startswith("/api/localsend/v2/upload"):
+            elif args.accept and self.path.startswith("/api/localsend/v2/upload"):
+                time.sleep(pause)
                 answer = None
             else:
                 answer = info
@@ -115,6 +123,7 @@ def main():
     parser.add_argument("--accept", action="store_true")
     parser.add_argument("--send", nargs=4, metavar=("FOLDER", "FILES", "BYTES", "TARGET"))
     parser.add_argument("--slow", type=float, default=0)
+    parser.add_argument("--wait", type=float, default=0)
     parser.add_argument("--certificate", type=pathlib.Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
@@ -122,7 +131,7 @@ def main():
         info = {"alias": args.alias, "version": "2.1", "deviceModel": args.model,
                 "deviceType": args.type, "fingerprint": fingerprint, "port": args.port,
                 "protocol": "https", "download": False}
-        serve(info, files, args.accept)
+        serve(info, files, args)
         announce(info)
         if args.send:
             send(info, files, args)

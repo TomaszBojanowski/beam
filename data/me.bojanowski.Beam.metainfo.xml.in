@@ -8,7 +8,7 @@
   <summary>Send files between devices</summary>
   <description>
     <p>Beam sends files, folders and text between devices on the same network, with no Internet connection and no account. It is compatible with the LocalSend protocol, so the other device can be a phone, a tablet or a computer running the LocalSend app, or another computer running Beam.</p>
-    <p>Choose files or drag them into the window, then choose a device. Beam shows what another device wants to send and waits for you to accept it, unless you’ve chosen to accept files without asking. Folders arrive as folders, existing files are never overwritten, and incomplete files are removed.</p>
+    <p>Choose files or drag them into the window, then choose one device or several. Beam shows what another device wants to send and waits for you to accept it, unless you’ve chosen to accept files without asking. Folders arrive as folders, existing files are never overwritten, and incomplete files are removed.</p>
     <p>Every connection is encrypted, and Beam checks each device’s certificate, so no other device can pose as yours. If you want, Beam can keep receiving in the background after its window is closed, and start when you log in.</p>
     <p>Beam can play a short sound when files are offered and when something has arrived, if you turn it on. It only uses sound access for playback and never records.</p>
     <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
@@ -42,7 +42,15 @@
     </screenshot>
     <screenshot>
       <caption>Choose one of the devices found on the network</caption>
-      <image>https://beam.bojanowski.me/screenshots/0.4.0/devices.png</image>
+      <image>https://beam.bojanowski.me/screenshots/0.5.0/devices.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Send to several devices at once</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.5.0/several.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every device has its own progress</caption>
+      <image>https://beam.bojanowski.me/screenshots/0.5.0/progress.png</image>
     </screenshot>
     <screenshot>
       <caption>Beam asks whether to receive files</caption>
@@ -60,6 +68,16 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.5.0" date="2026-12-24">
+      <description>
+        <p>Sending to several devices at once.</p>
+        <ul>
+          <li>Press “Choose Several” in the list of devices to send the same files or text to more than one</li>
+          <li>Every device has its own progress bar and cancel button, and none of them waits for another</li>
+          <li>If sending to some devices fails, “Try Again” sends only to those</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.1" date="2026-12-22">
       <description>
         <p>A faster history and small fixes.</p>

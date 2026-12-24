@@ -5,7 +5,8 @@
 # in the private session of sesja.sh, with three made up devices
 # (tests/peer.py) on its network. Nothing of the user is used.
 #
-# In OUT, for each of send, devices, sent, request, received and history:
+# In OUT, for each of send, devices, sent, several, progress, request, received
+# and history:
 #   NAME.png                the window with its shadow, English and light, for
 #                           the metainfo;
 #   NAME[-dark][-pl].webp   the window alone, with transparent corners, for the
@@ -152,6 +153,20 @@ for ui in en pl; do
         # The iPhone, the first row of the list, takes the files.
         click 230 401; sleep 1
         shot sent; stop; pkill -f tests/peer.py || true
+
+        start BEAM_DEBUG_OFFER="$PWD/$folder"
+        sleep 0.5
+        device 1 iPhone mobile iPhone 53317 --accept --slow 5; sleep 0.8
+        device 2 "$pc" desktop Windows 53317 --accept --wait 30; sleep 0.8
+        device 3 MacBook desktop macOS 53317 --accept --slow 9; sleep 1
+        # "Choose Several", the three rows, and "Send to 3 Devices".
+        click 130 525; sleep 0.8
+        for y in 375 430 485; do click 200 $y; sleep 0.8; done
+        # Until the scroll bar, which appears with the new buttons, fades away.
+        sleep 1.5
+        shot several
+        click 330 525; sleep 2
+        shot progress; stop; pkill -f tests/peer.py || true
 
         start; sleep 0.5
         device 1 iPhone mobile iPhone 53317 --send "$folder" 24 58300000 192.168.1.10; sleep 1.5
