@@ -150,6 +150,8 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   W wąskim oknie (do 400 sp) ikony i odstępy są mniejsze, a strony z listą nie mają ikony; w niskim (do 400 sp)
   nie ma jej żadna. W małym oknie podpis urządzenia to model i adres, a pasek postępu jest krótszy (`GtkLevelBar`,
   bo `GtkProgressBar` ma w stylu libadwaita co najmniej 150 px). Przyciski jeden pod drugim mają główny na górze.
+  W niskim i szerokim oknie (od 420 sp) strona startowa ma mniejsze odstępy, a lista urządzeń jest obok tytułu
+  i przycisków (`AdwMultiLayoutView`), więc przy 640×330 mieszczą się bez przewijania, także z dużym tekstem.
   Okno 460×600 wygląda jak w 0.5.0. Sprawdzone w 360×640, 360×800 i 640×330, po polsku i angielsku,
   także z tekstem powiększonym 1,5 raza. Nie sprawdzone na telefonie z Linuksem.
 
