@@ -548,14 +548,20 @@ async fn devices_do_not_wait_for_each_other_or_stop_each_other() {
     let waiting = request(&fourth).await;
     let (updates, _) = accept(request(&first).await);
     request(&second).await.reply.send(false).unwrap();
-    let (_, cancel) = accept(request(&third).await);
+    let (updates_of_third, cancel) = accept(request(&third).await);
+    // Before the files start to come, the sender may not know the session yet.
+    time::timeout(WAIT, updates_of_third.recv())
+        .await
+        .unwrap()
+        .unwrap();
     cancel.cancel();
 
     assert!(matches!(finished(declines).await, Err(Error::Rejected)));
-    assert!(matches!(
-        finished(cancels).await,
-        Err(Error::CancelledByReceiver)
-    ));
+    let ended = finished(cancels).await;
+    assert!(
+        matches!(ended, Err(Error::CancelledByReceiver)),
+        "{ended:?}"
+    );
     assert_eq!(finished(accepts).await.unwrap().saved, 2);
     assert_eq!(done(&updates).await, (2, false));
     assert!(!waits.is_finished());
