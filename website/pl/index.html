@@ -91,7 +91,7 @@
 
 <div class="wrap">
 <main id="main">
-<section id="how" class="browser" aria-labelledby="how-title">
+<section id="how" class="browser" aria-labelledby="how-title" data-sekcja="sekcja-jak-dziala">
 <h2 id="how-title">Jak to działa</h2>
 <fieldset class="pick">
 <legend class="visually-hidden">Kroki</legend>
@@ -193,7 +193,7 @@
 </div>
 </section>
 
-<section id="several" aria-labelledby="several-title">
+<section id="several" aria-labelledby="several-title" data-sekcja="sekcja-kilka-urzadzen">
 <h2 id="several-title">Do kilku urządzeń naraz</h2>
 <p>Kliknij „Wybierz kilka” i zaznacz urządzenia. Beam wysyła do wszystkich jednocześnie, więc nikt nie czeka, aż ktoś inny przyjmie pliki.</p>
 <p>Każde urządzenie ma własny pasek postępu i przycisk anulowania. Jeśli z jednym coś się nie uda, pozostałe i tak dostaną pliki, a „Spróbuj ponownie” wyśle je tylko tam, gdzie nie dotarły.</p>
@@ -241,7 +241,7 @@
 </div>
 </section>
 
-<section id="why" aria-labelledby="why-title">
+<section id="why" aria-labelledby="why-title" data-sekcja="sekcja-dlaczego">
 <h2 id="why-title">Dlaczego Beam</h2>
 <ul class="features">
 <li class="feature feature-look">
@@ -272,7 +272,7 @@
 </ul>
 </section>
 
-<section id="know" aria-labelledby="know-title">
+<section id="know" aria-labelledby="know-title" data-sekcja="sekcja-warto-wiedziec">
 <h2 id="know-title">Warto wiedzieć</h2>
 <ul>
 <li>Beam i aplikacja LocalSend używają tego samego portu, 53317, więc na jednym komputerze działa naraz jedna z nich.</li>
@@ -285,7 +285,7 @@
 </ul>
 </section>
 
-<section id="install" aria-labelledby="install-title">
+<section id="install" aria-labelledby="install-title" data-sekcja="sekcja-instalacja">
 <h2 id="install-title">Instalacja</h2>
 <p>Beam jest dostępny jako Flatpak.</p>
 <h3>Z repozytorium bojanowski.me (zalecane)</h3>
@@ -319,7 +319,7 @@ meson devenv -C build ./src/beam</code></pre>
 </ul>
 <p>Beam to niezależna aplikacja zgodna z protokołem LocalSend. Nie jest powiązana z projektem LocalSend ani przez niego popierana.</p>
 <p>Beam tworzy Tomasz Bojanowski z pomocą asystenta AI.</p>
-<p>Ta strona jest częścią projektu Beam i jest objęta licencją GPL-3.0-or-later, a ikona licencją CC-BY-SA-4.0. Ta strona liczy odwiedziny własnym Umami, bez ciasteczek.</p>
+<p>Ta strona jest częścią projektu Beam i jest objęta licencją GPL-3.0-or-later, a ikona licencją CC-BY-SA-4.0. Ta strona liczy odwiedziny, kliknięcia i sekcje, do których ludzie docierają, za pomocą własnego Umami, bez ciasteczek.</p>
 </footer>
 </div>
 <script>
@@ -327,6 +327,17 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-licz]");
   if (el && window.umami) umami.track(el.dataset.licz);
 }, true);
+const timers = new Map();
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    clearTimeout(timers.get(e.target));
+    if (e.isIntersecting) timers.set(e.target, setTimeout(() => {
+      io.unobserve(e.target);
+      if (window.umami) umami.track(e.target.dataset.sekcja);
+    }, 2000));
+  }
+}, { rootMargin: "-50% 0px -50% 0px" });
+document.querySelectorAll("[data-sekcja]").forEach((s) => io.observe(s));
 </script>
 </body>
 </html>

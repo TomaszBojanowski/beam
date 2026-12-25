@@ -91,7 +91,7 @@
 
 <div class="wrap">
 <main id="main">
-<section id="how" class="browser" aria-labelledby="how-title">
+<section id="how" class="browser" aria-labelledby="how-title" data-sekcja="sekcja-jak-dziala">
 <h2 id="how-title">How it works</h2>
 <fieldset class="pick">
 <legend class="visually-hidden">Steps</legend>
@@ -193,7 +193,7 @@
 </div>
 </section>
 
-<section id="several" aria-labelledby="several-title">
+<section id="several" aria-labelledby="several-title" data-sekcja="sekcja-kilka-urzadzen">
 <h2 id="several-title">Several devices at once</h2>
 <p>Press “Choose Several” and mark the devices. Beam sends to all of them at the same time, so nobody has to wait for someone else to accept.</p>
 <p>Each device has its own progress bar and cancel button. If sending to one of them fails, the others still get their files, and “Try Again” sends only to the ones that missed out.</p>
@@ -241,7 +241,7 @@
 </div>
 </section>
 
-<section id="why" aria-labelledby="why-title">
+<section id="why" aria-labelledby="why-title" data-sekcja="sekcja-dlaczego">
 <h2 id="why-title">Why Beam</h2>
 <ul class="features">
 <li class="feature feature-look">
@@ -272,7 +272,7 @@
 </ul>
 </section>
 
-<section id="know" aria-labelledby="know-title">
+<section id="know" aria-labelledby="know-title" data-sekcja="sekcja-warto-wiedziec">
 <h2 id="know-title">Good to know</h2>
 <ul>
 <li>Beam and the LocalSend app use the same port, 53317, so you can only run one of them at a time on the same computer.</li>
@@ -285,7 +285,7 @@
 </ul>
 </section>
 
-<section id="install" aria-labelledby="install-title">
+<section id="install" aria-labelledby="install-title" data-sekcja="sekcja-instalacja">
 <h2 id="install-title">Install</h2>
 <p>Beam is available as a Flatpak.</p>
 <h3>From the bojanowski.me repository (recommended)</h3>
@@ -319,7 +319,7 @@ meson devenv -C build ./src/beam</code></pre>
 </ul>
 <p>Beam is an independent app compatible with the LocalSend protocol. It is not affiliated with or endorsed by the LocalSend project.</p>
 <p>Beam is made by Tomasz Bojanowski with the help of an AI assistant.</p>
-<p>This website is part of Beam and is licensed under GPL-3.0-or-later; the icon is under CC-BY-SA-4.0. This page counts visits with self-hosted Umami, without cookies.</p>
+<p>This website is part of Beam and is licensed under GPL-3.0-or-later; the icon is under CC-BY-SA-4.0. This page counts visits, clicks and the sections people reach with self-hosted Umami, without cookies.</p>
 </footer>
 </div>
 <script>
@@ -327,6 +327,17 @@ document.addEventListener("click", (e) => {
   const el = e.target.closest("[data-licz]");
   if (el && window.umami) umami.track(el.dataset.licz);
 }, true);
+const timers = new Map();
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    clearTimeout(timers.get(e.target));
+    if (e.isIntersecting) timers.set(e.target, setTimeout(() => {
+      io.unobserve(e.target);
+      if (window.umami) umami.track(e.target.dataset.sekcja);
+    }, 2000));
+  }
+}, { rootMargin: "-50% 0px -50% 0px" });
+document.querySelectorAll("[data-sekcja]").forEach((s) => io.observe(s));
 </script>
 </body>
 </html>
