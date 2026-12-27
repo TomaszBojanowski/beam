@@ -13,7 +13,7 @@ use std::{
 use adw::prelude::*;
 use gettextrs::{gettext, ngettext};
 use gtk::{gio, glib, glib::clone};
-use tokio::sync::oneshot;
+use tokio::sync::{OwnedSemaphorePermit, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use super::{
@@ -48,7 +48,12 @@ static NEXT_TRANSFER: AtomicU32 = AtomicU32::new(1);
 pub type Unread = Rc<RefCell<Vec<Rc<Page>>>>;
 
 pub enum Page {
-    Text { sender: String, text: String },
+    Text {
+        sender: String,
+        text: String,
+        /// Makes room for another text when this one is closed.
+        _place: OwnedSemaphorePermit,
+    },
     Result(Outcome),
 }
 
@@ -678,7 +683,7 @@ impl Receive {
             }
         ));
         let status = match &*page {
-            Page::Text { sender, text } => {
+            Page::Text { sender, text, .. } => {
                 let (frame, view) = text_area(&gettext("Received Text"));
                 view.set_editable(false);
                 view.set_cursor_visible(false);

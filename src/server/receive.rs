@@ -26,7 +26,7 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncWriteExt, BufWriter},
-    sync::{oneshot, watch},
+    sync::{Semaphore, oneshot, watch},
     time,
 };
 use tokio_util::sync::CancellationToken;
@@ -53,6 +53,8 @@ const MAX_ATTEMPTS: u8 = 3;
 /// The list of files can be long. The same limit as in the official app.
 const PREPARE_UPLOAD_LIMIT: usize = 64 * 1024 * 1024;
 const WRITE_BUFFER: usize = 512 * 1024;
+/// Texts come without asking, so this is how many can wait for the user.
+const MAX_UNREAD_TEXTS: usize = 20;
 
 type Error = (StatusCode, &'static str);
 
@@ -70,6 +72,7 @@ pub fn routes(events: Sender<Event>, folder: watch::Receiver<PathBuf>, client: C
             events,
             folder,
             session: Arc::default(),
+            unread_texts: Arc::new(Semaphore::new(MAX_UNREAD_TEXTS)),
             client,
         })
 }
@@ -80,6 +83,8 @@ struct ReceiveState {
     folder: watch::Receiver<PathBuf>,
     /// Only one at a time.
     session: Arc<Mutex<Option<Session>>>,
+    /// Room for more texts.
+    unread_texts: Arc<Semaphore>,
     /// Knows also what we are sending, as `/cancel` works in both directions.
     client: Client,
 }
@@ -157,9 +162,14 @@ async fn prepare(
 
     // The text is already here, so there is nothing to accept.
     if let Some(text) = request.text() {
+        let Ok(place) = receiver.unread_texts.clone().try_acquire_owned() else {
+            log::warn!("Rejected a text from {}: too many are unread", peer.ip());
+            return Err((StatusCode::TOO_MANY_REQUESTS, "Too many requests"));
+        };
         receiver.report(Event::Text {
             sender: request.info.alias.clone(),
             text: text.to_owned(),
+            place,
         });
         return Ok(StatusCode::NO_CONTENT.into_response());
     }

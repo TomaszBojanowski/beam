@@ -10,7 +10,7 @@ use std::{
 };
 
 use async_channel::Receiver;
-use tokio::sync::oneshot;
+use tokio::sync::{OwnedSemaphorePermit, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use crate::protocol::DeviceInfo;
@@ -41,6 +41,8 @@ pub enum Event {
     Text {
         sender: String,
         text: String,
+        /// Has to be kept until the user has read the text, as only some can wait for that.
+        place: OwnedSemaphorePermit,
     },
     Request(Request),
 }

@@ -24,8 +24,8 @@ use crate::{
     client::{Client, Content, Error, File, Sent, Sessions},
     event::{Device, Event, Request, Update},
     protocol::{
-        DeviceInfo, DeviceType, FileInfo, FileMetadata, Identity, PrepareUploadRequest,
-        PrepareUploadResponse, Scheme,
+        DeviceInfo, DeviceType, FileInfo, FileMetadata, Identity, MAX_TEXT_LEN,
+        PrepareUploadRequest, PrepareUploadResponse, Scheme,
     },
     tls,
 };
@@ -240,6 +240,60 @@ async fn offer(
     let (updates, _) = accept(request(events).await);
     let session = finished(preparing).await.unwrap().json().await.unwrap();
     (session, updates)
+}
+
+/// Sends a text the way the official app does. Gives the answer of the receiver.
+async fn send_text(http: &reqwest::Client, sender: &Side, to: &Device, text: String) -> StatusCode {
+    let mut info = three_bytes("a.txt");
+    info.size = text.len() as u64;
+    info.file_type = "text/plain".into();
+    info.preview = Some(text);
+    let offer = PrepareUploadRequest {
+        info: sender.device().info,
+        files: HashMap::from([("1".to_owned(), info)]),
+    };
+    let request = http.post(url(to, "prepare-upload")).json(&offer);
+    request.send().await.unwrap().status()
+}
+
+#[tokio::test]
+async fn texts_are_refused_while_too_many_are_unread() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let to = receiver.device();
+    let http = raw_client(&sender, &to);
+    let send = async || send_text(&http, &sender, &to, "hello".into()).await;
+
+    let mut unread = Vec::new();
+    for _ in 0..20 {
+        assert_eq!(send().await, StatusCode::NO_CONTENT);
+        unread.push(events.recv().await.unwrap());
+    }
+    assert_eq!(send().await, StatusCode::TOO_MANY_REQUESTS);
+    assert!(events.is_empty());
+    // Files still come.
+    let (_, updates) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
+    drop(updates);
+
+    // One has been read, so there is room for one more.
+    unread.pop();
+    assert_eq!(send().await, StatusCode::NO_CONTENT);
+    unread.push(events.recv().await.unwrap());
+    assert_eq!(send().await, StatusCode::TOO_MANY_REQUESTS);
+}
+
+#[tokio::test]
+async fn a_text_that_is_too_long_needs_consent_like_a_file() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let to = receiver.device();
+    let http = raw_client(&sender, &to);
+
+    let decline = async { request(&events).await.reply.send(false).unwrap() };
+    let text = "a".repeat(MAX_TEXT_LEN + 1);
+    let (status, ()) = tokio::join!(send_text(&http, &sender, &to, text), decline);
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(events.is_empty());
 }
 
 /// For what happens a moment after the transfer has ended.

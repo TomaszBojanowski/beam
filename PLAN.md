@@ -245,6 +245,7 @@ Tam, gdzie specyfikacja milczy:
 
 - Sam tekst to jeden plik `text/plain` z treścią w `preview`, do 16 KiB (jak w oficjalnej
   aplikacji). Odbiorca odpowiada 204. Dłuższy tekst idzie jako plik `.txt`.
+- Na przeczytanie może czekać 20 tekstów. Następny dostaje 429, aż użytkownik któryś zamknie.
 - Brak odpowiedzi użytkownika przez 60 s to odrzucenie (403).
 - Gdy nadawca zamilknie na 30 s w trakcie pliku, plik przepada. Sesja bez przesyłania kończy się
   najpóźniej po minucie, żeby nie blokować innych.

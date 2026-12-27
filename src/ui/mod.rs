@@ -251,7 +251,11 @@ impl Ui {
                         _ => gettext("The network does not work. Start Beam again"),
                     }));
                 }
-                Event::Text { sender, text } => {
+                Event::Text {
+                    sender,
+                    text,
+                    place,
+                } => {
                     let sender = shown_name(&sender).into_owned();
                     notifications::text(&self.app, &sender, receive::link(&text));
                     self.play(Sound::Received);
@@ -260,7 +264,11 @@ impl Ui {
                     {
                         window.receive.copy(&text);
                     }
-                    let page = Rc::new(Page::Text { sender, text });
+                    let page = Rc::new(Page::Text {
+                        sender,
+                        text,
+                        _place: place,
+                    });
                     self.unread.borrow_mut().push(page.clone());
                     if let Some(window) = &*self.window.borrow() {
                         window.show_received();
