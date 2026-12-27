@@ -129,10 +129,11 @@ metainfo, the manifests and the website. There are also a few scripts in
 `build-aux/`:
 
 - `pomiar-lekkosci.py` measures the memory and processor use of a running Beam.
+- `pomiar-wzrostu.py` checks that memory doesn’t grow each time the window opens.
 - `pomiar-plynnosci.py` measures how smooth the page transitions are.
 - `zrzuty.sh` takes the screenshots.
 
-The last two run Beam in a private session (`sesja.sh`) that can’t touch yours.
+The last three run Beam in a private session (`sesja.sh`) that can’t touch yours.
 
 ## Not yet tested
 

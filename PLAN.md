@@ -276,6 +276,8 @@ Tam, gdzie specyfikacja milczy:
   od nowa przy otwarciu albo gdy przychodzi prośba o odbiór.
 - Pliki płyną strumieniem, w obie strony. W pamięci są tylko bufory (do 512 KiB).
 - Pomiar: `build-aux/pomiar-lekkosci.py [SEKUNDY] [PID]` na uruchomionym Beam (300 s domyślnie).
+- Przed wydaniem także `build-aux/sesja.sh python3 -I build-aux/pomiar-wzrostu.py PROGRAM`: 40 otwarć okna,
+  najwyżej 0,1 MiB wzrostu na otwarcie.
 
 Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji bez innych urządzeń:
 
