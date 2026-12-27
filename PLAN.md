@@ -155,9 +155,9 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   Okno 460×600 wygląda jak w 0.5.0. Sprawdzone w 360×640, 360×800 i 640×330, po polsku i angielsku,
   także z tekstem powiększonym 1,5 raza. Nie sprawdzone na telefonie z Linuksem.
 
-### Najbliższe wydanie
+### Wydanie 0.6.1
 
-- **Luka RUSTSEC-2026-0724 w zbus** (poprawione 2026-12-27, czeka na wydanie): zbus 6.8.0, używany przez `ashpd`,
+- **Luka RUSTSEC-2026-0724 w zbus** (poprawione 2026-12-27): zbus 6.8.0, używany przez `ashpd`,
   można było odciąć od D-Bus wiadomością z nieznanym polem nagłówka. Teraz jest 6.9.0, bez innych zmian
   w zależnościach. Sprawdzone we Flatpaku w izolowanej sesji: działanie w tle, autostart, wybór pliku, powiadomienia.
 - **Luka RUSTSEC-2023-0071 w rsa 0.9.10** dotyczy tylko `build-aux/peer`, narzędzia do pomiarów z osobnym
@@ -217,6 +217,7 @@ opublikowana 2026-12-22, tak jak 0.3.1 (dźwięki powiadomień) i 0.4.0 (adres I
 ponowne uruchomienie po aktualizacji) oraz 0.4.1 (krótsza historia i poprawki po przeglądzie kodu).
 Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24.
 Wersja 0.6.0 (układ na wąskie i niskie okna) jest opublikowana 2026-12-24.
+Wersja 0.6.1 (poprawka bezpieczeństwa: zbus 6.9.0) jest opublikowana 2026-12-27.
 
 ### Wykrywanie i tożsamość urządzeń
 

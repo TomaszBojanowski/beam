@@ -68,6 +68,14 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.1" date="2026-12-27">
+      <description>
+        <p>A security fix, with no new features.</p>
+        <ul>
+          <li>The zbus library is updated to 6.9.0, which fixes the RUSTSEC-2026-0724 vulnerability</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-24">
       <description>
         <p>A layout for small windows.</p>
