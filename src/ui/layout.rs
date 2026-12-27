@@ -140,11 +140,15 @@ pub fn fit_low(
     breakpoint.connect_apply(clone!(
         #[weak]
         view,
+        #[weak]
+        low,
         move |_| view.set_layout(&low)
     ));
     breakpoint.connect_unapply(clone!(
         #[weak]
         view,
+        #[weak]
+        normal,
         move |_| view.set_layout(&normal)
     ));
     bin.add_breakpoint(breakpoint);
