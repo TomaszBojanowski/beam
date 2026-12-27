@@ -272,7 +272,8 @@ Tam, gdzie specyfikacja milczy:
 
 - Część sieciowa działa w jednym wątku. Nie ma żadnych cyklicznych liczników: ogłoszenia idą tylko
   po starcie (3 razy), po zmianie nazwy lub sieci i w odpowiedzi na innych.
-- Przy działaniu w tle zamknięcie okna zwalnia je razem z widżetami. Zostaje to, co musi przetrwać:
+- Przy działaniu w tle zamknięcie okna zwalnia je razem z widżetami, oprócz ok. 0,04 MiB, których nie
+  zwalnia libadwaita 1.10.0 (naprawione w jej gałęzi 1.10). Zostaje też to, co musi przetrwać:
   znalezione urządzenia oraz teksty i wyniki, których użytkownik jeszcze nie zamknął. Okno powstaje
   od nowa przy otwarciu albo gdy przychodzi prośba o odbiór.
 - Pliki płyną strumieniem, w obie strony. W pamięci są tylko bufory (do 512 KiB).
@@ -293,9 +294,9 @@ Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji
   z tym 38 MiB (PSS, ten sam przebieg). Osobnego procesu do pracy w tle nie robimy.
 - RSS (razem z bibliotekami wspólnymi z innymi programami): z oknem 138 MiB, po jego zamknięciu
   100 MiB (przed: 140), od logowania 44 MiB. Program zajmuje 6,1 MB (przed: 11,6 MB).
-- Wątki: 6 w tle od logowania, 11–13 po otwarciu okna (dochodzą wątki sterownika grafiki). Wszystkie
-  śpią.
-- Większość pamięci z oknem to sterownik grafiki (Vulkan), a nie Beam.
+- Wątki: 6 w tle i 6 z otwartym oknem (z Cairo, 2026-12-27). Wszystkie śpią.
+- Większość pamięci z oknem w tabeli to sterownik grafiki (Vulkan). Z Cairo okno dodaje ok. 12 MiB (RSS,
+  2026-12-27).
 - W prawdziwej sesji z otwartym oknem dochodzi do 50 wybudzeń na minutę (0,005% rdzenia): usługa
   dostępności GNOME odpytuje każdą aplikację z oknem.
 
