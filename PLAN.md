@@ -155,6 +155,14 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   Okno 460×600 wygląda jak w 0.5.0. Sprawdzone w 360×640, 360×800 i 640×330, po polsku i angielsku,
   także z tekstem powiększonym 1,5 raza. Nie sprawdzone na telefonie z Linuksem.
 
+### Najbliższe wydanie
+
+- **Luka RUSTSEC-2026-0724 w zbus** (poprawione 2026-12-27, czeka na wydanie): zbus 6.8.0, używany przez `ashpd`,
+  można było odciąć od D-Bus wiadomością z nieznanym polem nagłówka. Teraz jest 6.9.0, bez innych zmian
+  w zależnościach. Sprawdzone we Flatpaku w izolowanej sesji: działanie w tle, autostart, wybór pliku, powiadomienia.
+- **Luka RUSTSEC-2023-0071 w rsa 0.9.10** dotyczy tylko `build-aux/peer`, narzędzia do pomiarów z osobnym
+  `Cargo.lock`. Nie trafia ono do paczki, więc zostaje bez zmian.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
