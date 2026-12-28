@@ -241,7 +241,7 @@ Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24
 Wersja 0.6.0 (układ na wąskie i niskie okna) jest opublikowana 2026-12-24.
 Wersja 0.6.1 (poprawka bezpieczeństwa: zbus 6.9.0) jest opublikowana 2026-12-27.
 Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikowana 2026-12-28.
-Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-28.
+Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-29.
 
 ### Wykrywanie i tożsamość urządzeń
 
