@@ -496,12 +496,14 @@ impl Send {
                 return;
             };
             let name = address.ip().to_string();
-            self.toast(&fill(
+            let connecting = adw::Toast::new(&fill(
                 &gettext("Connecting to {device}…"),
                 &[("device", &name)],
             ));
+            self.toasts.add_toast(connecting.clone());
             // The task fails only when the network has stopped.
             let found = self.network.find(address).await;
+            connecting.dismiss();
             match found.unwrap_or(Err(Error::Unreachable)) {
                 Ok(()) => return,
                 Err(error) => (heading, body) = explain(&error, &name, &self.payload.borrow()),
@@ -1043,7 +1045,7 @@ fn explain(error: &Error, name: &str, payload: &Payload) -> (String, String) {
     match error {
         Error::Rejected => (
             gettext("Declined"),
-            about(gettext("{device} does not accept this transfer")),
+            about(gettext("{device} didn’t accept the transfer")),
         ),
         Error::Busy => (
             gettext("Device Is Busy"),

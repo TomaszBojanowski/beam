@@ -36,8 +36,8 @@ pub fn withdraw_request(app: &adw::Application) {
     app.withdraw_notification(REQUEST);
 }
 
-/// `body` is why some files are missing, and `folder` where the other ones are, if there are any.
-/// `file` is the file, if there is only one, and `photo` its picture.
+/// `body` is how many files are missing and why, and `folder` where the other ones are, if there
+/// are any. `file` is the file, if there is only one, and `photo` its picture.
 pub fn result(
     app: &adw::Application,
     title: &str,

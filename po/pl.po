@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 19:56+0100\n"
+"POT-Creation-Date: 2026-12-28 19:57+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -482,7 +482,7 @@ msgstr ""
 "Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora Workstation jest "
 "już otwarty. W innych systemach z firewalld otworzy go to polecenie:"
 
-#: src/ui/help.rs:70 src/ui/send.rs:1021
+#: src/ui/help.rs:70 src/ui/send.rs:1023
 msgid "Don’t See Your Devices?"
 msgstr "Nie widać urządzeń?"
 
@@ -600,15 +600,15 @@ msgstr[0] "{n} plik"
 msgstr[1] "{n} pliki"
 msgstr[2] "{n} plików"
 
-#: src/ui/notifications.rs:22 src/ui/receive.rs:171
+#: src/ui/notifications.rs:22 src/ui/receive.rs:170
 msgid "Receive Files?"
 msgstr "Czy odebrać pliki?"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:163
+#: src/ui/notifications.rs:27 src/ui/receive.rs:162
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:162
+#: src/ui/notifications.rs:27 src/ui/receive.rs:161
 msgid "Accept"
 msgstr "Przyjmij"
 
@@ -638,7 +638,7 @@ msgstr "Kopiuj"
 msgid "Open"
 msgstr "Otwórz"
 
-#: src/ui/pages.rs:79 src/ui/send.rs:195 src/ui/send.rs:986
+#: src/ui/pages.rs:79 src/ui/send.rs:195 src/ui/send.rs:988
 #: src/ui/send_many.rs:242
 msgid "Cancel"
 msgstr "Anuluj"
@@ -651,40 +651,40 @@ msgstr[0] "Odebrano {n} plik"
 msgstr[1] "Odebrano {n} pliki"
 msgstr[2] "Odebrano {n} plików"
 
-#: src/ui/receive.rs:84
-#, rust-format
-msgid "Receiving Interrupted — {saved} of {n} File Received"
-msgid_plural "Receiving Interrupted — {saved} of {n} Files Received"
-msgstr[0] "Przerwano odbieranie – odebrano {saved} z {n} pliku"
-msgstr[1] "Przerwano odbieranie – odebrano {saved} z {n} plików"
-msgstr[2] "Przerwano odbieranie – odebrano {saved} z {n} plików"
+#: src/ui/receive.rs:83
+msgid "Receiving Interrupted"
+msgstr "Przerwano odbieranie"
 
-#: src/ui/receive.rs:99
-#, rust-format
-msgid "{n} File Not Received"
-msgid_plural "{n} Files Not Received"
-msgstr[0] "Nie odebrano {n} pliku"
-msgstr[1] "Nie odebrano {n} plików"
-msgstr[2] "Nie odebrano {n} plików"
+#: src/ui/receive.rs:85 src/ui/send.rs:1073
+msgid "Transfer Interrupted"
+msgstr "Przerwano przesyłanie"
 
-#: src/ui/receive.rs:105
+#: src/ui/receive.rs:97
 #, rust-format
-msgid "{n} File Not Received — Transfer Interrupted"
-msgid_plural "{n} Files Not Received — Transfer Interrupted"
-msgstr[0] "Nie odebrano {n} pliku – przesyłanie przerwane"
-msgstr[1] "Nie odebrano {n} plików – przesyłanie przerwane"
-msgstr[2] "Nie odebrano {n} plików – przesyłanie przerwane"
+msgid "{saved} of {n} file was received"
+msgid_plural "{saved} of {n} files were received"
+msgstr[0] "Odebrano {saved} z {n} pliku"
+msgstr[1] "Odebrano {saved} z {n} plików"
+msgstr[2] "Odebrano {saved} z {n} plików"
 
-#: src/ui/receive.rs:119
+#: src/ui/receive.rs:108
+#, rust-format
+msgid "{n} file was not received"
+msgid_plural "{n} files were not received"
+msgstr[0] "{n} plik nie został odebrany"
+msgstr[1] "{n} pliki nie zostały odebrane"
+msgstr[2] "{n} plików nie zostało odebranych"
+
+#: src/ui/receive.rs:118
 msgid "There is not enough space on the disk"
 msgstr "Zabrakło miejsca na dysku"
 
-#: src/ui/receive.rs:121
+#: src/ui/receive.rs:120
 #, rust-format
 msgid "Files cannot be saved in {path}"
 msgstr "Nie można zapisywać w folderze {path}"
 
-#: src/ui/receive.rs:132
+#: src/ui/receive.rs:131
 #, rust-format
 msgid "Received {n} file and saved it in {path}"
 msgid_plural "Received {n} files and saved them in {path}"
@@ -692,61 +692,61 @@ msgstr[0] "Odebrano {n} plik i zapisano w {path}"
 msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
 msgstr[2] "Odebrano {n} plików i zapisano w {path}"
 
-#: src/ui/receive.rs:138
+#: src/ui/receive.rs:137
 #, rust-format
 msgid "Saved in {path}"
 msgstr "Zapisano w {path}"
 
-#: src/ui/receive.rs:222
+#: src/ui/receive.rs:221
 msgid "Clear"
 msgstr "Wyczyść"
 
-#: src/ui/receive.rs:227
+#: src/ui/receive.rs:226
 msgid "Received Files"
 msgstr "Odebrane pliki"
 
-#: src/ui/receive.rs:234
+#: src/ui/receive.rs:233
 msgid "Show All"
 msgstr "Pokaż wszystkie"
 
-#: src/ui/receive.rs:240
+#: src/ui/receive.rs:239
 msgid "Ready to Receive"
 msgstr "Gotowy do odbioru"
 
-#: src/ui/receive.rs:244 src/ui/window.rs:51
+#: src/ui/receive.rs:243 src/ui/window.rs:51
 msgid "Receive"
 msgstr "Odbierz"
 
-#: src/ui/receive.rs:282
+#: src/ui/receive.rs:281
 msgid "Cannot clear the history"
 msgstr "Nie można wyczyścić historii"
 
-#: src/ui/receive.rs:294 src/ui/send.rs:619 src/ui/settings.rs:48
+#: src/ui/receive.rs:293 src/ui/send.rs:621 src/ui/settings.rs:48
 #: src/ui/settings.rs:139
 msgid "Cannot save the preferences"
 msgstr "Nie można zapisać preferencji"
 
-#: src/ui/receive.rs:323
+#: src/ui/receive.rs:322
 msgid "Text copied"
 msgstr "Skopiowano tekst"
 
 #. / How other devices see us.
-#: src/ui/receive.rs:328
+#: src/ui/receive.rs:327
 #, rust-format
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
-#: src/ui/receive.rs:372
+#: src/ui/receive.rs:371
 #, rust-format
 msgid "“{file}”"
 msgstr "„{file}”"
 
-#: src/ui/receive.rs:386
+#: src/ui/receive.rs:385
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
 #. Translators: {what} is “3 files”.
-#: src/ui/receive.rs:388
+#: src/ui/receive.rs:387
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
@@ -794,7 +794,7 @@ msgstr "Wyślij pliki"
 msgid "Drag files or folders here, or choose them"
 msgstr "Przeciągnij pliki lub foldery tutaj albo wybierz je"
 
-#: src/ui/send.rs:183 src/ui/send.rs:431 src/ui/send.rs:579 src/ui/send.rs:966
+#: src/ui/send.rs:183 src/ui/send.rs:431 src/ui/send.rs:581 src/ui/send.rs:968
 #: src/ui/window.rs:45
 msgid "Send"
 msgstr "Wyślij"
@@ -808,7 +808,7 @@ msgstr "Wpisz adres IP"
 msgid "Choose Several"
 msgstr "Wybierz kilka"
 
-#: src/ui/send.rs:197 src/ui/send.rs:226 src/ui/send.rs:551
+#: src/ui/send.rs:197 src/ui/send.rs:226 src/ui/send.rs:553
 msgid "Choose a Device"
 msgstr "Wybierz urządzenie"
 
@@ -863,11 +863,11 @@ msgstr "Połącz"
 msgid "Connecting to {device}…"
 msgstr "Łączenie z {device}…"
 
-#: src/ui/send.rs:549
+#: src/ui/send.rs:551
 msgid "Choose Devices"
 msgstr "Wybierz urządzenia"
 
-#: src/ui/send.rs:582
+#: src/ui/send.rs:584
 #, rust-format
 msgid "Send to {n} Device"
 msgid_plural "Send to {n} Devices"
@@ -875,27 +875,27 @@ msgstr[0] "Wyślij do {n} urządzenia"
 msgstr[1] "Wyślij do {n} urządzeń"
 msgstr[2] "Wyślij do {n} urządzeń"
 
-#: src/ui/send.rs:728 src/ui/send_many.rs:299
+#: src/ui/send.rs:730 src/ui/send_many.rs:299
 msgid "Waiting for Acceptance…"
 msgstr "Czekanie na akceptację…"
 
-#: src/ui/send.rs:737 src/ui/send_many.rs:164 src/ui/send_many.rs:304
+#: src/ui/send.rs:739 src/ui/send_many.rs:164 src/ui/send_many.rs:304
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:845 src/ui/send.rs:1102 src/ui/send_many.rs:335
+#: src/ui/send.rs:847 src/ui/send.rs:1104 src/ui/send_many.rs:335
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
-#: src/ui/send.rs:871 src/ui/send_many.rs:192
+#: src/ui/send.rs:873 src/ui/send_many.rs:192
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:880 src/ui/send.rs:1098 src/ui/send_many.rs:194
+#: src/ui/send.rs:882 src/ui/send.rs:1100 src/ui/send_many.rs:194
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
-#: src/ui/send.rs:883
+#: src/ui/send.rs:885
 #, rust-format
 msgid "Sent {saved} of {n} File"
 msgid_plural "Sent {saved} of {n} Files"
@@ -903,23 +903,23 @@ msgstr[0] "Wysłano {saved} z {n} pliku"
 msgstr[1] "Wysłano {saved} z {n} plików"
 msgstr[2] "Wysłano {saved} z {n} plików"
 
-#: src/ui/send.rs:893
+#: src/ui/send.rs:895
 msgid "The connection to the device was lost"
 msgstr "Połączenie z urządzeniem zostało przerwane"
 
-#: src/ui/send.rs:958
+#: src/ui/send.rs:960
 msgid "PIN"
 msgstr "Kod PIN"
 
-#: src/ui/send.rs:960
+#: src/ui/send.rs:962
 msgid "Wrong PIN"
 msgstr "Nieprawidłowy kod PIN"
 
-#: src/ui/send.rs:962
+#: src/ui/send.rs:964
 msgid "Enter the PIN"
 msgstr "Wpisz kod PIN"
 
-#: src/ui/send.rs:1017
+#: src/ui/send.rs:1019
 #, rust-format
 msgid "{device} accepts files only with the PIN set in its LocalSend settings"
 msgstr ""
@@ -928,33 +928,33 @@ msgstr ""
 
 #. / "3 files to: iPhone".
 #. Translators: {what} is “Text” or “3 files”.
-#: src/ui/send.rs:1036
+#: src/ui/send.rs:1038
 #, rust-format
 msgid "{what} to: {device}"
 msgstr "{what} do: {device}"
 
-#: src/ui/send.rs:1045
+#: src/ui/send.rs:1047
 msgid "Declined"
 msgstr "Odrzucono"
 
-#: src/ui/send.rs:1046
+#: src/ui/send.rs:1048
 #, rust-format
-msgid "{device} does not accept this transfer"
+msgid "{device} didn’t accept the transfer"
 msgstr "Urządzenie {device} odrzuciło przesyłkę"
 
-#: src/ui/send.rs:1049
+#: src/ui/send.rs:1051
 msgid "Device Is Busy"
 msgstr "Urządzenie jest zajęte"
 
-#: src/ui/send.rs:1050
+#: src/ui/send.rs:1052
 msgid "Another transfer is in progress there. Try again in a moment"
 msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
 
-#: src/ui/send.rs:1056
+#: src/ui/send.rs:1058
 msgid "Too Many Attempts"
 msgstr "Zbyt wiele prób"
 
-#: src/ui/send.rs:1058
+#: src/ui/send.rs:1060
 #, rust-format
 msgid ""
 "The wrong PIN was entered too many times. Restart LocalSend on {device} and "
@@ -963,11 +963,11 @@ msgstr ""
 "Zbyt wiele razy wpisano nieprawidłowy kod PIN. Uruchom ponownie LocalSend na "
 "urządzeniu {device} i spróbuj jeszcze raz"
 
-#: src/ui/send.rs:1062
+#: src/ui/send.rs:1064
 msgid "Text Not Accepted"
 msgstr "Tekst nie został przyjęty"
 
-#: src/ui/send.rs:1064
+#: src/ui/send.rs:1066
 #, rust-format
 msgid ""
 "Close any unread texts on {device}. If the wrong PIN was entered too many "
@@ -977,62 +977,58 @@ msgstr ""
 "wpisano nieprawidłowy kod PIN, uruchom tam ponownie aplikację"
 
 #. Asked for before it comes to this.
-#: src/ui/send.rs:1069
+#: src/ui/send.rs:1071
 msgid "PIN Required"
 msgstr "Wymagany kod PIN"
 
-#: src/ui/send.rs:1071
-msgid "Transfer Interrupted"
-msgstr "Przerwano przesyłanie"
-
-#: src/ui/send.rs:1072
+#: src/ui/send.rs:1074
 #, rust-format
 msgid "{device} canceled the transfer"
 msgstr "Urządzenie {device} anulowało przesyłanie"
 
-#: src/ui/send.rs:1075
+#: src/ui/send.rs:1077
 msgid "This Is Not the Right Device"
 msgstr "To nie jest właściwe urządzenie"
 
-#: src/ui/send.rs:1077
+#: src/ui/send.rs:1079
 #, rust-format
 msgid "The certificate does not match {device}, so nothing was sent"
 msgstr ""
 "Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
 "wysłane"
 
-#: src/ui/send.rs:1081
+#: src/ui/send.rs:1083
 msgid "This Is Your Computer"
 msgstr "To jest ten komputer"
 
-#: src/ui/send.rs:1082
+#: src/ui/send.rs:1084
 msgid "Enter the address of the other device"
 msgstr "Wpisz adres drugiego urządzenia"
 
-#: src/ui/send.rs:1086
+#: src/ui/send.rs:1088
 #, rust-format
 msgid "“{file}” does not exist any more"
 msgstr "Plik „{file}” już nie istnieje"
 
-#: src/ui/send.rs:1087
+#: src/ui/send.rs:1089
 #, rust-format
 msgid "“{file}” cannot be read"
 msgstr "Nie można odczytać pliku „{file}”"
 
-#: src/ui/send.rs:1090
+#: src/ui/send.rs:1092
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:1095
+#: src/ui/send.rs:1097
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:1104
+#: src/ui/send.rs:1106
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:1106
+#: src/ui/send.rs:1108
 #, rust-format
 msgid ""
 "Check that {device} is on the same network, has LocalSend open, and has "
@@ -1041,23 +1037,23 @@ msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci, ma otwartą aplikację LocalSend "
 "i włączone „Szyfrowanie” w jej ustawieniach"
 
-#: src/ui/send.rs:1129
+#: src/ui/send.rs:1131
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:1130
+#: src/ui/send.rs:1132
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:1131
+#: src/ui/send.rs:1133
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:1132
+#: src/ui/send.rs:1134
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:1133
+#: src/ui/send.rs:1135
 msgid "Server"
 msgstr "Serwer"
 

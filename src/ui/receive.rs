@@ -80,38 +80,37 @@ impl Outcome {
                 fill(&title, &[("n", &files.to_string())]),
             )
         } else if self.cancelled {
-            let title = ngettext(
-                "Receiving Interrupted — {saved} of {n} File Received",
-                "Receiving Interrupted — {saved} of {n} Files Received",
+            ("process-stop-symbolic", gettext("Receiving Interrupted"))
+        } else {
+            ("dialog-error-symbolic", gettext("Transfer Interrupted"))
+        }
+    }
+
+    /// How many files are missing, if any.
+    fn describe_missing(&self) -> Option<String> {
+        let Self { saved, files, .. } = *self;
+        if saved == files {
+            return None;
+        }
+        Some(if self.cancelled {
+            let text = ngettext(
+                "{saved} of {n} file was received",
+                "{saved} of {n} files were received",
                 number(files),
             );
-            (
-                "process-stop-symbolic",
-                fill(
-                    &title,
-                    &[("saved", &saved.to_string()), ("n", &files.to_string())],
-                ),
+            fill(
+                &text,
+                &[("saved", &saved.to_string()), ("n", &files.to_string())],
             )
         } else {
             let missing = files - saved;
-            let title = if self.problem.is_some() {
-                ngettext(
-                    "{n} File Not Received",
-                    "{n} Files Not Received",
-                    number(missing),
-                )
-            } else {
-                ngettext(
-                    "{n} File Not Received — Transfer Interrupted",
-                    "{n} Files Not Received — Transfer Interrupted",
-                    number(missing),
-                )
-            };
-            (
-                "dialog-error-symbolic",
-                fill(&title, &[("n", &missing.to_string())]),
-            )
-        }
+            let text = ngettext(
+                "{n} file was not received",
+                "{n} files were not received",
+                number(missing),
+            );
+            fill(&text, &[("n", &missing.to_string())])
+        })
     }
 
     fn describe_problem(&self) -> Option<String> {
@@ -127,7 +126,7 @@ impl Outcome {
     fn describe_folder(&self) -> Option<String> {
         let path = describe_path(self.folder.as_ref()?);
         Some(if self.saved < self.files && !self.cancelled {
-            // The title says only what is missing.
+            // Above it is only how many are missing.
             let text = ngettext(
                 "Received {n} file and saved it in {path}",
                 "Received {n} files and saved them in {path}",
@@ -414,10 +413,11 @@ impl Receive {
         if self.transfer.get() != transfer {
             return;
         }
+        let body = lines([outcome.describe_missing(), outcome.describe_problem()]);
         notifications::result(
             &self.app,
             &outcome.describe().1,
-            outcome.describe_problem().as_deref(),
+            (!body.is_empty()).then_some(&body),
             outcome.folder.as_deref(),
             file.as_deref(),
             photo.as_ref(),
@@ -722,11 +722,11 @@ impl Receive {
                 status_page(
                     Some(icon),
                     &title,
-                    &[outcome.describe_problem(), outcome.describe_folder()]
-                        .into_iter()
-                        .flatten()
-                        .collect::<Vec<_>>()
-                        .join("\n"),
+                    &lines([
+                        outcome.describe_missing(),
+                        outcome.describe_problem(),
+                        outcome.describe_folder(),
+                    ]),
                     &[open.upcast_ref(), done.upcast_ref()],
                 )
             }
@@ -773,6 +773,10 @@ impl Receive {
     }
 }
 
+fn lines<const N: usize>(texts: [Option<String>; N]) -> String {
+    texts.into_iter().flatten().collect::<Vec<_>>().join("\n")
+}
+
 /// The name of a file or a folder as it is shown. The end stays, as it says what the file is.
 pub fn shown_file(name: &str) -> String {
     const START: usize = 60;
@@ -803,6 +807,39 @@ pub fn link(text: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_result_says_what_is_missing() {
+        let describe = |saved, files, cancelled, problem| {
+            let outcome = Outcome {
+                saved,
+                files,
+                cancelled,
+                folder: None,
+                problem,
+            };
+            let missing = outcome.describe_missing();
+            (outcome.describe().1, missing.unwrap_or_default())
+        };
+        let expected = |title: &str, missing: &str| (title.to_owned(), missing.to_owned());
+
+        assert_eq!(
+            describe(2, 2, false, None),
+            expected("Received 2 Files", "")
+        );
+        assert_eq!(
+            describe(0, 1, false, None),
+            expected("Transfer Interrupted", "1 file was not received")
+        );
+        assert_eq!(
+            describe(1, 3, false, Some(Problem::NoSpace)),
+            expected("Transfer Interrupted", "2 files were not received")
+        );
+        assert_eq!(
+            describe(1, 3, true, None),
+            expected("Receiving Interrupted", "1 of 3 files were received")
+        );
+    }
 
     #[test]
     fn a_file_shows_what_it_is() {
