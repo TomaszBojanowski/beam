@@ -22,14 +22,12 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
         (
             "network-wireless-symbolic",
             gettext("Same Network"),
-            gettext(
-                "Connect both devices to the same network. A guest network or a VPN will not work",
-            ),
+            gettext("Connect both devices to the same network. Guest networks and VPNs won’t work"),
         ),
         (
             "phone-symbolic",
             gettext("Permission on the iPhone"),
-            gettext("In the settings of the iPhone, turn on Local Network for LocalSend"),
+            gettext("In the iPhone’s settings, turn on Local Network for LocalSend"),
         ),
         (
             "channel-secure-symbolic",

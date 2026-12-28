@@ -92,14 +92,11 @@ impl Outcome {
         if saved == files {
             return None;
         }
-        Some(if self.cancelled {
-            let text = ngettext(
-                "{saved} of {n} file was received",
-                "{saved} of {n} files were received",
-                number(files),
-            );
+        Some(if self.cancelled && saved == 0 {
+            gettext("No files were received")
+        } else if self.cancelled {
             fill(
-                &text,
+                &gettext("Received {saved} of {n} files"),
                 &[("saved", &saved.to_string()), ("n", &files.to_string())],
             )
         } else {
@@ -837,7 +834,11 @@ mod tests {
         );
         assert_eq!(
             describe(1, 3, true, None),
-            expected("Receiving Interrupted", "1 of 3 files were received")
+            expected("Receiving Interrupted", "Received 1 of 3 files")
+        );
+        assert_eq!(
+            describe(0, 1, true, None),
+            expected("Receiving Interrupted", "No files were received")
         );
     }
 
