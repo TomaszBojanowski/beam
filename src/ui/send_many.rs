@@ -29,6 +29,7 @@ use crate::{
 pub struct SendMany {
     pub page: adw::NavigationPage,
     status: adw::StatusPage,
+    icon: String,
     list: gtk::ListBox,
     cancel: gtk::Button,
     /// Only if something has failed.
@@ -114,6 +115,7 @@ impl SendMany {
         Self {
             page,
             status,
+            icon: icon.to_owned(),
             list,
             cancel,
             retry,
@@ -162,6 +164,7 @@ impl SendMany {
 
     fn set_sending(&self) {
         self.set_title(&gettext("Sending…"));
+        self.status.set_icon_name(Some(&self.icon));
         self.cancel.set_sensitive(true);
         self.cancel.set_visible(true);
         self.retry.set_visible(false);
@@ -209,6 +212,8 @@ impl SendMany {
         };
 
         self.set_title(&title);
+        // The reasons need its place. Empty, as `fit` would bring back an icon that is only missing.
+        self.status.set_icon_name(Some(""));
         self.cancel.set_visible(false);
         self.retry.set_visible(!failed.is_empty());
         self.done.set_visible(true);
