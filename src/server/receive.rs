@@ -48,6 +48,8 @@ use crate::{
 const REPLY_TIMEOUT: Duration = Duration::from_secs(60);
 /// A sender that is silent for this long is gone.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long canceling waits for the sender to know about it.
+const CANCEL_TIMEOUT: Duration = Duration::from_millis(500);
 /// How many times a file with a wrong checksum can be sent, as in the official app.
 const MAX_ATTEMPTS: u8 = 3;
 /// The list of files can be long. The same limit as in the official app.
@@ -395,7 +397,7 @@ impl ReceiveState {
         loop {
             tokio::select! {
                 () = time::sleep(IDLE_TIMEOUT) => {}
-                () = cancel.cancelled() => return self.cancel(&id, &sender).await,
+                () = cancel.cancelled() => return self.cancel(id, sender).await,
             }
             let mut session = self.session();
             let Some(transfer) = active(&mut session, &id) else {
@@ -411,15 +413,18 @@ impl ReceiveState {
         }
     }
 
-    async fn cancel(&self, id: &str, sender: &Device) {
-        if active(&mut self.session(), id).is_none() {
+    async fn cancel(&self, id: String, sender: Device) {
+        if active(&mut self.session(), &id).is_none() {
             return;
         }
         // The sender has to know first. Otherwise it would report an error, and not that we have
-        // cancelled.
-        self.client.cancel(sender, id).await;
+        // cancelled. One that is gone would keep the user waiting, so then it goes on by itself.
+        let (client, session_id) = (self.client.clone(), id.clone());
+        let telling = async move { client.cancel(&sender, &session_id).await };
+        let telling = self.client.transfers.spawn(telling);
+        let _ = time::timeout(CANCEL_TIMEOUT, telling).await;
         let mut session = self.session();
-        if let Some(transfer) = active(&mut session, id) {
+        if let Some(transfer) = active(&mut session, &id) {
             transfer.stop.cancel();
             // Otherwise the last of them ends the transfer.
             if transfer.uploading == 0 {

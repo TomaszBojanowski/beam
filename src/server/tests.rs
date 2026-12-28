@@ -231,15 +231,15 @@ async fn offer(
     to: &Device,
     events: &Receiver<Event>,
     info: FileInfo,
-) -> (PrepareUploadResponse, Receiver<Update>) {
+) -> (PrepareUploadResponse, Receiver<Update>, CancellationToken) {
     let offer = PrepareUploadRequest {
         info: sender.device().info,
         files: HashMap::from([("1".to_owned(), info)]),
     };
     let preparing = tokio::spawn(http.post(url(to, "prepare-upload")).json(&offer).send());
-    let (updates, _) = accept(request(events).await);
+    let (updates, cancel) = accept(request(events).await);
     let session = finished(preparing).await.unwrap().json().await.unwrap();
-    (session, updates)
+    (session, updates, cancel)
 }
 
 /// Sends a text the way the official app does. Gives the answer of the receiver.
@@ -272,7 +272,7 @@ async fn texts_are_refused_while_too_many_are_unread() {
     assert_eq!(send().await, StatusCode::TOO_MANY_REQUESTS);
     assert!(events.is_empty());
     // Files still come.
-    let (_, updates) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
+    let (_, updates, _) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
     drop(updates);
 
     // One has been read, so there is room for one more.
@@ -437,7 +437,7 @@ async fn a_file_needs_its_own_token() {
     let events = receiver.serve();
     let to = receiver.device();
     let http = raw_client(&sender, &to);
-    let (session, updates) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
+    let (session, updates, _) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
 
     let upload = async |session: &str, token: &str| {
         let query = [("sessionId", session), ("fileId", "1"), ("token", token)];
@@ -470,7 +470,7 @@ async fn a_file_keeps_its_dates() {
         modified: Some("2021-06-01T10:20:30.123Z".into()),
         accessed: Some("2022-01-02T03:04:05Z".into()),
     });
-    let (session, updates) = offer(&http, &sender, &to, &events, info).await;
+    let (session, updates, _) = offer(&http, &sender, &to, &events, info).await;
 
     let token = session.files["1"].as_str();
     let query = [
@@ -580,6 +580,24 @@ async fn a_file_cancelled_by_the_receiver_is_removed() {
     ));
     assert_eq!(done(&updates).await, (0, false));
     until(|| receiver.received_files().is_empty()).await;
+}
+
+#[tokio::test]
+async fn cancelling_does_not_wait_for_a_sender_that_is_gone() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    // It never answers.
+    let silent = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let port = silent.local_addr().unwrap().port();
+    sender.own.send_modify(|own| own.port = port);
+    let events = receiver.serve();
+    let to = receiver.device();
+    let http = raw_client(&sender, &to);
+
+    let (_, updates, cancel) = offer(&http, &sender, &to, &events, three_bytes("a.bin")).await;
+    cancel.cancel();
+
+    let ended = time::timeout(Duration::from_secs(2), done(&updates)).await;
+    assert_eq!(ended.expect("it waits for the sender"), (0, false));
 }
 
 /// Sends the same files to several devices at once, as the window does.
