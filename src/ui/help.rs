@@ -26,7 +26,7 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
         ),
         (
             "phone-symbolic",
-            gettext("Permission on the iPhone"),
+            gettext("iPhone Permission"),
             gettext("In the iPhone’s settings, turn on Local Network for LocalSend"),
         ),
         (
@@ -40,7 +40,7 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
             "network-server-symbolic",
             gettext("Firewall"),
             gettext(
-                "It has to let port 53317 through (TCP and UDP). On Fedora Workstation it is already open. On other systems with firewalld, this command opens it:",
+                "Port 53317 (TCP and UDP) must be open. On Fedora Workstation, it already is. On other systems with firewalld, run:",
             ),
         ),
     ] {

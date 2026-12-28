@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:27+0100\n"
+"POT-Creation-Date: 2026-12-28 20:47+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -480,7 +480,7 @@ msgstr ""
 "Połącz oba urządzenia z tą samą siecią. Sieć dla gości i VPN nie zadziałają"
 
 #: src/ui/help.rs:29
-msgid "Permission on the iPhone"
+msgid "iPhone Permission"
 msgstr "Zgoda na iPhonie"
 
 #: src/ui/help.rs:30
@@ -505,11 +505,11 @@ msgstr "Zapora sieciowa"
 
 #: src/ui/help.rs:43
 msgid ""
-"It has to let port 53317 through (TCP and UDP). On Fedora Workstation it is "
-"already open. On other systems with firewalld, this command opens it:"
+"Port 53317 (TCP and UDP) must be open. On Fedora Workstation, it already is. "
+"On other systems with firewalld, run:"
 msgstr ""
-"Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora Workstation jest "
-"już otwarty. W innych systemach z firewalld otworzy go to polecenie:"
+"Port 53317 (TCP i UDP) musi być otwarty. W systemie Fedora Workstation już "
+"jest. W innych systemach z firewalld użyj polecenia:"
 
 #: src/ui/help.rs:68 src/ui/send.rs:1023
 msgid "Don’t See Your Devices?"
@@ -609,7 +609,7 @@ msgstr "Usuń z ulubionych"
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:664 src/ui/send_many.rs:376
+#: src/ui/mod.rs:664 src/ui/send_many.rs:367
 msgid "Progress"
 msgstr "Postęp"
 
@@ -641,34 +641,34 @@ msgstr "Odrzuć"
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:57 src/ui/receive.rs:570
+#: src/ui/notifications.rs:57 src/ui/receive.rs:576
 msgid "Show in Folder"
 msgstr "Pokaż w folderze"
 
-#: src/ui/notifications.rs:58 src/ui/receive.rs:712
+#: src/ui/notifications.rs:58 src/ui/receive.rs:718
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
 #. / The text can be copied only by the window: Wayland lets only a window with the focus do it.
-#: src/ui/notifications.rs:70 src/ui/receive.rs:706
+#: src/ui/notifications.rs:70 src/ui/receive.rs:712
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:72 src/ui/receive.rs:707
+#: src/ui/notifications.rs:72 src/ui/receive.rs:713
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/notifications.rs:76 src/ui/receive.rs:688
+#: src/ui/notifications.rs:76 src/ui/receive.rs:694
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/notifications.rs:79 src/ui/receive.rs:698
+#: src/ui/notifications.rs:79 src/ui/receive.rs:704
 msgid "Open"
 msgstr "Otwórz"
 
 #: src/ui/pages.rs:79 src/ui/send.rs:195 src/ui/send.rs:988
-#: src/ui/send_many.rs:247
+#: src/ui/send_many.rs:238
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -716,8 +716,8 @@ msgstr "Nie można zapisywać w folderze {path}"
 
 #: src/ui/receive.rs:128
 #, rust-format
-msgid "Received {n} file and saved it in {path}"
-msgid_plural "Received {n} files and saved them in {path}"
+msgid "{n} file was saved in {path}"
+msgid_plural "{n} files were saved in {path}"
 msgstr[0] "Odebrano {n} plik i zapisano w {path}"
 msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
 msgstr[2] "Odebrano {n} plików i zapisano w {path}"
@@ -727,72 +727,72 @@ msgstr[2] "Odebrano {n} plików i zapisano w {path}"
 msgid "Saved in {path}"
 msgstr "Zapisano w {path}"
 
-#: src/ui/receive.rs:218
+#: src/ui/receive.rs:220
 msgid "Clear"
 msgstr "Wyczyść"
 
-#: src/ui/receive.rs:223
+#: src/ui/receive.rs:225
 msgid "Received Files"
 msgstr "Odebrane pliki"
 
-#: src/ui/receive.rs:230
+#: src/ui/receive.rs:232
 msgid "Show All"
 msgstr "Pokaż wszystkie"
 
-#: src/ui/receive.rs:236
+#: src/ui/receive.rs:238
 msgid "Ready to Receive"
 msgstr "Gotowy do odbioru"
 
-#: src/ui/receive.rs:240 src/ui/window.rs:51
+#: src/ui/receive.rs:242 src/ui/window.rs:51
 msgid "Receive"
 msgstr "Odbierz"
 
-#: src/ui/receive.rs:278
+#: src/ui/receive.rs:252
+msgid "Text copied"
+msgstr "Skopiowano tekst"
+
+#: src/ui/receive.rs:284
 msgid "Cannot clear the history"
 msgstr "Nie można wyczyścić historii"
 
-#: src/ui/receive.rs:290 src/ui/send.rs:621 src/ui/settings.rs:48
+#: src/ui/receive.rs:296 src/ui/send.rs:621 src/ui/settings.rs:48
 #: src/ui/settings.rs:139
 msgid "Cannot save the preferences"
 msgstr "Nie można zapisać preferencji"
 
-#: src/ui/receive.rs:319
-msgid "Text copied"
-msgstr "Skopiowano tekst"
-
 #. / How other devices see us.
-#: src/ui/receive.rs:324
+#: src/ui/receive.rs:330
 #, rust-format
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
-#: src/ui/receive.rs:368
+#: src/ui/receive.rs:374
 #, rust-format
 msgid "“{file}”"
 msgstr "„{file}”"
 
-#: src/ui/receive.rs:382
+#: src/ui/receive.rs:388
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
 #. Translators: {what} is “3 files”.
-#: src/ui/receive.rs:384
+#: src/ui/receive.rs:390
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
 #. Translators: {what} is ““contract.pdf””, “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:616
+#: src/ui/receive.rs:622
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:672 src/ui/send.rs:151 src/ui/send_many.rs:75
+#: src/ui/receive.rs:678 src/ui/send.rs:151 src/ui/send_many.rs:74
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:684
+#: src/ui/receive.rs:690
 msgid "Received Text"
 msgstr "Odebrany tekst"
 
@@ -800,7 +800,7 @@ msgstr "Odebrany tekst"
 msgid "Text"
 msgstr "Tekst"
 
-#: src/ui/send.rs:150 src/ui/send_many.rs:74
+#: src/ui/send.rs:150 src/ui/send_many.rs:73
 msgid "Try Again"
 msgstr "Spróbuj ponownie"
 
@@ -905,23 +905,23 @@ msgstr[0] "Wyślij do {n} urządzenia"
 msgstr[1] "Wyślij do {n} urządzeń"
 msgstr[2] "Wyślij do {n} urządzeń"
 
-#: src/ui/send.rs:730 src/ui/send_many.rs:304
+#: src/ui/send.rs:730 src/ui/send_many.rs:295
 msgid "Waiting for Acceptance…"
 msgstr "Czekanie na akceptację…"
 
-#: src/ui/send.rs:739 src/ui/send_many.rs:166 src/ui/send_many.rs:309
+#: src/ui/send.rs:739 src/ui/send_many.rs:160 src/ui/send_many.rs:300
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:847 src/ui/send.rs:1104 src/ui/send_many.rs:340
+#: src/ui/send.rs:847 src/ui/send.rs:1104 src/ui/send_many.rs:331
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
-#: src/ui/send.rs:873 src/ui/send_many.rs:195
+#: src/ui/send.rs:873 src/ui/send_many.rs:188
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:882 src/ui/send.rs:1100 src/ui/send_many.rs:197
+#: src/ui/send.rs:882 src/ui/send.rs:1100 src/ui/send_many.rs:190
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
@@ -943,7 +943,7 @@ msgstr "Kod PIN"
 
 #: src/ui/send.rs:962
 msgid "Wrong PIN"
-msgstr "Nieprawidłowy kod PIN"
+msgstr "Błędny kod PIN"
 
 #: src/ui/send.rs:964
 msgid "Enter the PIN"
@@ -990,7 +990,7 @@ msgid ""
 "The wrong PIN was entered too many times. Restart LocalSend on {device} and "
 "try again"
 msgstr ""
-"Zbyt wiele razy wpisano nieprawidłowy kod PIN. Uruchom ponownie LocalSend na "
+"Zbyt wiele razy wpisano błędny kod PIN. Uruchom ponownie LocalSend na "
 "urządzeniu {device} i spróbuj jeszcze raz"
 
 #: src/ui/send.rs:1064
@@ -1004,7 +1004,7 @@ msgid ""
 "times, restart the app there"
 msgstr ""
 "Zamknij nieprzeczytane teksty na urządzeniu {device}. Jeśli zbyt wiele razy "
-"wpisano nieprawidłowy kod PIN, uruchom tam ponownie aplikację"
+"wpisano błędny kod PIN, uruchom tam ponownie aplikację"
 
 #. Asked for before it comes to this.
 #: src/ui/send.rs:1071
@@ -1087,11 +1087,11 @@ msgstr "Terminal"
 msgid "Server"
 msgstr "Serwer"
 
-#: src/ui/send_many.rs:73
+#: src/ui/send_many.rs:72
 msgid "Cancel All"
 msgstr "Anuluj wszystko"
 
-#: src/ui/send_many.rs:200
+#: src/ui/send_many.rs:193
 #, rust-format
 msgid "Sent to {sent} of {n} Device"
 msgid_plural "Sent to {sent} of {n} Devices"
@@ -1099,12 +1099,12 @@ msgstr[0] "Wysłano do {sent} z {n} urządzenia"
 msgstr[1] "Wysłano do {sent} z {n} urządzeń"
 msgstr[2] "Wysłano do {sent} z {n} urządzeń"
 
-#: src/ui/send_many.rs:210
+#: src/ui/send_many.rs:203
 #, rust-format
 msgid "Not sent to: {devices}"
 msgstr "Nie wysłano do: {devices}"
 
-#: src/ui/send_many.rs:252
+#: src/ui/send_many.rs:243
 #, rust-format
 msgid "Cancel Sending to {device}"
 msgstr "Anuluj wysyłanie do: {device}"

@@ -125,8 +125,8 @@ impl Outcome {
         Some(if self.saved < self.files && !self.cancelled {
             // Above it is only how many are missing.
             let text = ngettext(
-                "Received {n} file and saved it in {path}",
-                "Received {n} files and saved them in {path}",
+                "{n} file was saved in {path}",
+                "{n} files were saved in {path}",
                 number(self.saved),
             );
             fill(&text, &[("n", &self.saved.to_string()), ("path", &path)])
