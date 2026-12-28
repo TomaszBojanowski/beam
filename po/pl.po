@@ -774,7 +774,7 @@ msgid "Choose a Device"
 msgstr "Wybierz urządzenie"
 
 #: src/ui/send.rs:198
-msgid "Open LocalSend on the other device, in the same network"
+msgid "Open LocalSend on the other device, on the same network"
 msgstr "Otwórz aplikację LocalSend na drugim urządzeniu w tej samej sieci"
 
 #: src/ui/send.rs:201
@@ -977,7 +977,7 @@ msgstr "Nie można się połączyć"
 
 #: src/ui/send.rs:1098
 #, rust-format
-msgid "Check that {device} is in the same network and has LocalSend open"
+msgid "Check that {device} is on the same network and has LocalSend open"
 msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
 

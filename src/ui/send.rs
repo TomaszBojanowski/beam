@@ -195,7 +195,7 @@ impl Send {
         let stop_selecting = pill_button(&gettext("Cancel"));
         let list_buttons = button_row(&[&several, &by_address[0], &stop_selecting, &send_selected]);
         let list_status = status_page(Some(ICON), &gettext("Choose a Device"), "", &[]);
-        let advice = gettext("Open LocalSend on the other device, in the same network");
+        let advice = gettext("Open LocalSend on the other device, on the same network");
         let searching = status_page(
             None,
             &gettext("Searching for Devices…"),
@@ -1091,7 +1091,7 @@ fn explain(error: &Error, name: &str) -> (String, String) {
         Error::Unreachable => (
             gettext("Cannot Connect"),
             about(gettext(
-                "Check that {device} is in the same network and has LocalSend open",
+                "Check that {device} is on the same network and has LocalSend open",
             )),
         ),
     }
