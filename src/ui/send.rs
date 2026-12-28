@@ -227,7 +227,7 @@ impl Send {
 
         let transfer = TransferPage::new(&pages, ICON);
         let result = ResultPage::new(&pages);
-        let many = SendMany::new(&pages, ICON);
+        let many = SendMany::new(&pages);
         pages.nav.add(&start);
         let this = Rc::new(Self {
             pages,

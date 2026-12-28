@@ -179,7 +179,8 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   a LocalSend liczy je aż do ponownego uruchomienia.
 - **Kod 429** oznacza w LocalSend tylko zbyt wiele błędnych PIN-ów, a w Beamie tylko 20 nieprzeczytanych tekstów.
   Rada zależy więc od tego, co było wysyłane.
-- **Wynik wysyłania do kilku urządzeń** nie ma dużej ikony, więc przy trzech urządzeniach mieści się w oknie 460×600.
+- **Wysyłanie do kilku urządzeń** nie ma dużej ikony, także na ekranie wyniku, więc przy trzech urządzeniach
+  mieści się w oknie 460×600.
 - **Anulowanie odbierania** nie czeka na nadawcę, który zniknął: okno wraca po 0,9 s zamiast 5,3 s. Beam mówi mu
   o anulowaniu przez najwyżej 0,5 s, a potem już w tle.
 

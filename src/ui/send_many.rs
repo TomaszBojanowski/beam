@@ -29,7 +29,6 @@ use crate::{
 pub struct SendMany {
     pub page: adw::NavigationPage,
     status: adw::StatusPage,
-    icon: String,
     list: gtk::ListBox,
     cancel: gtk::Button,
     /// Only if something has failed.
@@ -65,7 +64,7 @@ pub struct Receiver {
 }
 
 impl SendMany {
-    pub fn new(pages: &Pages, icon: &str) -> Self {
+    pub fn new(pages: &Pages) -> Self {
         let list = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
             .css_classes(["boxed-list"])
@@ -76,12 +75,8 @@ impl SendMany {
         let buttons = button_row(&[&cancel, &done, &retry]);
         // The main one is the last, or the first of those one below another.
         buttons.set_wrap_reverse(true);
-        let status = status_page(
-            Some(icon),
-            "",
-            "",
-            &[list.upcast_ref(), buttons.upcast_ref()],
-        );
+        // Without an icon, as the devices and the reasons need its place.
+        let status = status_page(None, "", "", &[list.upcast_ref(), buttons.upcast_ref()]);
         let receivers = Rc::<RefCell<Vec<Rc<Receiver>>>>::default();
         cancel.connect_clicked(clone!(
             #[strong]
@@ -115,7 +110,6 @@ impl SendMany {
         Self {
             page,
             status,
-            icon: icon.to_owned(),
             list,
             cancel,
             retry,
@@ -164,7 +158,6 @@ impl SendMany {
 
     fn set_sending(&self) {
         self.set_title(&gettext("Sending…"));
-        self.status.set_icon_name(Some(&self.icon));
         self.cancel.set_sensitive(true);
         self.cancel.set_visible(true);
         self.retry.set_visible(false);
@@ -212,8 +205,6 @@ impl SendMany {
         };
 
         self.set_title(&title);
-        // The reasons need its place. Empty, as `fit` would bring back an icon that is only missing.
-        self.status.set_icon_name(Some(""));
         self.cancel.set_visible(false);
         self.retry.set_visible(!failed.is_empty());
         self.done.set_visible(true);

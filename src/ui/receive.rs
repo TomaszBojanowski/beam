@@ -185,6 +185,8 @@ pub struct Receive {
     pub pages: Pages,
     app: adw::Application,
     toasts: adw::ToastOverlay,
+    /// Added again for every text, so that there is only one at a time.
+    copied: adw::Toast,
     first: adw::NavigationPage,
     idle: adw::StatusPage,
     /// On the first page, the newest first.
@@ -246,6 +248,10 @@ impl Receive {
             pages,
             app: ui.app.clone(),
             toasts,
+            copied: adw::Toast::builder()
+                .title(gettext("Text copied"))
+                .timeout(2)
+                .build(),
             first,
             idle,
             history,
@@ -316,7 +322,7 @@ impl Receive {
     /// Only a window with the focus can do it.
     pub fn copy(&self, text: &str) {
         self.toasts.clipboard().set_text(text);
-        self.toast(&gettext("Text copied"));
+        self.toasts.add_toast(self.copied.clone());
     }
 
     /// How other devices see us.
