@@ -163,6 +163,15 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Luka RUSTSEC-2023-0071 w rsa 0.9.10** dotyczy tylko `build-aux/peer`, narzędzia do pomiarów z osobnym
   `Cargo.lock`. Nie trafia ono do paczki, więc zostaje bez zmian.
 
+### Wydanie 0.6.2
+
+- **Pamięć** (2026-12-27): zamknięte okno zwalnia swoje układy. Wzrost na otwarcie okna: 0,37 → 0,04 MiB, na odbiór
+  w tle: 0,31 → 0,04 MiB. Reszta zostaje w libadwaita 1.10.0. Pilnuje tego `build-aux/pomiar-wzrostu.py`.
+- **Najwyżej 20 nieprzeczytanych tekstów** (2026-12-27): następny dostaje odmowę 429, dopóki któryś nie zostanie
+  przeczytany.
+- **Anulowanie wysyłania** (2026-12-28): okno nie czeka, aż system uzna połączenie za zerwane (do 30 s). Urządzenie
+  dowiaduje się o anulowaniu w tle, najwyżej przez 5 s. Gdy zniknęło w trakcie pliku, okno wraca po 0,6 s zamiast 28 s.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
@@ -218,6 +227,7 @@ ponowne uruchomienie po aktualizacji) oraz 0.4.1 (krótsza historia i poprawki p
 Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24.
 Wersja 0.6.0 (układ na wąskie i niskie okna) jest opublikowana 2026-12-24.
 Wersja 0.6.1 (poprawka bezpieczeństwa: zbus 6.9.0) jest opublikowana 2026-12-27.
+Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikowana 2026-12-28.
 
 ### Wykrywanie i tożsamość urządzeń
 
