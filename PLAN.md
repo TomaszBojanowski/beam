@@ -183,6 +183,7 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   mieści się w oknie 460×600.
 - **Anulowanie odbierania** nie czeka na nadawcę, który zniknął: okno wraca po 0,9 s zamiast 5,3 s. Beam mówi mu
   o anulowaniu przez najwyżej 0,5 s, a potem już w tle.
+- **Na później, rzadkie:** gdy nadawca urwie się w chwili błędu zapisu, Beam może pokazywać „Receiving…” do 60 s.
 
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
