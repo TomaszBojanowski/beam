@@ -172,6 +172,15 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Anulowanie wysyłania** (2026-12-28): okno nie czeka, aż system uzna połączenie za zerwane (do 30 s). Urządzenie
   dowiaduje się o anulowaniu w tle, najwyżej przez 5 s. Gdy zniknęło w trakcie pliku, okno wraca po 0,6 s zamiast 28 s.
 
+### Wydanie 0.6.3
+
+- **Test z oficjalnym LocalSend 1.19.1** (2026-12-28) wykazał trzy błędy, wszystkie poprawione: Beam obcinał spacje
+  na początku i końcu nazw, nie mówił o wyłączonym szyfrowaniu i po zbyt wielu błędnych PIN-ach radził poczekać,
+  a LocalSend liczy je aż do ponownego uruchomienia.
+- **Kod 429** oznacza w LocalSend tylko zbyt wiele błędnych PIN-ów, a w Beamie tylko 20 nieprzeczytanych tekstów.
+  Rada zależy więc od tego, co było wysyłane.
+- **Wynik wysyłania do kilku urządzeń** nie ma dużej ikony, więc przy trzech urządzeniach mieści się w oknie 460×600.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
@@ -210,8 +219,8 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   urządzeń, na której jest i przesyłanie („Anuluj wszystko”), i koniec („Wysłano do N z M urządzeń”).
 - Odbierz: spoczynek („Gotowy do odbioru”, „Widoczny jako »<nazwa>«”) → prośba („<urządzenie> chce
   wysłać N plików (rozmiar)” albo „…N plików w folderze »nazwa«…”, „Odrzuć” / „Przyjmij”; aplikacja
-  sama przełącza się na tę kartę) → postęp („Anuluj”) → koniec („Odebrano N plików”, „Nie odebrano
-  N plików — przesyłanie przerwane” albo „Przerwano odbieranie — odebrano N z M plików”,
+  sama przełącza się na tę kartę) → postęp („Anuluj”) → koniec („Odebrano N plików”,
+  „Przerwano przesyłanie” albo „Przerwano odbieranie”, a pod spodem ile plików doszło,
   „Otwórz folder”, „Gotowe”). Tekst: strona z tekstem,
   „Kopiuj” i „Gotowe”.
 - Ustawienia (AdwPreferencesDialog) i „Zakończ” są w menu głównym w nagłówku.
@@ -228,6 +237,7 @@ Wersja 0.5.0 (wysyłanie do kilku urządzeń naraz) jest opublikowana 2026-12-24
 Wersja 0.6.0 (układ na wąskie i niskie okna) jest opublikowana 2026-12-24.
 Wersja 0.6.1 (poprawka bezpieczeństwa: zbus 6.9.0) jest opublikowana 2026-12-27.
 Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikowana 2026-12-28.
+Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-28.
 
 ### Wykrywanie i tożsamość urządzeń
 

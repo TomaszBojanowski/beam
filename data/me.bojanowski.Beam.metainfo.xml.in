@@ -68,6 +68,17 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.3" date="2026-12-28">
+      <description>
+        <p>Clearer messages when something goes wrong.</p>
+        <ul>
+          <li>File and folder names keep any spaces at the beginning and end</li>
+          <li>If Beam can’t connect, it reminds you that encryption has to be turned on in LocalSend</li>
+          <li>After too many wrong PINs, or when a text isn’t accepted, Beam tells you what to do</li>
+          <li>When a transfer is interrupted, it’s easier to see what arrived and what didn’t</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.2" date="2026-12-28">
       <description>
         <p>Lower memory use and faster canceling.</p>

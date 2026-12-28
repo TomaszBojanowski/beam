@@ -2,7 +2,7 @@
 
 project(
   'beam',
-  version: '0.6.2',
+  version: '0.6.3',
   license: 'GPL-3.0-or-later',
   meson_version: '>= 1.6.0',
 )
