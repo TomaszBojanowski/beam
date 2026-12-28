@@ -273,19 +273,16 @@ fn with_free_name<T>(
 }
 
 /// Splits a name from the sender into folders and the file name. Parts that could lead outside are
-/// left out, like ".." or the root of an absolute path. Letters are composed (NFC), as on Linux:
-/// iPhones and Macs send "ę" as "e" and a separate ogonek, which looks the same, but is another
-/// name.
+/// left out, like ".." or the root of an absolute path, also with spaces around them. Letters are
+/// composed (NFC), as on Linux: iPhones and Macs send "ę" as "e" and a separate ogonek, which looks
+/// the same, but is another name.
 fn clean(name: &str) -> Vec<String> {
     name.split(['/', '\\'])
         .map(|part| {
             let part: String = part.chars().filter(|c| !c.is_control()).collect();
-            String::from(glib::normalize(
-                part.trim(),
-                glib::NormalizeMode::DefaultCompose,
-            ))
+            String::from(glib::normalize(&part, glib::NormalizeMode::DefaultCompose))
         })
-        .filter(|part| !matches!(part.as_str(), "" | "." | ".."))
+        .filter(|part| !matches!(part.trim(), "" | "." | ".."))
         .collect()
 }
 
@@ -348,17 +345,44 @@ mod tests {
         assert_eq!(clean("/etc/passwd"), ["etc", "passwd"]);
         assert_eq!(clean("..\\a\\b.txt"), ["a", "b.txt"]);
         assert_eq!(clean("a\0b\n.txt"), ["ab.txt"]);
-        for name in ["", ".", "..", "/", "../..", " \n"] {
+        for name in [
+            "", ".", "..", "/", "../..", " \n", "   ", " . / .. ", "\u{a0}..", ".. \0",
+        ] {
             assert!(clean(name).is_empty());
         }
 
         let root = Root::new();
         let inner = Destination::new(root.0.join("inner"), None);
-        for name in ["../a", "/tmp/b", "x/../../../c", "..", "a/./../d"] {
+        for name in [
+            "../a",
+            "/tmp/b",
+            "x/../../../c",
+            "..",
+            "a/./../d",
+            " ../ .. /e",
+            " /../f",
+            " \\..\\ g",
+        ] {
             let real = receive(&inner, name).canonicalize().unwrap();
             assert!(real.starts_with(root.0.join("inner").canonicalize().unwrap()));
         }
         assert!(root.list().iter().all(|path| path.starts_with("inner")));
+    }
+
+    #[test]
+    fn spaces_around_names_are_kept() {
+        assert_eq!(clean(" a.txt "), [" a.txt "]);
+        assert_eq!(clean(" a / b/c "), [" a ", " b", "c "]);
+        assert_eq!(clean(" a\n/\0 .b"), [" a", " .b"]);
+
+        let root = Root::new();
+        let names = [" Trip /a.txt", " Trip / a.txt"];
+        let destination = root.destination(&names);
+        for name in names {
+            receive(&destination, name);
+        }
+        assert_eq!(destination.path(), root.0.join(" Trip "));
+        assert_eq!(root.list(), [" Trip ", " Trip / a.txt", " Trip /a.txt"]);
     }
 
     #[test]
