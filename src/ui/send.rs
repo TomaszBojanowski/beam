@@ -812,12 +812,8 @@ impl Send {
         let mut pin = None;
         loop {
             let transfer = self.network.send(device.clone(), files.clone(), pin);
-            started(transfer.cancel).await;
-            while let Ok(fraction) = transfer.progress.recv().await {
-                progress(fraction);
-            }
-            // The task fails only when the network has stopped.
-            let result = transfer.result.await.unwrap_or(Err(Error::Unreachable));
+            started(transfer.cancel.clone()).await;
+            let result = transfer.finished(&progress).await;
             self.pages.settled().await;
             // As in the official app: asked again until it is right, or the receiver has had
             // enough of wrong ones.

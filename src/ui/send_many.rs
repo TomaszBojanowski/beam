@@ -310,8 +310,6 @@ impl Receiver {
     }
 
     fn cancel(&self) {
-        // The other device may take a while to respond.
-        self.cancel.set_sensitive(false);
         if let Some(transfer) = self.transfer.take() {
             transfer.cancel();
         }

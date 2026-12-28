@@ -49,6 +49,22 @@ pub struct Transfer {
     pub result: JoinHandle<Result<Sent, Error>>,
 }
 
+impl Transfer {
+    /// Waits until the transfer ends or is canceled. The device learns about the cancel in the
+    /// background, as one that is gone would keep us waiting.
+    pub async fn finished(self, progress: impl Fn(f64)) -> Result<Sent, Error> {
+        let ending = async {
+            while let Ok(fraction) = self.progress.recv().await {
+                progress(fraction);
+            }
+            // The task fails only when the network has stopped.
+            self.result.await.unwrap_or(Err(Error::Unreachable))
+        };
+        let result = self.cancel.run_until_cancelled(ending).await;
+        result.unwrap_or(Err(Error::CancelledByUs))
+    }
+}
+
 impl Network {
     /// Makes this device visible and starts looking for other ones. Received files are saved in
     /// `folder`.
@@ -184,5 +200,27 @@ async fn run(
             Ok(())
         }
         result = &mut running => result,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::future;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn a_canceled_transfer_does_not_wait_for_a_device_that_is_gone() {
+        let (_kept_by_the_connection, progress) = async_channel::unbounded();
+        let cancel = CancellationToken::new();
+        let transfer = Transfer {
+            progress,
+            cancel: cancel.clone(),
+            result: tokio::spawn(future::pending()),
+        };
+        cancel.cancel();
+
+        let result = time::timeout(Duration::from_secs(1), transfer.finished(|_| ())).await;
+        assert!(matches!(result, Ok(Err(Error::CancelledByUs))));
     }
 }
