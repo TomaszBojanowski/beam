@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 16:52+0100\n"
+"POT-Creation-Date: 2026-12-28 19:50+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -459,10 +459,22 @@ msgid "In the settings of the iPhone, turn on Local Network for LocalSend"
 msgstr "W ustawieniach iPhone’a włącz „Sieć lokalna” dla aplikacji LocalSend"
 
 #: src/ui/help.rs:36
+msgid "Encryption"
+msgstr "Szyfrowanie"
+
+#: src/ui/help.rs:38
+msgid ""
+"Make sure Encryption is turned on in the LocalSend settings. If you don’t "
+"see it, turn on Advanced settings"
+msgstr ""
+"Sprawdź w ustawieniach LocalSend, czy „Szyfrowanie” jest włączone. Jeśli nie "
+"widzisz tej opcji, włącz „Zaawansowane ustawienia”"
+
+#: src/ui/help.rs:43
 msgid "Firewall"
 msgstr "Zapora sieciowa"
 
-#: src/ui/help.rs:38
+#: src/ui/help.rs:45
 msgid ""
 "It has to let port 53317 through (TCP and UDP). On Fedora Workstation it is "
 "already open. On other systems with firewalld, this command opens it:"
@@ -470,19 +482,19 @@ msgstr ""
 "Musi przepuszczać port 53317 (TCP i UDP). W systemie Fedora Workstation jest "
 "już otwarty. W innych systemach z firewalld otworzy go to polecenie:"
 
-#: src/ui/help.rs:63 src/ui/send.rs:1021
+#: src/ui/help.rs:70 src/ui/send.rs:1021
 msgid "Don’t See Your Devices?"
 msgstr "Nie widać urządzeń?"
 
-#: src/ui/help.rs:70
+#: src/ui/help.rs:77
 msgid "Copy Command"
 msgstr "Kopiuj polecenie"
 
-#: src/ui/help.rs:71
+#: src/ui/help.rs:78
 msgid "Close"
 msgstr "Zamknij"
 
-#: src/ui/help.rs:76
+#: src/ui/help.rs:83
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
@@ -1004,9 +1016,12 @@ msgstr "Nie można się połączyć"
 
 #: src/ui/send.rs:1094
 #, rust-format
-msgid "Check that {device} is on the same network and has LocalSend open"
+msgid ""
+"Check that {device} is on the same network, has LocalSend open, and has "
+"Encryption turned on in its settings"
 msgstr ""
-"Sprawdź, czy {device} jest w tej samej sieci i ma otwartą aplikację LocalSend"
+"Sprawdź, czy {device} jest w tej samej sieci, ma otwartą aplikację LocalSend "
+"i włączone „Szyfrowanie” w jej ustawieniach"
 
 #: src/ui/send.rs:1117
 msgid "Mobile device"

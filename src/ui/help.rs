@@ -32,6 +32,13 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
             gettext("In the settings of the iPhone, turn on Local Network for LocalSend"),
         ),
         (
+            "channel-secure-symbolic",
+            gettext("Encryption"),
+            gettext(
+                "Make sure Encryption is turned on in the LocalSend settings. If you don’t see it, turn on Advanced settings",
+            ),
+        ),
+        (
             "network-server-symbolic",
             gettext("Firewall"),
             gettext(

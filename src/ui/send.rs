@@ -1091,7 +1091,7 @@ fn explain(error: &Error, name: &str) -> (String, String) {
         Error::Unreachable => (
             gettext("Cannot Connect"),
             about(gettext(
-                "Check that {device} is on the same network and has LocalSend open",
+                "Check that {device} is on the same network, has LocalSend open, and has Encryption turned on in its settings",
             )),
         ),
     }
