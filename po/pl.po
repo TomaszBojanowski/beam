@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 19:50+0100\n"
+"POT-Creation-Date: 2026-12-28 19:56+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -883,7 +883,7 @@ msgstr "Czekanie na akceptację…"
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:845 src/ui/send.rs:1090 src/ui/send_many.rs:335
+#: src/ui/send.rs:845 src/ui/send.rs:1102 src/ui/send_many.rs:335
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
@@ -891,7 +891,7 @@ msgstr "Anulowano wysyłanie"
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:880 src/ui/send.rs:1086 src/ui/send_many.rs:194
+#: src/ui/send.rs:880 src/ui/send.rs:1098 src/ui/send_many.rs:194
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
@@ -950,71 +950,89 @@ msgstr "Urządzenie jest zajęte"
 msgid "Another transfer is in progress there. Try again in a moment"
 msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
 
-#: src/ui/send.rs:1053
+#: src/ui/send.rs:1056
 msgid "Too Many Attempts"
 msgstr "Zbyt wiele prób"
 
-#: src/ui/send.rs:1054
-msgid "Wait a moment and try again"
-msgstr "Odczekaj chwilę i spróbuj ponownie"
+#: src/ui/send.rs:1058
+#, rust-format
+msgid ""
+"The wrong PIN was entered too many times. Restart LocalSend on {device} and "
+"try again"
+msgstr ""
+"Zbyt wiele razy wpisano nieprawidłowy kod PIN. Uruchom ponownie LocalSend na "
+"urządzeniu {device} i spróbuj jeszcze raz"
+
+#: src/ui/send.rs:1062
+msgid "Text Not Accepted"
+msgstr "Tekst nie został przyjęty"
+
+#: src/ui/send.rs:1064
+#, rust-format
+msgid ""
+"Close any unread texts on {device}. If the wrong PIN was entered too many "
+"times, restart the app there"
+msgstr ""
+"Zamknij nieprzeczytane teksty na urządzeniu {device}. Jeśli zbyt wiele razy "
+"wpisano nieprawidłowy kod PIN, uruchom tam ponownie aplikację"
 
 #. Asked for before it comes to this.
-#: src/ui/send.rs:1057
+#: src/ui/send.rs:1069
 msgid "PIN Required"
 msgstr "Wymagany kod PIN"
 
-#: src/ui/send.rs:1059
+#: src/ui/send.rs:1071
 msgid "Transfer Interrupted"
 msgstr "Przerwano przesyłanie"
 
-#: src/ui/send.rs:1060
+#: src/ui/send.rs:1072
 #, rust-format
 msgid "{device} canceled the transfer"
 msgstr "Urządzenie {device} anulowało przesyłanie"
 
-#: src/ui/send.rs:1063
+#: src/ui/send.rs:1075
 msgid "This Is Not the Right Device"
 msgstr "To nie jest właściwe urządzenie"
 
-#: src/ui/send.rs:1065
+#: src/ui/send.rs:1077
 #, rust-format
 msgid "The certificate does not match {device}, so nothing was sent"
 msgstr ""
 "Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
 "wysłane"
 
-#: src/ui/send.rs:1069
+#: src/ui/send.rs:1081
 msgid "This Is Your Computer"
 msgstr "To jest ten komputer"
 
-#: src/ui/send.rs:1070
+#: src/ui/send.rs:1082
 msgid "Enter the address of the other device"
 msgstr "Wpisz adres drugiego urządzenia"
 
-#: src/ui/send.rs:1074
+#: src/ui/send.rs:1086
 #, rust-format
 msgid "“{file}” does not exist any more"
 msgstr "Plik „{file}” już nie istnieje"
 
-#: src/ui/send.rs:1075
+#: src/ui/send.rs:1087
 #, rust-format
 msgid "“{file}” cannot be read"
 msgstr "Nie można odczytać pliku „{file}”"
 
-#: src/ui/send.rs:1078
+#: src/ui/send.rs:1090
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:1083
+#: src/ui/send.rs:1095
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:1092
+#: src/ui/send.rs:1104
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:1094
+#: src/ui/send.rs:1106
 #, rust-format
 msgid ""
 "Check that {device} is on the same network, has LocalSend open, and has "
@@ -1023,23 +1041,23 @@ msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci, ma otwartą aplikację LocalSend "
 "i włączone „Szyfrowanie” w jej ustawieniach"
 
-#: src/ui/send.rs:1117
+#: src/ui/send.rs:1129
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:1118
+#: src/ui/send.rs:1130
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:1119
+#: src/ui/send.rs:1131
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:1120
+#: src/ui/send.rs:1132
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:1121
+#: src/ui/send.rs:1133
 msgid "Server"
 msgstr "Serwer"
 

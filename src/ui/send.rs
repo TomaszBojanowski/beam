@@ -504,7 +504,7 @@ impl Send {
             let found = self.network.find(address).await;
             match found.unwrap_or(Err(Error::Unreachable)) {
                 Ok(()) => return,
-                Err(error) => (heading, body) = explain(&error, &name),
+                Err(error) => (heading, body) = explain(&error, &name, &self.payload.borrow()),
             }
         }
     }
@@ -892,7 +892,7 @@ impl Send {
                     None | Some(Error::Unreachable) => {
                         gettext("The connection to the device was lost")
                     }
-                    Some(error) => explain(&error, name).1,
+                    Some(error) => explain(&error, name, &self.payload.borrow()).1,
                 };
                 (title, reason, true)
             }
@@ -903,7 +903,7 @@ impl Send {
                         .retain(|known| known.info.fingerprint != device.info.fingerprint);
                     self.remove_lost_devices();
                 }
-                let (title, description) = explain(&error, name);
+                let (title, description) = explain(&error, name, &self.payload.borrow());
                 (title, description, true)
             }
         };
@@ -1037,8 +1037,8 @@ pub fn describe_receiver(what: &str, device: &str) -> String {
     fill(&text, &[("what", what), ("device", device)])
 }
 
-/// Title and description for the user.
-fn explain(error: &Error, name: &str) -> (String, String) {
+/// Title and description for the user, after sending `payload`.
+fn explain(error: &Error, name: &str, payload: &Payload) -> (String, String) {
     let about = |text: String| fill(&text, &[("device", name)]);
     match error {
         Error::Rejected => (
@@ -1049,10 +1049,22 @@ fn explain(error: &Error, name: &str) -> (String, String) {
             gettext("Device Is Busy"),
             gettext("Another transfer is in progress there. Try again in a moment"),
         ),
-        Error::TooManyRequests => (
-            gettext("Too Many Attempts"),
-            gettext("Wait a moment and try again"),
-        ),
+        // LocalSend counts wrong PINs until it is restarted. Beam has no PIN, but it accepts only
+        // some texts until they are read.
+        Error::TooManyRequests => match payload {
+            Payload::Files { .. } => (
+                gettext("Too Many Attempts"),
+                about(gettext(
+                    "The wrong PIN was entered too many times. Restart LocalSend on {device} and try again",
+                )),
+            ),
+            Payload::Text(_) => (
+                gettext("Text Not Accepted"),
+                about(gettext(
+                    "Close any unread texts on {device}. If the wrong PIN was entered too many times, restart the app there",
+                )),
+            ),
+        },
         // Asked for before it comes to this.
         Error::PinRequired | Error::WrongPin => (gettext("PIN Required"), about(pin_needed())),
         Error::CancelledByReceiver => (
@@ -1170,5 +1182,25 @@ mod tests {
         assert_eq!(describe(&device, true), "iPhone · 10.0.0.2");
         device.info.device_model = None;
         assert_eq!(describe(&device, true), "Mobile device · 10.0.0.2");
+    }
+
+    #[test]
+    fn advice_after_too_many_requests() {
+        let files = Payload::Files {
+            files: Arc::new([]),
+            folder: None,
+        };
+        let text = Payload::Text(String::new());
+        let explain = |payload| explain(&Error::TooManyRequests, "iPhone", payload);
+
+        let (title, advice) = explain(&files);
+        assert_eq!(title, "Too Many Attempts");
+        assert!(advice.contains("Restart LocalSend on iPhone"), "{advice}");
+        assert!(!advice.contains("unread"), "{advice}");
+
+        let (title, advice) = explain(&text);
+        assert_eq!(title, "Text Not Accepted");
+        assert!(advice.contains("unread texts on iPhone"), "{advice}");
+        assert!(advice.contains("PIN"), "{advice}");
     }
 }
