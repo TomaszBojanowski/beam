@@ -137,8 +137,9 @@ The last three run Beam in a private session (`sesja.sh`) that can’t touch you
 
 ## Not yet tested
 
-Beam has been tested with LocalSend on an iPhone and an iPad, and with
-LocalSend’s own code. It hasn’t been tested with Android, Windows or macOS yet.
+Beam has been tested with LocalSend on an iPhone and an iPad, with the
+official LocalSend 1.19.1 app on Linux, and with LocalSend’s own code. It hasn’t
+been tested with Android, Windows or macOS yet.
 
 ## Good to know
 
@@ -149,9 +150,9 @@ LocalSend’s own code. It hasn’t been tested with Android, Windows or macOS y
   active, because Wayland doesn’t let apps in the background change the
   clipboard. Otherwise, use the “Copy” button in the notification.
 - Empty folders aren’t sent, because the protocol only carries files.
-- If you cancel while sending to a phone, the LocalSend app there may keep an
+- If you cancel while sending, the LocalSend app on the other device may keep an
   incomplete file ([localsend#2493](https://github.com/localsend/localsend/pull/2493)).
-  You can delete it in the Files app.
+  You can safely delete it.
 - Beam needs IPv4. It doesn’t work on IPv6-only networks.
 
 ## License
