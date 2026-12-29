@@ -282,6 +282,26 @@ h1 {
     border-radius: 999px;
 }
 
+/* The command that does the same as Install, and where it comes from. It
+   scrolls sideways where it does not fit. */
+.hero pre {
+    width: fit-content;
+    max-width: 100%;
+    margin: 1.25rem 0 0;
+    padding: 12px 16px;
+    border: 1px solid var(--command-border);
+    background: var(--command-bg);
+    text-align: left;
+    font-size: 0.81rem;
+}
+
+.hint {
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    font-size: 0.865rem;
+    text-wrap: balance;
+}
+
 /* The comparison of memory: a column for each app, as tall as its
    memory, its number above it, and the other numbers of the same
    measurement beside them, or under them in a narrow card. The columns

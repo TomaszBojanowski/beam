@@ -50,9 +50,11 @@
 </div>
 <p class="lead">Beam przesyła pliki między komputerem z GNOME a telefonem i działa z aplikacją LocalSend na iPhonie, Androidzie, Windowsie i Macu.</p>
 <div class="actions">
-<a class="button install" data-licz="instalacja" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Zainstaluj</a>
+<a class="button install" data-licz="instalacja" href="https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref">Zainstaluj z Flatpaka</a>
 <a class="button source" data-licz="github" href="https://github.com/TomaszBojanowski/beam" hreflang="en">Kod na GitHubie</a>
 </div>
+<pre><code>flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref</code></pre>
+<p class="hint">Z <a href="https://flatpak.bojanowski.me/" hreflang="en">repozytorium Flatpak</a> bojanowski.me. Aktualizacje przez <code>flatpak update</code> lub w GNOME Software.</p>
 </div>
 <div class="weight">
 <div class="weight-columns">
@@ -291,7 +293,7 @@
 <p>Beam jest dostępny jako Flatpak.</p>
 <h3>Z repozytorium bojanowski.me (zalecane)</h3>
 <p>Repozytorium jest podpisane i wspólne z innymi aplikacjami autora. Aktualizacje przychodzą ze zwykłym <code>flatpak update</code>, a środowisko GNOME pochodzi z Flathuba. Jeśli podczas aktualizacji Beam działa w tle, sam uruchomi się w nowej wersji, gdy okno będzie zamknięte i nic nie będzie przesyłane. Jeśli przyszedł tekst, Beam zaczeka, aż klikniesz „Gotowe”.</p>
-<p>Przycisk „Zainstaluj” u góry pobiera plik, który otwiera się w aplikacji Oprogramowanie. Albo w terminalu:</p>
+<p>Przycisk „Zainstaluj z Flatpaka” u góry pobiera plik, który otwiera się w aplikacji Oprogramowanie. Albo w terminalu:</p>
 <pre><code>flatpak install --user https://flatpak.bojanowski.me/me.bojanowski.Beam.flatpakref</code></pre>
 <p>Albo z repozytorium dodanym raz:</p>
 <pre><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
