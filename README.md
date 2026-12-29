@@ -63,6 +63,8 @@ affiliated with or endorsed by the LocalSend project.
 
 ## Install
 
+### From the bojanowski.me repository (recommended)
+
 Beam is available as a Flatpak from the bojanowski.me repository, which is
 signed and shared with the author’s other apps:
 
@@ -74,10 +76,12 @@ Or add the repository once and install from it:
     flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
     flatpak install --user bojanowski me.bojanowski.Beam
 
-You get updates with `flatpak update`; the GNOME runtime comes from Flathub. If
-Beam is running in the background during an update, it switches to the new
-version by itself once its window is closed and nothing is being transferred. If
-you’ve received a text, it waits until you click “Done”.
+You get updates with `flatpak update` or in GNOME Software; the GNOME runtime
+comes from Flathub. If Beam is running in the background during an update, it
+switches to the new version by itself once its window is closed and nothing is
+being transferred. If you’ve received a text, it waits until you click “Done”.
+
+### From the release file
 
 Each release on GitHub also includes the file `me.bojanowski.Beam.flatpak`. You
 can install it with `flatpak install --user me.bojanowski.Beam.flatpak`, but it
