@@ -210,9 +210,9 @@ GTK, libadwaita, GLib and the other libraries come from the GNOME runtime.
 | yasna | 0.6.0 | MIT OR Apache-2.0 |
 | yoke | 0.8.4 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
-| zbus | 6.9.0 | MIT |
-| zbus_macros | 6.9.0 | MIT |
-| zbus_utils | 6.2.0 | MIT |
+| zbus | 6.11.0 | MIT |
+| zbus_macros | 6.11.0 | MIT |
+| zbus_utils | 6.2.1 | MIT |
 | zcheapstr | 1.4.0 | MIT |
 | zerofrom | 0.1.8 | Unicode-3.0 |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 |
@@ -221,8 +221,8 @@ GTK, libadwaita, GLib and the other libraries come from the GNOME runtime.
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
 | zmij | 1.0.23 | MIT |
-| zocket | 0.2.1 | MIT |
-| zruntime | 0.2.5 | MIT |
+| zocket | 0.3.0 | MIT |
+| zruntime | 0.3.1 | MIT |
 
 ## Used only to build it
 
