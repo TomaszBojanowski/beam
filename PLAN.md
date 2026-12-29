@@ -185,6 +185,17 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   o anulowaniu przez najwyżej 0,5 s, a potem już w tle.
 - **Na później, rzadkie:** gdy nadawca urwie się w chwili błędu zapisu, Beam może pokazywać „Receiving…” do 60 s.
 
+### Wydanie 0.6.4
+
+- **Błąd zapisu a nadawca** (2026-12-29): gdy pliku nie dało się zapisać, np. z braku miejsca, Beam zamykał połączenie,
+  zanim nadawca przeczytał odpowiedź 500. Beam jako nadawca pokazywał wtedy czasem „Połączenie z urządzeniem zostało
+  przerwane” i pomijał następne pliki. Teraz odbiorca czyta resztę pliku jeszcze przez najwyżej 5 s.
+- **Błąd przy zamykaniu pliku** (2026-12-29): dysk, który zgłasza brak miejsca dopiero przy zamykaniu (mogą tak działać
+  dyski sieciowe), dawał „Odebrano” dla niezapisanego pliku. Odtworzone tylko na sztucznym dysku FUSE. `fsync` nie jest
+  potrzebny: ext4 i Btrfs w próbach odmawiały już przy zapisie.
+- **Teksty** (2026-12-29): kod 500 w trakcie przesyłania pliku mówi, że urządzenie nie mogło zapisać plików, a pomoc
+  wymienia też zgodę na Androidzie.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
