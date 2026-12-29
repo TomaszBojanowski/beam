@@ -432,6 +432,30 @@ async fn a_file_shorter_than_announced_is_not_kept() {
 }
 
 #[tokio::test]
+async fn the_sender_knows_that_a_file_could_not_be_saved() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    // There cannot be a folder with this name, so the answer comes while the file is being sent.
+    fs::write(receiver.received(), "").unwrap();
+    let path = sender.file("film.mov", BIG);
+    for _ in 0..20 {
+        let (sending, _) = sender.send(
+            receiver.device(),
+            std::slice::from_ref(&path),
+            CancellationToken::new(),
+        );
+        let (updates, _) = accept(request(&events).await);
+
+        let sent = finished(sending).await.unwrap();
+        assert!(matches!(
+            sent.problem,
+            Some(Error::Unexpected(StatusCode::INTERNAL_SERVER_ERROR))
+        ));
+        assert_eq!(done(&updates).await, (0, true));
+    }
+}
+
+#[tokio::test]
 async fn a_file_needs_its_own_token() {
     let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
     let events = receiver.serve();

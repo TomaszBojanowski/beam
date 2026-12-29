@@ -14,7 +14,7 @@ use std::{
 use async_channel::Sender;
 use axum::{
     Extension, Json, Router,
-    body::Body,
+    body::{Body, BodyDataStream},
     extract::{ConnectInfo, DefaultBodyLimit, Query, State, rejection::JsonRejection},
     http::StatusCode,
     response::{IntoResponse, Response},
@@ -52,6 +52,8 @@ const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const CANCEL_TIMEOUT: Duration = Duration::from_millis(500);
 /// How many times a file with a wrong checksum can be sent, as in the official app.
 const MAX_ATTEMPTS: u8 = 3;
+/// How long a sender has to stop sending a file that could not be saved.
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 /// The list of files can be long. The same limit as in the official app.
 const PREPARE_UPLOAD_LIMIT: usize = 64 * 1024 * 1024;
 const WRITE_BUFFER: usize = 512 * 1024;
@@ -216,8 +218,9 @@ async fn upload(
         .ok_or((StatusCode::FORBIDDEN, "Invalid token or IP address"))?;
 
     let stop = upload.stop.clone();
+    let mut body = body.into_data_stream();
     let saved = tokio::select! {
-        saved = upload.save(body) => saved,
+        saved = upload.save(&mut body) => saved,
         () = stop.cancelled() => Err(io::Error::other("cancelled")),
     };
     match saved {
@@ -227,6 +230,11 @@ async fn upload(
         }
         Err(e) => {
             log::warn!("Could not receive {:?}: {e}", upload.file.info.file_name);
+            // The sender may be still sending. If nobody read it, the connection would break before
+            // the answer arrives.
+            tokio::spawn(time::timeout(DRAIN_TIMEOUT, async move {
+                while let Some(Ok(_)) = body.next().await {}
+            }));
             Err(match upload.outcome {
                 UploadOutcome::WrongChecksum => (
                     StatusCode::UNPROCESSABLE_ENTITY,
@@ -502,14 +510,13 @@ enum UploadOutcome {
 
 impl Upload {
     /// Gives where it is.
-    async fn save(&mut self, body: Body) -> io::Result<PathBuf> {
+    async fn save(&mut self, body: &mut BodyDataStream) -> io::Result<PathBuf> {
         let created = self.destination.create(&self.file.info.file_name);
         let (partial, file) = self.disk(created)?;
         self.partial = Some(partial);
 
         let mut file = BufWriter::with_capacity(WRITE_BUFFER, tokio::fs::File::from_std(file));
         let mut hasher = Sha256::new();
-        let mut body = body.into_data_stream();
         while let Some(chunk) = time::timeout(IDLE_TIMEOUT, body.next()).await? {
             let chunk = chunk.map_err(io::Error::other)?;
             self.received += chunk.len() as u64;
