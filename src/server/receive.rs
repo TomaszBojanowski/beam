@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncWriteExt, BufWriter},
     sync::{Semaphore, oneshot, watch},
-    time,
+    task, time,
 };
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
@@ -543,14 +543,20 @@ impl Upload {
                 return Err(io::Error::other("wrong checksum"));
             }
         }
-        let partial = self.partial.as_ref().expect("created above");
+        let file = file.into_inner().into_std().await;
         // The dates of the original, if the sender gives them. Without them it is still the file.
         let times = self.file.info.metadata.as_ref().and_then(files::times);
         if let Some(times) = times
-            && let Err(e) = file.into_inner().into_std().await.set_times(times)
+            && let Err(e) = file.set_times(times)
         {
-            log::warn!("Could not set the dates of {:?}: {e}", partial.path);
+            log::warn!(
+                "Could not set the dates of {:?}: {e}",
+                self.file.info.file_name
+            );
         }
+        let closed = task::spawn_blocking(|| files::close(file)).await?;
+        self.disk(closed)?;
+        let partial = self.partial.as_ref().expect("created above");
         let finished = self.destination.finish(partial);
         let path = self.disk(finished)?;
         self.outcome = UploadOutcome::Saved;

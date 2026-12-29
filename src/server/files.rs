@@ -7,7 +7,7 @@ use std::{
     ffi::{CString, OsString},
     fs::{self, File, FileTimes, OpenOptions},
     io,
-    os::unix::ffi::OsStrExt,
+    os::{fd::IntoRawFd, unix::ffi::OsStrExt},
     path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, SystemTime, UNIX_EPOCH},
@@ -119,6 +119,15 @@ impl Destination {
             // Fails if it is not empty.
             let _ = fs::remove_dir(folder);
         }
+    }
+}
+
+/// A disk on the network may report only now that it has no space. Dropping the file would ignore it.
+pub fn close(file: File) -> io::Result<()> {
+    // SAFETY: the descriptor belongs to the file, which is gone after this.
+    match unsafe { libc::close(file.into_raw_fd()) } {
+        0 => Ok(()),
+        _ => Err(io::Error::last_os_error()),
     }
 }
 
@@ -288,6 +297,8 @@ fn clean(name: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::fd::{AsRawFd, FromRawFd};
+
     use super::*;
 
     struct Root(PathBuf);
@@ -510,6 +521,21 @@ mod tests {
 
         assert_eq!(root.list(), ["film (1).mov", "film (2).mov", "film.mov"]);
         assert_eq!(fs::read(root.0.join("film.mov")).unwrap(), b"other");
+    }
+
+    #[test]
+    fn errors_at_closing_are_reported() {
+        let root = Root::new();
+        let file = File::create(root.0.join("film.mov")).unwrap();
+        // So high that other tests, which run at the same time, do not get it when it is free.
+        // SAFETY: the new descriptor belongs only to `file`, and closing it twice is the test.
+        let file = unsafe {
+            let descriptor = libc::fcntl(file.as_raw_fd(), libc::F_DUPFD_CLOEXEC, 900);
+            assert!(descriptor >= 900);
+            libc::close(descriptor);
+            File::from_raw_fd(descriptor)
+        };
+        assert_eq!(close(file).unwrap_err().raw_os_error(), Some(libc::EBADF));
     }
 
     #[test]
