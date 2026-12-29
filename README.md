@@ -138,8 +138,9 @@ The last three run Beam in a private session (`sesja.sh`) that can’t touch you
 ## Not yet tested
 
 Beam has been tested with LocalSend on an iPhone and an iPad, with the
-official LocalSend 1.19.1 app on Linux, and with LocalSend’s own code. It hasn’t
-been tested with Android, Windows or macOS yet.
+official LocalSend 1.19.1 app on Linux and in an Android 17 emulator, and with
+LocalSend’s own code. It hasn’t been tested on a real Android phone, or with
+Windows or macOS yet.
 
 ## Good to know
 
