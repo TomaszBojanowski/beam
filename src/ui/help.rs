@@ -26,8 +26,10 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
         ),
         (
             "phone-symbolic",
-            gettext("iPhone Permission"),
-            gettext("In the iPhone’s settings, turn on Local Network for LocalSend"),
+            gettext("Phone Permission"),
+            gettext(
+                "On an iPhone, turn on Local Network for LocalSend. On Android, allow Nearby devices",
+            ),
         ),
         (
             "channel-secure-symbolic",

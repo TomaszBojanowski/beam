@@ -447,10 +447,7 @@ async fn the_sender_knows_that_a_file_could_not_be_saved() {
         let (updates, _) = accept(request(&events).await);
 
         let sent = finished(sending).await.unwrap();
-        assert!(matches!(
-            sent.problem,
-            Some(Error::Unexpected(StatusCode::INTERNAL_SERVER_ERROR))
-        ));
+        assert!(matches!(sent.problem, Some(Error::NotSaved)));
         assert_eq!(done(&updates).await, (0, true));
     }
 }

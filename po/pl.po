@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 20:47+0100\n"
+"POT-Creation-Date: 2026-12-29 04:12+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -480,18 +480,22 @@ msgstr ""
 "Połącz oba urządzenia z tą samą siecią. Sieć dla gości i VPN nie zadziałają"
 
 #: src/ui/help.rs:29
-msgid "iPhone Permission"
-msgstr "Zgoda na iPhonie"
+msgid "Phone Permission"
+msgstr "Zgoda na telefonie"
 
-#: src/ui/help.rs:30
-msgid "In the iPhone’s settings, turn on Local Network for LocalSend"
-msgstr "W ustawieniach iPhone’a włącz „Sieć lokalna” dla aplikacji LocalSend"
+#: src/ui/help.rs:31
+msgid ""
+"On an iPhone, turn on Local Network for LocalSend. On Android, allow Nearby "
+"devices"
+msgstr ""
+"Włącz dla LocalSend „Sieć lokalna” na iPhonie lub „Urządzenia w pobliżu” na "
+"Androidzie"
 
-#: src/ui/help.rs:34
+#: src/ui/help.rs:36
 msgid "Encryption"
 msgstr "Szyfrowanie"
 
-#: src/ui/help.rs:36
+#: src/ui/help.rs:38
 msgid ""
 "Make sure Encryption is turned on in the LocalSend settings. If you don’t "
 "see it, turn on Advanced settings"
@@ -499,11 +503,11 @@ msgstr ""
 "Sprawdź w ustawieniach LocalSend, czy „Szyfrowanie” jest włączone. Jeśli nie "
 "widzisz tej opcji, włącz „Zaawansowane ustawienia”"
 
-#: src/ui/help.rs:41
+#: src/ui/help.rs:43
 msgid "Firewall"
 msgstr "Zapora sieciowa"
 
-#: src/ui/help.rs:43
+#: src/ui/help.rs:45
 msgid ""
 "Port 53317 (TCP and UDP) must be open. On Fedora Workstation, it already is. "
 "On other systems with firewalld, run:"
@@ -511,19 +515,19 @@ msgstr ""
 "Port 53317 (TCP i UDP) musi być otwarty. W systemie Fedora Workstation już "
 "jest. W innych systemach z firewalld użyj polecenia:"
 
-#: src/ui/help.rs:68 src/ui/send.rs:1023
+#: src/ui/help.rs:70 src/ui/send.rs:1023
 msgid "Don’t See Your Devices?"
 msgstr "Nie widać urządzeń?"
 
-#: src/ui/help.rs:75
+#: src/ui/help.rs:77
 msgid "Copy Command"
 msgstr "Kopiuj polecenie"
 
-#: src/ui/help.rs:76
+#: src/ui/help.rs:78
 msgid "Close"
 msgstr "Zamknij"
 
-#: src/ui/help.rs:81
+#: src/ui/help.rs:83
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
@@ -913,7 +917,7 @@ msgstr "Czekanie na akceptację…"
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:847 src/ui/send.rs:1104 src/ui/send_many.rs:331
+#: src/ui/send.rs:847 src/ui/send.rs:1110 src/ui/send_many.rs:331
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
@@ -921,7 +925,8 @@ msgstr "Anulowano wysyłanie"
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:882 src/ui/send.rs:1100 src/ui/send_many.rs:190
+#: src/ui/send.rs:882 src/ui/send.rs:1097 src/ui/send.rs:1106
+#: src/ui/send_many.rs:190
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
 
@@ -1049,16 +1054,22 @@ msgstr "Nie można odczytać pliku „{file}”"
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:1097
+#: src/ui/send.rs:1099
+#, rust-format
+msgid "{device} couldn’t save the files. It may be out of space"
+msgstr ""
+"Urządzenie {device} nie mogło zapisać plików. Może na nim brakować miejsca"
+
+#: src/ui/send.rs:1103
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:1106
+#: src/ui/send.rs:1112
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:1108
+#: src/ui/send.rs:1114
 #, rust-format
 msgid ""
 "Check that {device} is on the same network, has LocalSend open, and has "
@@ -1067,23 +1078,23 @@ msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci, ma otwartą aplikację LocalSend "
 "i włączone „Szyfrowanie” w jej ustawieniach"
 
-#: src/ui/send.rs:1131
+#: src/ui/send.rs:1137
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:1132
+#: src/ui/send.rs:1138
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:1133
+#: src/ui/send.rs:1139
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:1134
+#: src/ui/send.rs:1140
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:1135
+#: src/ui/send.rs:1141
 msgid "Server"
 msgstr "Serwer"
 

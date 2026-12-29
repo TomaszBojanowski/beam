@@ -1093,6 +1093,12 @@ fn explain(error: &Error, name: &str, payload: &Payload) -> (String, String) {
                 fill(&text, &[("file", name)]),
             )
         }
+        Error::NotSaved => (
+            gettext("Sending Failed"),
+            about(gettext(
+                "{device} couldn’t save the files. It may be out of space",
+            )),
+        ),
         Error::Unexpected(status) => {
             let text = gettext("{device} responded with the error {code}");
             let code = status.as_u16().to_string();

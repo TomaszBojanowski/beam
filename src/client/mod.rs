@@ -90,6 +90,8 @@ pub enum Error {
     TooManyRequests,
     PinRequired,
     WrongPin,
+    /// It could not save the file.
+    NotSaved,
     Unexpected(StatusCode),
     CancelledByUs,
     CancelledByReceiver,
@@ -365,6 +367,7 @@ async fn upload(
                 .await?;
             match response.status() {
                 StatusCode::OK => Ok(()),
+                StatusCode::INTERNAL_SERVER_ERROR => Err(Error::NotSaved),
                 status => Err(Error::Unexpected(status)),
             }
         };
