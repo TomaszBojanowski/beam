@@ -76,7 +76,7 @@ Or add the repository once and install from it:
     flatpak remote-add --user --if-not-exists bojanowski https://flatpak.bojanowski.me/bojanowski.flatpakrepo
     flatpak install --user bojanowski me.bojanowski.Beam
 
-You get updates with `flatpak update` or in GNOME Software; the GNOME runtime
+Updates come with `flatpak update` or in GNOME Software; the GNOME runtime
 comes from Flathub. If Beam is running in the background during an update, it
 switches to the new version by itself once its window is closed and nothing is
 being transferred. If you’ve received a text, it waits until you click “Done”.
