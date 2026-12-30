@@ -196,6 +196,11 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Teksty** (2026-12-29): kod 500 w trakcie przesyłania pliku mówi, że urządzenie nie mogło zapisać plików, a pomoc
   wymienia też zgodę na Androidzie.
 
+### Wydanie 0.6.5
+
+- **Luka GHSA-v9rf-3vmw-55xv w zbus** (poprawione 2026-12-29): zbus 6.9.0, używany przez `ashpd`, można było odciąć
+  od D-Bus albo obciążyć pamięć jedną nietypową wiadomością. Teraz jest 6.11.0, bez innych zmian w zależnościach.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
@@ -254,6 +259,7 @@ Wersja 0.6.1 (poprawka bezpieczeństwa: zbus 6.9.0) jest opublikowana 2026-12-27
 Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikowana 2026-12-28.
 Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-29.
 Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
+Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest przygotowana 2026-12-29.
 
 ### Wykrywanie i tożsamość urządzeń
 
