@@ -11,7 +11,7 @@
 #                           the metainfo;
 #   NAME[-dark][-pl].webp   the window alone, with transparent corners, for the
 #                           website, which draws the shadow itself.
-# And card.png and card-pl.png, two windows on one picture, for links to the
+# And og.png and og-pl.png, the icon, the name and the devices, for links to the
 # website.
 #
 # Needs gnome-shell 48 or newer (gdctl), ImageMagick, openssl and the build
@@ -180,8 +180,21 @@ for ui in en pl; do
     done
 done
 
+shadow() { # OPACITYxSIGMA+X+Y: arguments of magick, a shadow under the last picture
+    printf '%s\n' '(' +clone -background black -shadow "$1" ')' +swap -background none -layers merge
+}
+
 for ui in "" -pl; do
-    magick -size 1264x664 gradient:'#dcebfc-#b9d5f6' \
-        \( "$BEAM_OUT/devices$ui.webp" -resize x600 \) -geometry +144+32 -composite \
-        \( "$BEAM_OUT/request$ui.webp" -resize x600 \) -geometry +660+32 -composite "$BEAM_OUT/card$ui.png"
+    line="LocalSend-compatible\nfile sharing for GNOME"
+    [ -z "$ui" ] || line="Przesyłanie plików\nw GNOME, zgodne\nz LocalSend"
+    # The night sky of the website, with the glow of the lighthouse.
+    magick -define gradient:extent=ellipse -size 1200x630 xc:'#14233a' \
+        \( -size 900x640 radial-gradient:'rgba(26,95,180,0.4)-rgba(26,95,180,0)' \) -geometry -270-130 -composite \
+        \( -size 500x360 radial-gradient:'rgba(246,211,45,0.24)-rgba(246,211,45,0)' \) -geometry -70+10 -composite \
+        \( -background none "$repo/website/icon.svg" -resize 132x132 $(shadow 28x6+0+4) \) -geometry +60+142 -composite \
+        \( -background none -fill white -density 72 \
+            pango:"<span font='Adwaita Sans Ultra-Bold 72'>Beam</span>\n<span font='Adwaita Sans Semi-Bold 34'>$line</span>" \) \
+        -geometry +72+296 -composite \
+        \( "$BEAM_OUT/devices-dark$ui.webp" -resize x540 $(shadow 55x15+0+14) \) -gravity East -geometry +40+14 -composite \
+        -depth 8 -strip "$BEAM_OUT/og$ui.png"
 done
