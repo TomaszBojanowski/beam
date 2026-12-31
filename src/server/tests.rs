@@ -7,7 +7,7 @@
 use std::{
     collections::HashMap,
     fs::{self, FileTimes},
-    io::{Read, Write},
+    io::{self, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     sync::Arc,
@@ -15,7 +15,8 @@ use std::{
 };
 
 use async_channel::Receiver;
-use reqwest::StatusCode;
+use futures_util::{StreamExt, stream};
+use reqwest::{Body, StatusCode};
 use tokio::{sync::watch, task::JoinHandle, time};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
@@ -619,6 +620,45 @@ async fn cancelling_does_not_wait_for_a_sender_that_is_gone() {
 
     let ended = time::timeout(Duration::from_secs(2), done(&updates)).await;
     assert_eq!(ended.expect("it waits for the sender"), (0, false));
+}
+
+#[tokio::test]
+async fn closing_does_not_wait_for_a_sender_that_does_not_stop() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    // The receiver tells the sender about it.
+    let _ = sender.serve();
+    let events = receiver.serve();
+    let to = receiver.device();
+    let http = raw_client(&sender, &to);
+    let mut info = three_bytes("film.mov");
+    info.size = BIG;
+    let (session, updates, _) = offer(&http, &sender, &to, &events, info).await;
+    let endless = stream::repeat(()).then(async |()| {
+        time::sleep(Duration::from_millis(10)).await;
+        Ok::<_, io::Error>(vec![0; 1024])
+    });
+    let query = [
+        ("sessionId", session.session_id.as_str()),
+        ("fileId", "1"),
+        ("token", session.files["1"].as_str()),
+    ];
+    let upload = http
+        .post(url(&to, "upload"))
+        .query(&query)
+        .body(Body::wrap_stream(endless));
+    tokio::spawn(upload.send());
+    time::timeout(WAIT, updates.recv()).await.unwrap().unwrap();
+
+    receiver.client.transfers.close();
+    receiver.client.closing.cancel();
+
+    // The server has the other end of the events for as long as it runs.
+    let ended = async { while events.recv().await.is_ok() {} };
+    time::timeout(Duration::from_secs(2), ended)
+        .await
+        .expect("it waits for the sender");
+    assert_eq!(done(&updates).await, (0, false));
+    assert!(receiver.received_files().is_empty());
 }
 
 /// Sends the same files to several devices at once, as the window does.

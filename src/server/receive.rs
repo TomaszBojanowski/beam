@@ -231,9 +231,13 @@ async fn upload(
         Err(e) => {
             log::warn!("Could not receive {:?}: {e}", upload.file.info.file_name);
             // The sender may be still sending. If nobody read it, the connection would break before
-            // the answer arrives.
+            // the answer arrives. When Beam closes, that lasts only until the sender knows.
+            let transfers = receiver.client.transfers.clone();
             tokio::spawn(time::timeout(DRAIN_TIMEOUT, async move {
-                while let Some(Ok(_)) = body.next().await {}
+                tokio::select! {
+                    () = async { while let Some(Ok(_)) = body.next().await {} } => {}
+                    () = transfers.wait() => {}
+                }
             }));
             Err(match upload.outcome {
                 UploadOutcome::WrongChecksum => (
