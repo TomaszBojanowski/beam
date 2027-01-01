@@ -68,6 +68,15 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.7" date="2027-01-02">
+      <description>
+        <p>A fix for receiving files, and one permission fewer.</p>
+        <ul>
+          <li>If Beam has no access to the destination folder, for example because it was turned off in Flatseal, it no longer accepts files that would then be lost. It tells you what to do, and the sender sees that the files weren’t saved</li>
+          <li>Beam no longer asks for access to the graphics card, because it doesn’t need it</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.6" date="2027-01-01">
       <description>
         <p>Two fixes for closing Beam, and a library update.</p>

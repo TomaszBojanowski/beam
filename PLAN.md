@@ -41,7 +41,7 @@ Testy i odporność (pakiet 5 z audytu z 2026-12-20), zrobione 2026-12-20:
   Pomiar `build-aux/pomiar-lekkosci.py`, wydawniczy Flatpak w izolowanej sesji, 2 przebiegi, PSS:
   okno otwarte 126 MiB z Vulkanem i 51 MiB z Cairo, po zamknięciu okna 89 i 49 MiB, start w tle 41
   i 41 MiB. Cairo jest więc w obu manifestach (`--env=GSK_RENDERER=cairo`; inny renderer: `flatpak
-  override --user --env=GSK_RENDERER=vulkan me.bojanowski.Beam`).
+  override --user --device=dri --env=GSK_RENDERER=vulkan me.bojanowski.Beam`).
 
 Nowe funkcje, zrobione 2026-12-21:
 
@@ -212,12 +212,30 @@ Po przeglądzie kodu (2026-12-22), zrobione:
   okna (flatpak/xdg-desktop-portal#2164). Teraz Beam przy zamykaniu bez okna uruchamia przez portal Flatpaka pusty
   proces (`background::leave_list`) i znika z listy po około 5 s. Obejście trzeba usunąć, gdy portal poprawi #2164.
 
+### Wydanie 0.6.7
+
+- **Brak dostępu do folderu zapisu** (poprawione 2027-01-02): gdy Beam nie miał dostępu do folderu, na przykład po
+  wyłączeniu go we Flatsealu, zapisywał pliki w pustym folderze wewnątrz piaskownicy i mówił „Odebrano”, a pliki
+  znikały z zamknięciem programu. Teraz przed pytaniem o zgodę sprawdza, gdzie folder leży (`files::can_save`), nie
+  przyjmuje plików, odpowiada nadawcy kodem 500 i pokazuje „Nie można zapisać plików” z przyciskiem „Preferencje”.
+  To samo dotyczy folderu tylko do odczytu i takiego, którego nie ma na komputerze. Teksty dochodzą dalej.
+- **Bez uprawnienia `dri`** (2027-01-02): Cairo nie używa karty graficznej. Okno, wysyłanie, odbieranie i miniatury
+  działają bez niego w Waylandzie i w X11.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
   ARM. Do tego czasu strona i README nie wspominają o telefonach z Linuksem.
-- Sprawdzić wymagania Flathuba i GNOME Circle, także zasady dotyczące kodu pisanego z pomocą AI,
-  i przygotować listę braków. Bez zgłaszania.
+- Sprawdzić wymagania GNOME Circle. Bez zgłaszania.
+
+### Przed Flathubem (sprawdzone 2027-01-01, zgłoszenie odłożone)
+
+- Wiek projektu i użytkownicy.
+- HTTPS na bojanowski.me.
+- Manifest napisany przez Tomasza.
+- Decyzja o `--socket=pulseaudio`.
+- Budowa na ARM.
+- Próba na KDE.
 
 ### Może kiedyś (bez obietnic)
 
@@ -272,6 +290,7 @@ Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 202
 Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
 Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest opublikowana 2027-01-01.
+Wersja 0.6.7 (brak dostępu do folderu zapisu, bez uprawnienia `dri`) jest przygotowana.
 
 ### Wykrywanie i tożsamość urządzeń
 
