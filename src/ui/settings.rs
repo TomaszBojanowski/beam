@@ -17,6 +17,7 @@ use gtk::{gio, glib, glib::clone};
 use super::{Ui, add_quit_shortcut, star_button};
 use crate::{
     background,
+    server::can_save,
     settings::{self, QuickSave, Settings},
 };
 
@@ -204,7 +205,7 @@ impl Ui {
             return;
         };
         match folder.path() {
-            Some(path) if is_writable(&folder) => {
+            Some(path) if can_save(&path) => {
                 row.set_subtitle(&describe_path(&path));
                 self.change_settings(&dialog, |settings| settings.folder = Some(path));
             }
@@ -307,17 +308,6 @@ impl Ui {
 
 fn toast(dialog: &adw::PreferencesDialog, message: &str) {
     dialog.add_toast(adw::Toast::new(message));
-}
-
-fn is_writable(folder: &gio::File) -> bool {
-    let attribute = gio::FILE_ATTRIBUTE_ACCESS_CAN_WRITE;
-    folder
-        .query_info(
-            attribute,
-            gio::FileQueryInfoFlags::NONE,
-            gio::Cancellable::NONE,
-        )
-        .is_ok_and(|info| info.boolean(attribute))
 }
 
 /// The path for the user to read, with "~" for the home directory.

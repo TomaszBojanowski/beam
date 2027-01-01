@@ -7,6 +7,8 @@ mod receive;
 #[cfg(test)]
 mod tests;
 
+pub use files::can_save;
+
 use std::{
     io,
     net::{Ipv4Addr, SocketAddr, TcpListener},

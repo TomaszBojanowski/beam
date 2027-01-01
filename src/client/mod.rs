@@ -213,6 +213,7 @@ impl Client {
             StatusCode::UNAUTHORIZED => return Err(Error::PinRequired),
             StatusCode::CONFLICT => return Err(Error::Busy),
             StatusCode::TOO_MANY_REQUESTS => return Err(Error::TooManyRequests),
+            StatusCode::INTERNAL_SERVER_ERROR => return Err(Error::NotSaved),
             status => return Err(Error::Unexpected(status)),
         };
         if session.files.is_empty() {

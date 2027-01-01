@@ -63,6 +63,11 @@ const MAX_UNREAD_TEXTS: usize = 20;
 type Error = (StatusCode, &'static str);
 
 const REJECTED: Error = (StatusCode::FORBIDDEN, "Rejected");
+/// What the protocol has for files that could not be saved.
+const NOT_SAVED: Error = (
+    StatusCode::INTERNAL_SERVER_ERROR,
+    "Unknown error by receiver",
+);
 
 pub fn routes(events: Sender<Event>, folder: watch::Receiver<PathBuf>, client: Client) -> Router {
     Router::new()
@@ -99,7 +104,7 @@ enum Session {
         ip: IpAddr,
         request: oneshot::Sender<()>,
     },
-    Active(Incoming),
+    Active(Box<Incoming>),
 }
 
 struct Incoming {
@@ -179,6 +184,17 @@ async fn prepare(
     }
 
     let cancelled = receiver.reserve(peer.ip())?;
+    let folder = receiver.folder.borrow().clone();
+    if !files::can_save(&folder) {
+        log::warn!("Rejected files from {}: no access to {folder:?}", peer.ip());
+        let files = request.files.len();
+        receiver.report(Event::NoAccess {
+            files,
+            folder,
+            place: cancelled,
+        });
+        return Err(NOT_SAVED);
+    }
     let device = Device {
         info: request.info,
         ip: peer.ip(),
@@ -244,10 +260,7 @@ async fn upload(
                     StatusCode::UNPROCESSABLE_ENTITY,
                     "Checksum mismatch (sha256)",
                 ),
-                _ => (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "Unknown error by receiver",
-                ),
+                _ => NOT_SAVED,
             })
         }
     }
@@ -366,7 +379,7 @@ impl ReceiveState {
                 .map(|(file_id, file)| (file_id.clone(), file.token.clone()))
                 .collect(),
         };
-        *self.session() = Some(Session::Active(Incoming {
+        *self.session() = Some(Session::Active(Box::new(Incoming {
             id,
             ip,
             destination: Arc::new(Destination::new(self.folder.borrow().clone(), folder)),
@@ -380,7 +393,7 @@ impl ReceiveState {
             bytes,
             received: 0,
             pace: Pace::default(),
-        }));
+        })));
         response
     }
 

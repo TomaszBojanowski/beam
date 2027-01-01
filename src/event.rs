@@ -45,6 +45,13 @@ pub enum Event {
         place: OwnedSemaphorePermit,
     },
     Request(Request),
+    /// Files were turned away, as they could not be saved in this folder.
+    NoAccess {
+        files: usize,
+        folder: PathBuf,
+        /// No other device can ask until this is dropped.
+        place: oneshot::Receiver<()>,
+    },
 }
 
 /// A device wants to send files.
@@ -84,4 +91,6 @@ pub enum Problem {
     NoSpace,
     /// It is impossible to save in this folder, for example because its disk is disconnected.
     Folder(PathBuf),
+    /// Beam has no access to this folder, so it has not accepted any files.
+    NoAccess(PathBuf),
 }

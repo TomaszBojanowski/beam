@@ -6,9 +6,10 @@
 
 use std::{
     collections::HashMap,
-    fs::{self, FileTimes},
+    fs::{self, FileTimes, Permissions},
     io::{self, Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
+    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant, UNIX_EPOCH},
@@ -451,6 +452,45 @@ async fn the_sender_knows_that_a_file_could_not_be_saved() {
         assert!(matches!(sent.problem, Some(Error::NotSaved)));
         assert_eq!(done(&updates).await, (0, true));
     }
+}
+
+#[tokio::test]
+async fn files_are_turned_away_without_access_to_the_folder() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let folder = receiver.received();
+    fs::create_dir(&folder).unwrap();
+    let path = sender.file("film.mov", 1000);
+    let send = || {
+        let paths = std::slice::from_ref(&path);
+        sender
+            .send(receiver.device(), paths, CancellationToken::new())
+            .0
+    };
+
+    fs::set_permissions(&folder, Permissions::from_mode(0o555)).unwrap();
+    // The sender knows why, and can try again.
+    for _ in 0..2 {
+        assert!(matches!(finished(send()).await, Err(Error::NotSaved)));
+        // The window does not ask, and says where the files could not go.
+        let event = events.try_recv().unwrap();
+        // Until then there is no place for the next request, so they do not pile up.
+        assert!(matches!(finished(send()).await, Err(Error::Busy)));
+        let Event::NoAccess {
+            files: 1, folder, ..
+        } = event
+        else {
+            panic!("not about the folder");
+        };
+        assert_eq!(folder, receiver.received());
+    }
+    assert!(events.is_empty());
+
+    fs::set_permissions(&folder, Permissions::from_mode(0o755)).unwrap();
+    let sending = send();
+    accept(request(&events).await);
+    assert_eq!(finished(sending).await.unwrap().saved, 1);
+    assert_eq!(receiver.received_files(), ["film.mov"]);
 }
 
 #[tokio::test]

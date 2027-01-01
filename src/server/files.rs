@@ -7,14 +7,17 @@ use std::{
     ffi::{CString, OsString},
     fs::{self, File, FileTimes, OpenOptions},
     io,
-    os::{fd::IntoRawFd, unix::ffi::OsStrExt},
+    os::{
+        fd::{AsRawFd, IntoRawFd},
+        unix::ffi::OsStrExt,
+    },
     path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use gettextrs::gettext;
-use gtk::glib;
+use gtk::{gio, glib, prelude::*};
 
 use crate::protocol::FileMetadata;
 
@@ -120,6 +123,62 @@ impl Destination {
             let _ = fs::remove_dir(folder);
         }
     }
+}
+
+/// Whether files can be saved in the folder, and stay there. A missing one gets created, so then it
+/// depends on the nearest one that is there.
+pub fn can_save(folder: &Path) -> bool {
+    folder
+        .ancestors()
+        .find(|folder| folder.exists())
+        .is_some_and(|folder| is_writable(folder) && !is_only_in_sandbox(folder))
+}
+
+fn is_writable(folder: &Path) -> bool {
+    let attribute = gio::FILE_ATTRIBUTE_ACCESS_CAN_WRITE;
+    gio::File::for_path(folder)
+        .query_info(
+            attribute,
+            gio::FileQueryInfoFlags::NONE,
+            gio::Cancellable::NONE,
+        )
+        .is_ok_and(|info| info.boolean(attribute))
+}
+
+/// Flatpak puts an empty folder in place of one that Beam has no access to. Saving there works, but
+/// nobody else sees the files, and they are gone when Beam closes.
+fn is_only_in_sandbox(folder: &Path) -> bool {
+    if !Path::new("/.flatpak-info").exists() {
+        return false;
+    }
+    match mount(folder) {
+        Ok(mount) => is_made_by_sandbox(&mount),
+        Err(e) => {
+            log::warn!("Could not check where {folder:?} is: {e}");
+            false
+        }
+    }
+}
+
+/// The line of /proc/self/mountinfo about the mount that the folder is in.
+fn mount(folder: &Path) -> io::Result<String> {
+    let folder = File::open(folder)?;
+    let info = fs::read_to_string(format!("/proc/self/fdinfo/{}", folder.as_raw_fd()))?;
+    let id = info.lines().find_map(|line| line.strip_prefix("mnt_id:"));
+    let id = id.map(str::trim);
+    fs::read_to_string("/proc/self/mountinfo")?
+        .lines()
+        .find(|line| line.split(' ').next() == id)
+        .map(String::from)
+        .ok_or_else(|| io::ErrorKind::NotFound.into())
+}
+
+/// The sandbox keeps its own folders in memory. So can the computer, but its mounts have a master
+/// outside. Of those, only the temporary folders that Flatpak makes for the app are not for files.
+fn is_made_by_sandbox(mount: &str) -> bool {
+    mount.split_once(" - ").is_some_and(|(place, disk)| {
+        disk.starts_with("tmpfs ") && (!place.contains(" master:") || place.contains("/.flatpak/"))
+    })
 }
 
 /// A disk on the network may report only now that it has no space. Dropping the file would ignore it.
@@ -536,6 +595,29 @@ mod tests {
             File::from_raw_fd(descriptor)
         };
         assert_eq!(close(file).unwrap_err().raw_os_error(), Some(libc::EBADF));
+    }
+
+    #[test]
+    fn folders_that_are_only_in_the_sandbox() {
+        // From Flatpak 1.18.6 without access to ~/Pobrane, then also with access to the rest of the
+        // home, and where the portal of documents should be, but has not started.
+        for mount in [
+            "1587 845 0:107 /newroot / rw,nosuid,nodev,relatime - tmpfs tmpfs rw,seclabel,uid=1000",
+            "1686 1683 0:139 / /home/x/Pobrane rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755",
+            "1668 1587 0:87 /1000/.flatpak/me.bojanowski.Beam/xdg-run /run/user/1000 rw,nosuid,nodev \
+             master:608 - tmpfs tmpfs rw,seclabel,size=65536k,mode=755",
+        ] {
+            assert!(is_made_by_sandbox(mount), "{mount}");
+        }
+        // With access, on a disk and in memory, and a folder chosen in the portal.
+        for mount in [
+            "1684 1587 0:38 /home/x/Pobrane /home/x/Pobrane rw,relatime master:1 - btrfs /dev/sda3 rw",
+            "1684 1587 0:101 / /home/x/Pobrane rw,nosuid,nodev,relatime master:618 - tmpfs tmpfs rw",
+            "1690 1668 0:90 / /run/user/1000/doc rw,nosuid,nodev master:700 - fuse.portal portal rw",
+        ] {
+            assert!(!is_made_by_sandbox(mount), "{mount}");
+        }
+        assert!(mount(&std::env::temp_dir()).is_ok());
     }
 
     #[test]

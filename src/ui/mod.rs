@@ -295,6 +295,20 @@ impl Ui {
                         ui.release_window(false);
                     });
                 }
+                Event::NoAccess {
+                    files,
+                    folder,
+                    place,
+                } => {
+                    let ui = self.clone();
+                    glib::spawn_future_local(async move {
+                        let window = ui.window();
+                        window.show_received();
+                        window.receive.clone().refuse(files, folder).await;
+                        drop(place);
+                        ui.release_window(false);
+                    });
+                }
             }
         }
     }

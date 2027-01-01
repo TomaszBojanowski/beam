@@ -76,6 +76,9 @@ case ${1:-} in
     echo 48 > /proc/sys/user/max_inotify_instances
     echo 8192 > /proc/sys/user/max_inotify_watches
 
+    # As on a computer with systemd. Beam in Flatpak knows by it what comes from outside its sandbox.
+    mount --make-rshared /
+
     ip link set lo up
     ip link add lan0 type dummy
     ip addr add 10.9.0.1/24 dev lan0

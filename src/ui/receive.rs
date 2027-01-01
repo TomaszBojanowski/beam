@@ -81,6 +81,8 @@ impl Outcome {
             )
         } else if self.cancelled {
             ("process-stop-symbolic", gettext("Receiving Interrupted"))
+        } else if matches!(self.problem, Some(Problem::NoAccess(_))) {
+            ("dialog-error-symbolic", gettext("Cannot Save Files"))
         } else {
             ("dialog-error-symbolic", gettext("Transfer Interrupted"))
         }
@@ -115,6 +117,12 @@ impl Outcome {
             Problem::NoSpace => gettext("There is not enough space on the disk"),
             Problem::Folder(path) => fill(
                 &gettext("Files cannot be saved in {path}"),
+                &[("path", &describe_path(path))],
+            ),
+            Problem::NoAccess(path) => fill(
+                &gettext(
+                    "Beam has no access to {path}. Choose a destination folder in Preferences",
+                ),
                 &[("path", &describe_path(path))],
             ),
         })
@@ -411,6 +419,33 @@ impl Receive {
             Some(file) if !notifications::is_seen(&self.app) => thumbnail::of(file).await,
             _ => None,
         };
+        self.finish(transfer, outcome, file, photo).await;
+    }
+
+    /// Says that files were turned away, as Beam has no access to the folder for them.
+    pub async fn refuse(self: Rc<Self>, files: usize, folder: PathBuf) {
+        let transfer = NEXT_TRANSFER.fetch_add(1, Ordering::Relaxed);
+        if !self.make_way(transfer).await {
+            return;
+        }
+        let outcome = Outcome {
+            saved: 0,
+            files,
+            cancelled: false,
+            folder: None,
+            problem: Some(Problem::NoAccess(folder)),
+        };
+        self.finish(transfer, outcome, None, None).await;
+    }
+
+    /// Shows how the transfer has ended, on a page and in a notification.
+    async fn finish(
+        self: &Rc<Self>,
+        transfer: u32,
+        outcome: Outcome,
+        file: Option<PathBuf>,
+        photo: Option<gio::BytesIcon>,
+    ) {
         self.pages.settled().await;
         // Another transfer may have taken the place of this one.
         if self.transfer.get() != transfer {
@@ -721,6 +756,9 @@ impl Receive {
                     open.set_action_target_value(Some(&notifications::target(folder)));
                     open.set_action_name(Some("app.open-folder"));
                 }
+                let settings = suggested_button(&gettext("Preferences"));
+                settings.set_visible(matches!(outcome.problem, Some(Problem::NoAccess(_))));
+                settings.set_action_name(Some("app.settings"));
                 let (icon, title) = outcome.describe();
                 status_page(
                     Some(icon),
@@ -730,7 +768,7 @@ impl Receive {
                         outcome.describe_problem(),
                         outcome.describe_folder(),
                     ]),
-                    &[open.upcast_ref(), done.upcast_ref()],
+                    &[open.upcast_ref(), settings.upcast_ref(), done.upcast_ref()],
                 )
             }
         };
@@ -845,6 +883,10 @@ mod tests {
         assert_eq!(
             describe(0, 1, true, None),
             expected("Receiving Interrupted", "No files were received")
+        );
+        assert_eq!(
+            describe(0, 2, false, Some(Problem::NoAccess("/folder".into()))),
+            expected("Cannot Save Files", "2 files were not received")
         );
     }
 
