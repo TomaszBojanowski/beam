@@ -201,6 +201,12 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Luka GHSA-v9rf-3vmw-55xv w zbus** (poprawione 2026-12-29): zbus 6.9.0, używany przez `ashpd`, można było odciąć
   od D-Bus albo obciążyć pamięć jedną nietypową wiadomością. Teraz jest 6.11.0, bez innych zmian w zależnościach.
 
+### Czeka na następne wydanie
+
+- **Zamykanie w trakcie odbioru** (poprawione 2026-12-31): od 0.6.4 nadawca, który po anulowaniu dalej wysyłał plik,
+  opóźniał zamknięcie Beama o 5 s. Teraz trwa to 0,05 s. Oficjalny LocalSend przerywa od razu, więc z nim nie było
+  tego opóźnienia.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
