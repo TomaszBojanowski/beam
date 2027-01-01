@@ -222,6 +222,14 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Bez uprawnienia `dri`** (2027-01-02): Cairo nie używa karty graficznej. Okno, wysyłanie, odbieranie i miniatury
   działają bez niego w Waylandzie i w X11.
 
+### Na później (zapisane 2027-01-02)
+
+- Gdy folder Pobrane nie istnieje, komunikat o braku dostępu pokazuje `~` zamiast nazwy folderu.
+- W polskim komunikacie „Wybierz folder zapisu w Preferencjach” dać twardą spację po „w”, żeby nie zostawało na
+  końcu wiersza. Przejrzeć przy okazji podobne miejsca.
+- Pamięć rośnie przy zasypywaniu prośbami: w tle o ok. 45 MiB po 1270 prośbach, a 3 s później jeszcze nie spadła.
+  Sprawdzić, czy wraca do normy, i rozważyć limit.
+
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
 - **Pakiet Flatpak dla ARM (aarch64):** repozytorium ma Beam tylko dla x86_64, a telefony z Linuksem mają zwykle
@@ -290,7 +298,7 @@ Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 202
 Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
 Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest opublikowana 2027-01-01.
-Wersja 0.6.7 (brak dostępu do folderu zapisu, bez uprawnienia `dri`) jest przygotowana.
+Wersja 0.6.7 (brak dostępu do folderu zapisu, bez uprawnienia `dri`) jest opublikowana 2027-01-02.
 
 ### Wykrywanie i tożsamość urządzeń
 
