@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 02:49+0100\n"
+"POT-Creation-Date: 2027-01-01 02:59+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -111,31 +111,29 @@ msgid "Received files stay in the history"
 msgstr "Odebrane pliki zostają w historii"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:73
-msgid "A library update with a security fix, and two fixes for closing Beam."
-msgstr ""
-"Aktualizacja biblioteki z poprawką bezpieczeństwa i dwie poprawki zamykania "
-"programu."
+msgid "Two fixes for closing Beam, and a library update."
+msgstr "Dwie poprawki zamykania Beama i aktualizacja biblioteki."
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:75
 msgid ""
-"The zbus library is updated to 6.12.0, which fixes the GHSA-jpqc-cvpm-8cx4 "
-"vulnerability (Beam wasn’t affected)"
-msgstr ""
-"Biblioteka zbus jest zaktualizowana do wersji 6.12.0, co usuwa lukę GHSA-"
-"jpqc-cvpm-8cx4 (Beam nie był na nią podatny)"
-
-#: data/me.bojanowski.Beam.metainfo.xml.in:76
-msgid ""
 "After you close Beam from the list of background apps in GNOME, it "
-"disappears from the list by itself within a few seconds"
+"disappears from the list within a few seconds"
 msgstr ""
-"Po zamknięciu z listy aplikacji w tle w GNOME Beam sam znika z niej w ciągu "
+"Po zamknięciu z listy aplikacji w tle w GNOME Beam znika z niej w ciągu "
 "kilku sekund"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:77
+#: data/me.bojanowski.Beam.metainfo.xml.in:76
 msgid "Beam closes right away even if another device keeps sending it a file"
 msgstr ""
 "Beam zamyka się od razu nawet wtedy, gdy inne urządzenie dalej wysyła mu plik"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:77
+msgid ""
+"The zbus library is updated to 6.12.0, with a security fix for a problem "
+"that didn’t affect Beam"
+msgstr ""
+"Biblioteka zbus jest zaktualizowana do wersji 6.12.0 z poprawką "
+"bezpieczeństwa problemu, który nie dotyczył Beama"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:83
 #: data/me.bojanowski.Beam.metainfo.xml.in:123
