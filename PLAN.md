@@ -201,8 +201,10 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Luka GHSA-v9rf-3vmw-55xv w zbus** (poprawione 2026-12-29): zbus 6.9.0, używany przez `ashpd`, można było odciąć
   od D-Bus albo obciążyć pamięć jedną nietypową wiadomością. Teraz jest 6.11.0, bez innych zmian w zależnościach.
 
-### Czeka na następne wydanie
+### Wydanie 0.6.6
 
+- **Luka GHSA-jpqc-cvpm-8cx4 w zbus** (poprawione 2027-01-01): program, który wystawia usługę D-Bus przez zbus, mógł
+  przestać odpowiadać. Beam żadnej takiej usługi nie wystawia, więc go to nie dotyczyło. Jest 6.12.0 zamiast 6.11.0.
 - **Zamykanie w trakcie odbioru** (poprawione 2026-12-31): od 0.6.4 nadawca, który po anulowaniu dalej wysyłał plik,
   opóźniał zamknięcie Beama o 5 s. Teraz trwa to 0,05 s. Oficjalny LocalSend przerywa od razu, więc z nim nie było
   tego opóźnienia.
@@ -269,6 +271,7 @@ Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikow
 Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-29.
 Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
+Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest przygotowana 2027-01-01.
 
 ### Wykrywanie i tożsamość urządzeń
 

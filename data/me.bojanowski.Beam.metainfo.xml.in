@@ -68,6 +68,16 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.6" date="2027-01-01">
+      <description>
+        <p>A library update with a security fix, and two fixes for closing Beam.</p>
+        <ul>
+          <li>The zbus library is updated to 6.12.0, which fixes the GHSA-jpqc-cvpm-8cx4 vulnerability (Beam wasn’t affected)</li>
+          <li>After you close Beam from the list of background apps in GNOME, it disappears from the list by itself within a few seconds</li>
+          <li>Beam closes right away even if another device keeps sending it a file</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.5" date="2026-12-29">
       <description>
         <p>A security fix, with no new features.</p>
