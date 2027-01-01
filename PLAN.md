@@ -206,6 +206,9 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Zamykanie w trakcie odbioru** (poprawione 2026-12-31): od 0.6.4 nadawca, który po anulowaniu dalej wysyłał plik,
   opóźniał zamknięcie Beama o 5 s. Teraz trwa to 0,05 s. Oficjalny LocalSend przerywa od razu, więc z nim nie było
   tego opóźnienia.
+- **Lista „Aplikacje w tle”** (2027-01-01): zamknięty Beam zostawał na niej, bo portal nie zauważa końca programu bez
+  okna (flatpak/xdg-desktop-portal#2164). Teraz Beam przy zamykaniu bez okna uruchamia przez portal Flatpaka pusty
+  proces (`background::leave_list`) i znika z listy po około 5 s. Obejście trzeba usunąć, gdy portal poprawi #2164.
 
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
