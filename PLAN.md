@@ -447,6 +447,10 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
   powiadomienia otwiera okno na stronie wyniku. Jest zwykłe: przycisk pojawia się pod kursorem. Pilna
   jest tylko prośba o odbiór, bo na nią jest minuta; pilne powiadomienia GNOME pokazuje także w trybie
   „Nie przeszkadzać” i zostawia na ekranie.
+- **Niewyjaśnione: okno raz nie otworzyło się z tła** (2027-01-01). W sesji testowej Beam działał w tle, a drugie
+  uruchomienie nie pokazało okna przez 25 s. W logach nie ma błędu, ale próba nie zapisała, czy prośba o okno dotarła do
+  Beama. W kodzie okno jest pokazywane zawsze. 165 następnych otwarć się udało, także przy wyczerpanym limicie inotify
+  i przy startach innych sesji obok. Jeśli to się powtórzy, trzeba od razu zapisać stos Beama (`gdb -batch -ex bt`).
 
 ### Testy a sesja użytkownika
 
