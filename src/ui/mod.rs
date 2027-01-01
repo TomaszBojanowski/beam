@@ -27,7 +27,7 @@ use gettextrs::{gettext, ngettext};
 use gtk::{gdk, gio, glib, glib::clone};
 
 use crate::{
-    config,
+    background, config,
     event::{Device, Event},
     i18n::{fill, number},
     memory,
@@ -209,7 +209,14 @@ impl Ui {
                     }
                 });
             }
-            _ => quit_now(&self.app),
+            window => {
+                if window.is_none_or(|window| !window.widget.is_visible())
+                    && let Some(bus) = self.app.dbus_connection()
+                {
+                    background::leave_list(&bus);
+                }
+                quit_now(&self.app);
+            }
         }
     }
 

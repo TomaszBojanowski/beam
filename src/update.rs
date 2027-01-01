@@ -58,33 +58,38 @@ pub fn restarts() -> bool {
 /// Starts the new version. Has to be the last thing Beam does, as only one Beam can have its name
 /// on the bus and the port.
 pub fn start_new_version() {
-    let started =
-        gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).and_then(|bus| {
-            bus.call_sync(
-                Some("org.freedesktop.portal.Flatpak"),
-                "/org/freedesktop/portal/Flatpak",
-                "org.freedesktop.portal.Flatpak",
-                "Spawn",
-                Some(&command()),
-                None,
-                gio::DBusCallFlags::NONE,
-                -1,
-                gio::Cancellable::NONE,
-            )
-        });
+    match gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE) {
+        Ok(bus) => spawn(&bus, &[b"beam\0", b"--gapplication-service\0"], -1),
+        Err(e) => log::error!("Could not start the new version: {e}"),
+    }
+}
+
+/// Starts a command in a new sandbox of Beam. Waits for that at most `timeout` milliseconds, or as
+/// long as D-Bus does by default when it is -1.
+pub fn spawn(bus: &gio::DBusConnection, command: &[&[u8]], timeout: i32) {
+    let started = bus.call_sync(
+        Some("org.freedesktop.portal.Flatpak"),
+        "/org/freedesktop/portal/Flatpak",
+        "org.freedesktop.portal.Flatpak",
+        "Spawn",
+        Some(&parameters(command)),
+        None,
+        gio::DBusCallFlags::NONE,
+        timeout,
+        gio::Cancellable::NONE,
+    );
     if let Err(e) = started {
-        log::error!("Could not start the new version: {e}");
+        log::error!("Flatpak could not start the command: {e}");
     }
 }
 
 /// The parameters of Spawn: the folder, the command, files, variables, flags and options.
-fn command() -> glib::Variant {
+fn parameters(command: &[&[u8]]) -> glib::Variant {
     // Strings of bytes end with a zero there.
-    let command: [&[u8]; 2] = [b"beam\0", b"--gapplication-service\0"];
     let folder: &[u8] = b"/\0";
     glib::Variant::tuple_from_iter([
         folder.to_variant(),
-        command.as_slice().to_variant(),
+        command.to_variant(),
         HashMap::<u32, Handle>::new().to_variant(),
         HashMap::<String, String>::new().to_variant(),
         LATEST_VERSION.to_variant(),
@@ -100,7 +105,10 @@ mod tests {
 
     #[test]
     fn the_command_has_the_types_of_the_portal() {
-        assert_eq!(command().type_().as_str(), "(ayaaya{uh}a{ss}ua{sv})");
+        assert_eq!(
+            parameters(&[b"beam\0"]).type_().as_str(),
+            "(ayaaya{uh}a{ss}ua{sv})"
+        );
     }
 
     #[test]
