@@ -271,7 +271,7 @@ Wersja 0.6.2 (mniej pamięci, limit tekstów, szybsze anulowanie) jest opublikow
 Wersja 0.6.3 (spacje w nazwach i czytelniejsze komunikaty) jest opublikowana 2026-12-29.
 Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
-Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest przygotowana 2027-01-01.
+Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest opublikowana 2027-01-01.
 
 ### Wykrywanie i tożsamość urządzeń
 
