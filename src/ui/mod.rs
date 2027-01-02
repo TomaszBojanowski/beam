@@ -44,6 +44,10 @@ use window::Window;
 type Devices = Rc<RefCell<Vec<Device>>>;
 
 const RELEASE_DELAY: Duration = Duration::from_secs(5);
+/// How long a message that files cannot be saved keeps the next one away. Another device can try
+/// many times a second, and each message is a notification and a page that stays in memory for the
+/// same reason as in `release_window_later`.
+const NO_ACCESS_DELAY: Duration = Duration::from_secs(1);
 
 /// Everything that has to be kept without the window. Beam may run in the background for weeks, so
 /// the window exists only when it is needed.
@@ -339,6 +343,7 @@ impl Ui {
                         let window = ui.window();
                         window.show_received();
                         window.receive.clone().refuse(files, folder).await;
+                        glib::timeout_future(NO_ACCESS_DELAY).await;
                         drop(place);
                         ui.release_window_later();
                     });
