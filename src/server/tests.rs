@@ -373,6 +373,29 @@ async fn a_device_is_found_by_its_address() {
 }
 
 #[tokio::test]
+async fn a_device_with_a_huge_name_is_not_kept() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    let to = receiver.device();
+    let client = raw_client(&sender, &to);
+    let register = async |alias: String| {
+        let info = DeviceInfo {
+            alias,
+            ..sender.own.borrow().clone()
+        };
+        let request = client.post(url(&to, "register")).json(&info);
+        request.send().await.unwrap().status()
+    };
+    assert_eq!(
+        register("a".repeat(1_000_000)).await,
+        StatusCode::PAYLOAD_TOO_LARGE
+    );
+    assert!(events.is_empty());
+    assert_eq!(register("Sender".into()).await, StatusCode::OK);
+    assert!(matches!(events.try_recv(), Ok(Event::Found(_))));
+}
+
+#[tokio::test]
 async fn a_device_that_lies_who_it_is_is_not_found() {
     let (sender, receiver, other) = (
         Side::new("Sender"),
@@ -807,6 +830,11 @@ async fn a_silent_device_is_disconnected() {
         b"GET /api/localsend/v2/info HTTP/1.1\r\nHost: localhost\r\n\r\n",
         // In the middle of one.
         b"POST /api/localsend/v2/prepare-upload HTTP/1.1\r\nHost: loc",
+        // In the middle of its body.
+        b"POST /api/localsend/v2/prepare-upload HTTP/1.1\r\nHost: localhost\r\n\
+            Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
+        b"POST /api/localsend/v2/register HTTP/1.1\r\nHost: localhost\r\n\
+            Content-Type: application/json\r\nContent-Length: 1000\r\n\r\n{",
         // HTTP/2.
         b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n",
     ]

@@ -15,7 +15,7 @@ use async_channel::Sender;
 use axum::{
     Extension, Json, Router,
     body::{Body, BodyDataStream},
-    extract::{ConnectInfo, DefaultBodyLimit, Query, State, rejection::JsonRejection},
+    extract::{ConnectInfo, DefaultBodyLimit, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::post,
@@ -33,6 +33,7 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::{
+    TimelyJson,
     files::{self, Destination, Partial, common_folder},
     is_genuine,
 };
@@ -138,7 +139,7 @@ async fn prepare_upload(
     State(receiver): State<ReceiveState>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Extension(tls): Extension<Arc<TlsInfo>>,
-    request: Result<Json<PrepareUploadRequest>, JsonRejection>,
+    request: Result<TimelyJson<PrepareUploadRequest>, Response>,
 ) -> Result<Response, Error> {
     let response = prepare(receiver, peer, tls, request).await;
     // The request can be up to 64 MiB, also from a device that is turned away. Of it, only what an
@@ -151,10 +152,10 @@ async fn prepare(
     receiver: ReceiveState,
     peer: SocketAddr,
     tls: Arc<TlsInfo>,
-    request: Result<Json<PrepareUploadRequest>, JsonRejection>,
+    request: Result<TimelyJson<PrepareUploadRequest>, Response>,
 ) -> Result<Response, Error> {
     let request = match request {
-        Ok(Json(request)) if !request.files.is_empty() => request,
+        Ok(TimelyJson(request)) if !request.files.is_empty() => request,
         _ => return Err((StatusCode::BAD_REQUEST, "Invalid body")),
     };
     log::debug!(
