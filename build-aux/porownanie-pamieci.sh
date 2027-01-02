@@ -4,9 +4,9 @@
 # The memory of Beam and of the LocalSend app, as the website compares them:
 # both installed from Flatpak, each app alone in a fresh private GNOME session
 # (sesja.sh), measured by pomiar-lekkosci.py for SECONDS (300 by default):
-# started in the background without a window, and with its window open. Each
-# run has a session of its own, the apps one after another, never at the same
-# time.
+# started in the background without a window, with its window open, and back in
+# the background after closing the window. Each run has a session of its own,
+# the apps one after another, never at the same time.
 #
 # The apps come from the Flatpak installation of the user, which the session
 # can only read; with --beam-from, Beam comes from another installation, for
@@ -42,6 +42,12 @@ if [ "${1:-}" = app ]; then
     [ "$state" = background ] || background=
     flatpak run "$id" $background > /tmp/app.log 2>&1 &
     sleep 10
+    if [ "$state" = closed ]; then
+        windows() { gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell -m org.gnome.Shell.Eval "global.get_window_actors()$1"; }
+        windows '.forEach(w => w.meta_window.delete(global.get_current_time()))' > /dev/null
+        sleep 10
+        windows .length | grep -q "'0'" || { echo "The window did not close" >&2; exit 1; }
+    fi
     # The session has processes of its own, so there is only this one.
     pid=$(pgrep -x "$name" | head -1)
     version=$(LC_ALL=C flatpak info "$id" | sed -n 's/^ *Version: //p')
@@ -57,7 +63,7 @@ if [ "${1:-}" = --beam-from ]; then
 fi
 runs=${1:-2} seconds=${2:-300}
 for run in $(seq "$runs"); do
-    for state in background window; do
+    for state in background window closed; do
         for app in beam localsend; do
             running=$(flatpak ps --columns=application)
             if [ -n "$running" ]; then
