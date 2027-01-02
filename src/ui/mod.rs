@@ -19,6 +19,7 @@ use std::{
     cell::{Cell, RefCell},
     io,
     rc::Rc,
+    time::Duration,
 };
 
 use adw::prelude::*;
@@ -42,6 +43,8 @@ use window::Window;
 /// Devices that have been found, in this order.
 type Devices = Rc<RefCell<Vec<Device>>>;
 
+const RELEASE_DELAY: Duration = Duration::from_secs(5);
+
 /// Everything that has to be kept without the window. Beam may run in the background for weeks, so
 /// the window exists only when it is needed.
 pub struct Ui {
@@ -55,6 +58,7 @@ pub struct Ui {
     /// What stays wrong until Beam closes, shown when nothing else is.
     lasting: Option<String>,
     window: RefCell<Option<Rc<Window>>>,
+    release: RefCell<Option<glib::SourceId>>,
     /// Keeps Beam running without the window.
     hold: RefCell<Option<gio::ApplicationHoldGuard>>,
     asks_to_quit: Cell<bool>,
@@ -87,6 +91,7 @@ impl Ui {
             problem: RefCell::default(),
             lasting,
             window: RefCell::default(),
+            release: RefCell::default(),
             hold: RefCell::default(),
             asks_to_quit: Cell::default(),
             updated: Cell::default(),
@@ -163,6 +168,35 @@ impl Ui {
             glib::idle_add_local_once(memory::release);
         }
         self.restart_if_updated();
+    }
+
+    /// Calls `release_window` once requests stop coming. libadwaita 1.10.0 never frees about 30 KiB
+    /// of each window, and another device can ask many times a second, so they share one. When
+    /// GNOME has a version with its commit ade7df25, `release_window` itself is enough.
+    fn release_window_later(self: &Rc<Self>) {
+        // Until then it opens on the tab of a new window.
+        if let Some(window) = &*self.window.borrow()
+            && !window.widget.is_visible()
+            && !window.receive.is_busy()
+            && self.unread.borrow().is_empty()
+        {
+            window.show_send();
+        }
+        if let Some(earlier) = self.release.take() {
+            earlier.remove();
+        }
+        let release = glib::timeout_add_local_once(
+            RELEASE_DELAY,
+            clone!(
+                #[strong(rename_to = ui)]
+                self,
+                move || {
+                    ui.release.take();
+                    ui.release_window(false);
+                }
+            ),
+        );
+        self.release.replace(Some(release));
     }
 
     /// Starts the new version, if there is one and nobody would notice: Beam is in the background,
@@ -292,7 +326,7 @@ impl Ui {
                         let window = ui.window();
                         window.show_received();
                         window.receive.clone().handle(request, ask).await;
-                        ui.release_window(false);
+                        ui.release_window_later();
                     });
                 }
                 Event::NoAccess {
@@ -306,7 +340,7 @@ impl Ui {
                         window.show_received();
                         window.receive.clone().refuse(files, folder).await;
                         drop(place);
-                        ui.release_window(false);
+                        ui.release_window_later();
                     });
                 }
             }
