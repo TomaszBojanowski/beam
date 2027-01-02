@@ -424,7 +424,7 @@ pre:has(+ button) {
 }
 
 .bar-beam .fill {
-    height: calc(var(--bar-max) * 41 / 175);
+    height: calc(var(--bar-max) * 41 / 176);
     background: var(--accent-bg);
 }
 

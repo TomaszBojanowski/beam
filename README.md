@@ -49,12 +49,14 @@ turn it on in Preferences. The sounds follow the “System Sounds” volume in G
 and stay silent if the alert sound is set to “None”, but they do play in Do Not
 Disturb mode, which Flatpak apps can’t detect.
 
-Beam is light. Running in the background, version 0.3.0 uses about 41 MiB of
+Beam is light. Started in the background, version 0.6.8 uses about 41 MiB of
 memory (PSS) and doesn’t wake the processor once in 5 minutes; the LocalSend app
-1.19.1 uses about 175 MiB and wakes it 13 times. With the window open, it’s about
-49 MiB for Beam and 184 MiB for LocalSend. Both were installed as Flatpaks and
-measured one at a time in a fresh GNOME session on Fedora 45. You can repeat the
-measurement with `build-aux/porownanie-pamieci.sh`.
+1.19.1 uses about 176 MiB and wakes it 14 times. With the window open, it’s about
+50 MiB for Beam and 185 MiB for LocalSend, and after closing the window, 49 MiB
+and 185 MiB. Both were installed as Flatpaks and measured on 2 January 2027, one at
+a time, in a fresh GNOME session on Fedora 45, without sharing memory with other
+Flatpak apps. You can repeat the measurement with
+`build-aux/porownanie-pamieci.sh`.
 
 Website: <https://beam.bojanowski.me>
 

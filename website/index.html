@@ -65,22 +65,29 @@
 <p class="weight-title"><strong>4 times lighter</strong> in the background</p>
 <dl class="bars">
 <div class="bar bar-beam"><dt>Beam</dt><dd><span class="amount">41<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
-<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">175<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
+<div class="bar bar-other"><dt>LocalSend</dt><dd><span class="amount">176<span class="unit">&nbsp;MiB</span></span><span class="fill"></span></dd></div>
 </dl>
 </div>
 <div class="weight-more">
 <div class="indicator">
 <p class="indicator-title">Memory with the window open</p>
 <dl class="counts">
+<div class="count count-beam"><dt>Beam</dt><dd>50<span class="unit">&nbsp;MiB</span></dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>185<span class="unit">&nbsp;MiB</span></dd></div>
+</dl>
+</div>
+<div class="indicator">
+<p class="indicator-title">Memory after closing the window</p>
+<dl class="counts">
 <div class="count count-beam"><dt>Beam</dt><dd>49<span class="unit">&nbsp;MiB</span></dd></div>
-<div class="count count-other"><dt>LocalSend</dt><dd>184<span class="unit">&nbsp;MiB</span></dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>185<span class="unit">&nbsp;MiB</span></dd></div>
 </dl>
 </div>
 <div class="indicator">
 <p class="indicator-title">Processor wake-ups in the background (5&nbsp;min)</p>
 <dl class="counts">
 <div class="count count-beam"><dt>Beam</dt><dd>0</dd></div>
-<div class="count count-other"><dt>LocalSend</dt><dd>13</dd></div>
+<div class="count count-other"><dt>LocalSend</dt><dd>14</dd></div>
 </dl>
 </div>
 </div>
@@ -88,7 +95,7 @@
 <p class="indicator-note">Beam doesn’t wake the processor in the background, so it doesn’t drain your laptop’s battery.</p>
 <details class="method">
 <summary>How it was measured</summary>
-<p>Beam 0.3.0 and LocalSend 1.19.1 were compared on 22&nbsp;December 2026. Both were installed as Flatpaks and ran one at a time in a fresh GNOME session on Fedora 45, with no other Flatpak apps open. The figures are memory (PSS) and processor wake-ups of the app’s own process after it started in the background, and memory with the window open. Each measurement took 5&nbsp;minutes and was done twice. In the background, Beam ran 6 threads and LocalSend 64.</p>
+<p>Beam 0.6.8 and LocalSend 1.19.1 were compared on 2&nbsp;January 2027. Both were installed as Flatpaks and ran one at a time in a fresh GNOME session on Fedora 45, with their own copy of the runtime, so they didn’t share memory with other Flatpak apps. The figures are memory (PSS) and processor wake-ups of the app’s own process after it started in the background, and memory with the window open and after closing it. Each measurement took 5&nbsp;minutes and was done twice. In the background, Beam ran 6 threads and LocalSend 64.</p>
 </details>
 </div>
 </div>
@@ -273,7 +280,7 @@
 <li class="feature feature-light">
 <svg class="feature-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/></svg>
 <h3>Light and smooth</h3>
-<p>In the background, Beam uses about 41&nbsp;MiB of memory and doesn’t wake the processor until something arrives. Page transitions are smooth; we checked them frame by frame.</p>
+<p>Started in the background, Beam uses about 41&nbsp;MiB of memory and doesn’t wake the processor until something arrives. Page transitions are smooth; we checked them frame by frame.</p>
 </li>
 </ul>
 </section>
