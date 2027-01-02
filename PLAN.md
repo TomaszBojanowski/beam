@@ -334,7 +334,7 @@ Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
 Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest opublikowana 2027-01-01.
 Wersja 0.6.7 (brak dostępu do folderu zapisu, bez uprawnienia `dri`) jest opublikowana 2027-01-02.
-Wersja 0.6.8 (wycieki pamięci i poprawki z przeglądu kodu) jest przygotowana.
+Wersja 0.6.8 (wycieki pamięci i poprawki z przeglądu kodu) jest opublikowana 2027-01-02.
 
 ### Wykrywanie i tożsamość urządzeń
 
