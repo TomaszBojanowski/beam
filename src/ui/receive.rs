@@ -82,7 +82,12 @@ impl Outcome {
         } else if self.cancelled {
             ("process-stop-symbolic", gettext("Receiving Interrupted"))
         } else if matches!(self.problem, Some(Problem::NoAccess(_))) {
-            ("dialog-error-symbolic", gettext("Cannot Save Files"))
+            let title = ngettext(
+                "Cannot Save File",
+                "Cannot Save Files",
+                number(files - saved),
+            );
+            ("dialog-error-symbolic", title)
         } else {
             ("dialog-error-symbolic", gettext("Transfer Interrupted"))
         }
@@ -888,6 +893,10 @@ mod tests {
         assert_eq!(
             describe(0, 2, false, Some(Problem::NoAccess("/folder".into()))),
             expected("Cannot Save Files", "2 files were not received")
+        );
+        assert_eq!(
+            describe(0, 1, false, Some(Problem::NoAccess("/folder".into()))),
+            expected("Cannot Save File", "1 file was not received")
         );
     }
 

@@ -894,6 +894,7 @@ impl Send {
                     None | Some(Error::Unreachable) => {
                         gettext("The connection to the device was lost")
                     }
+                    Some(Error::NotSaved) => not_saved(name, accepted - saved),
                     Some(error) => explain(&error, name, &self.payload.borrow()).1,
                 };
                 (title, reason, true)
@@ -1093,12 +1094,14 @@ fn explain(error: &Error, name: &str, payload: &Payload) -> (String, String) {
                 fill(&text, &[("file", name)]),
             )
         }
-        Error::NotSaved => (
-            gettext("Sending Failed"),
-            about(gettext(
-                "{device} couldn’t save the files. It may be out of space",
-            )),
-        ),
+        Error::NotSaved => {
+            let files = match payload {
+                Payload::Files { files, .. } => files.len(),
+                // It was too long for the request.
+                Payload::Text(_) => 1,
+            };
+            (gettext("Sending Failed"), not_saved(name, files))
+        }
         Error::Unexpected(status) => {
             let text = gettext("{device} responded with the error {code}");
             let code = status.as_u16().to_string();
@@ -1115,6 +1118,16 @@ fn explain(error: &Error, name: &str, payload: &Payload) -> (String, String) {
             )),
         ),
     }
+}
+
+/// Why `files` files are missing on the device.
+fn not_saved(name: &str, files: usize) -> String {
+    let text = ngettext(
+        "{device} couldn’t save the file. It may be out of space",
+        "{device} couldn’t save the files. It may be out of space",
+        number(files),
+    );
+    fill(&text, &[("device", name)])
 }
 
 pub fn device_icon(device: &Device) -> &'static str {
@@ -1210,5 +1223,11 @@ mod tests {
         assert_eq!(title, "Text Not Accepted");
         assert!(advice.contains("unread texts on iPhone"), "{advice}");
         assert!(advice.contains("PIN"), "{advice}");
+    }
+
+    #[test]
+    fn files_that_were_not_saved_are_counted() {
+        assert!(not_saved("iPhone", 1).contains("save the file."));
+        assert!(not_saved("iPhone", 2).contains("save the files."));
     }
 }

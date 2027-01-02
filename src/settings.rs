@@ -9,9 +9,10 @@ use std::{
     time::Duration,
 };
 
+use gettextrs::gettext;
 use gtk::{
     gio::{self, prelude::*},
-    glib,
+    glib::{self, UserDirectory},
 };
 use serde::{Deserialize, Serialize};
 
@@ -118,9 +119,14 @@ impl Settings {
     pub fn folder(&self) -> PathBuf {
         self.folder
             .clone()
-            .or_else(|| glib::user_special_dir(glib::UserDirectory::Downloads))
-            .unwrap_or_else(glib::home_dir)
+            .unwrap_or_else(|| default_folder(glib::user_special_dir(UserDirectory::Downloads)))
     }
+}
+
+/// The system does not name the Downloads folder if there is none. It is made when files arrive, if
+/// Beam has access to the home directory. Otherwise its name tells the user what is missing.
+fn default_folder(downloads: Option<PathBuf>) -> PathBuf {
+    downloads.unwrap_or_else(|| glib::home_dir().join(gettext("Downloads")))
 }
 
 /// The directory with the settings and the certificate.
@@ -191,6 +197,15 @@ mod tests {
         fs::write(dir.join(FILE), "{").unwrap();
         assert_eq!(Settings::load(&dir), Settings::default());
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_computer_without_downloads_gets_them() {
+        assert_eq!(
+            default_folder(Some("/mnt/Pobrane".into())),
+            Path::new("/mnt/Pobrane")
+        );
+        assert_eq!(default_folder(None), glib::home_dir().join("Downloads"));
     }
 
     #[test]

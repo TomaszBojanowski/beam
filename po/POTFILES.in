@@ -3,6 +3,7 @@ data/me.bojanowski.Beam.desktop.in
 data/me.bojanowski.Beam.metainfo.xml.in
 src/background.rs
 src/server/files.rs
+src/settings.rs
 src/ui/help.rs
 src/ui/mod.rs
 src/ui/notifications.rs

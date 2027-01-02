@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 03:25+0100\n"
+"POT-Creation-Date: 2027-01-02 00:24+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -110,57 +110,57 @@ msgstr "Beam pyta, czy odebrać pliki"
 msgid "Received files stay in the history"
 msgstr "Odebrane pliki zostają w historii"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:73
+#: data/me.bojanowski.Beam.metainfo.xml.in:84
 msgid "A fix for receiving files, and one permission fewer."
-msgstr "Poprawka odbierania plików i o jedno uprawnienie mniej."
+msgstr "Poprawka odbierania plików i o jedno uprawnienie mniej."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:75
+#: data/me.bojanowski.Beam.metainfo.xml.in:86
 msgid ""
 "If Beam has no access to the destination folder, for example because it was "
 "turned off in Flatseal, it no longer accepts files that would then be lost. "
 "It tells you what to do, and the sender sees that the files weren’t saved"
 msgstr ""
 "Jeśli Beam nie ma dostępu do folderu zapisu, na przykład po wyłączeniu go we "
-"Flatsealu, nie przyjmuje już plików, które by przepadły. Mówi, co zrobić, a "
-"nadawca widzi, że pliki nie zostały zapisane"
+"Flatsealu, nie przyjmuje już plików, które by przepadły. Mówi, co zrobić, "
+"a nadawca widzi, że pliki nie zostały zapisane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:76
+#: data/me.bojanowski.Beam.metainfo.xml.in:87
 msgid ""
 "Beam no longer asks for access to the graphics card, because it doesn’t need "
 "it"
-msgstr "Beam nie prosi już o dostęp do karty graficznej, bo go nie potrzebuje"
+msgstr "Beam nie prosi już o dostęp do karty graficznej, bo go nie potrzebuje"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:82
+#: data/me.bojanowski.Beam.metainfo.xml.in:93
 msgid "Two fixes for closing Beam, and a library update."
-msgstr "Dwie poprawki zamykania Beama i aktualizacja biblioteki."
+msgstr "Dwie poprawki zamykania Beama i aktualizacja biblioteki."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:84
+#: data/me.bojanowski.Beam.metainfo.xml.in:95
 msgid ""
 "After you close Beam from the list of background apps in GNOME, it "
 "disappears from the list within a few seconds"
 msgstr ""
-"Po zamknięciu z listy aplikacji w tle w GNOME Beam znika z niej w ciągu "
+"Po zamknięciu z listy aplikacji w tle w GNOME Beam znika z niej w ciągu "
 "kilku sekund"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:85
+#: data/me.bojanowski.Beam.metainfo.xml.in:96
 msgid "Beam closes right away even if another device keeps sending it a file"
 msgstr ""
 "Beam zamyka się od razu nawet wtedy, gdy inne urządzenie dalej wysyła mu plik"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:86
+#: data/me.bojanowski.Beam.metainfo.xml.in:97
 msgid ""
 "The zbus library is updated to 6.12.0, with a security fix for a problem "
 "that didn’t affect Beam"
 msgstr ""
-"Biblioteka zbus jest zaktualizowana do wersji 6.12.0 z poprawką "
+"Biblioteka zbus jest zaktualizowana do wersji 6.12.0 z poprawką "
 "bezpieczeństwa problemu, który nie dotyczył Beama"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:92
-#: data/me.bojanowski.Beam.metainfo.xml.in:132
+#: data/me.bojanowski.Beam.metainfo.xml.in:103
+#: data/me.bojanowski.Beam.metainfo.xml.in:143
 msgid "A security fix, with no new features."
 msgstr "Poprawka bezpieczeństwa, bez nowych funkcji."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:94
+#: data/me.bojanowski.Beam.metainfo.xml.in:105
 msgid ""
 "The zbus library is updated to 6.11.0, which fixes the GHSA-v9rf-3vmw-55xv "
 "vulnerability"
@@ -168,11 +168,11 @@ msgstr ""
 "Biblioteka zbus jest zaktualizowana do wersji 6.11.0, co usuwa lukę GHSA-"
 "v9rf-3vmw-55xv"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:100
+#: data/me.bojanowski.Beam.metainfo.xml.in:111
 msgid "Fixes how Beam handles files it can’t save."
 msgstr "Poprawia obsługę plików, których Beam nie może zapisać."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:102
+#: data/me.bojanowski.Beam.metainfo.xml.in:113
 msgid ""
 "If Beam can’t save a file, for example because the disk is full, the sender "
 "now gets an error and the remaining files are still sent"
@@ -180,7 +180,7 @@ msgstr ""
 "Gdy Beam nie może zapisać pliku, na przykład z powodu pełnego dysku, nadawca "
 "dostaje informację o błędzie, a pozostałe pliki są nadal wysyłane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:103
+#: data/me.bojanowski.Beam.metainfo.xml.in:114
 msgid ""
 "Beam no longer says a file was received when the disk reports an error at "
 "the last moment, as some network drives may do"
@@ -188,7 +188,7 @@ msgstr ""
 "Beam nie pisze już, że plik odebrano, gdy dysk zgłosi błąd w ostatniej "
 "chwili, jak mogą robić niektóre dyski sieciowe"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:104
+#: data/me.bojanowski.Beam.metainfo.xml.in:115
 msgid ""
 "If the other device can’t save your files, Beam says so and suggests that it "
 "may be out of space"
@@ -196,20 +196,20 @@ msgstr ""
 "Gdy drugie urządzenie nie może zapisać plików, Beam o tym mówi i podpowiada, "
 "że może na nim brakować miejsca"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:105
+#: data/me.bojanowski.Beam.metainfo.xml.in:116
 msgid "The help now also mentions the permission LocalSend needs on Android"
 msgstr ""
 "Pomoc wspomina też o zgodzie, której LocalSend potrzebuje na Androidzie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:111
+#: data/me.bojanowski.Beam.metainfo.xml.in:122
 msgid "Clearer messages when something goes wrong."
 msgstr "Czytelniejsze komunikaty, gdy coś się nie uda."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:113
+#: data/me.bojanowski.Beam.metainfo.xml.in:124
 msgid "File and folder names keep any spaces at the beginning and end"
 msgstr "Nazwy plików i folderów zachowują spacje na początku i końcu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:114
+#: data/me.bojanowski.Beam.metainfo.xml.in:125
 msgid ""
 "If Beam can’t connect, it reminds you that encryption has to be turned on in "
 "LocalSend"
@@ -217,7 +217,7 @@ msgstr ""
 "Gdy nie można się połączyć, Beam przypomina o włączeniu szyfrowania "
 "w LocalSend"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:115
+#: data/me.bojanowski.Beam.metainfo.xml.in:126
 msgid ""
 "After too many wrong PINs, or when a text isn’t accepted, Beam tells you "
 "what to do"
@@ -225,40 +225,40 @@ msgstr ""
 "Po zbyt wielu błędnych kodach PIN albo gdy tekst nie został przyjęty, Beam "
 "mówi, co zrobić"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:116
+#: data/me.bojanowski.Beam.metainfo.xml.in:127
 msgid ""
 "When a transfer is interrupted, it’s easier to see what arrived and what "
 "didn’t"
 msgstr "Po przerwanym przesyłaniu łatwiej zobaczyć, co dotarło, a co nie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:122
+#: data/me.bojanowski.Beam.metainfo.xml.in:133
 msgid "Lower memory use and faster canceling."
-msgstr "Mniejsze zużycie pamięci i szybsze anulowanie."
+msgstr "Mniejsze zużycie pamięci i szybsze anulowanie."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:124
+#: data/me.bojanowski.Beam.metainfo.xml.in:135
 msgid ""
 "Memory use grows far less when you open the window or receive files many "
 "times"
 msgstr ""
-"Zużycie pamięci rośnie dużo wolniej po wielu otwarciach okna i odbiorach "
+"Zużycie pamięci rośnie dużo wolniej po wielu otwarciach okna i odbiorach "
 "plików"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:125
+#: data/me.bojanowski.Beam.metainfo.xml.in:136
 msgid ""
 "Beam keeps up to 20 unread texts and declines new ones until you’ve read some"
 msgstr ""
-"Beam przechowuje do 20 nieprzeczytanych tekstów i odrzuca następne, dopóki "
+"Beam przechowuje do 20 nieprzeczytanych tekstów i odrzuca następne, dopóki "
 "któregoś nie przeczytasz"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:126
+#: data/me.bojanowski.Beam.metainfo.xml.in:137
 msgid ""
 "When you cancel sending, Beam stops right away, even if the other device has "
 "disappeared from the network"
 msgstr ""
 "Po anulowaniu wysyłania Beam przestaje wysyłać od razu, także gdy drugie "
-"urządzenie zniknęło z sieci"
+"urządzenie zniknęło z sieci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:134
+#: data/me.bojanowski.Beam.metainfo.xml.in:145
 msgid ""
 "The zbus library is updated to 6.9.0, which fixes the RUSTSEC-2026-0724 "
 "vulnerability"
@@ -266,11 +266,11 @@ msgstr ""
 "Biblioteka zbus jest zaktualizowana do wersji 6.9.0, co usuwa lukę "
 "RUSTSEC-2026-0724"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:140
+#: data/me.bojanowski.Beam.metainfo.xml.in:151
 msgid "A layout for small windows."
 msgstr "Układ na małe okna."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:142
+#: data/me.bojanowski.Beam.metainfo.xml.in:153
 msgid ""
 "In a narrow or low window, everything is smaller and the big icon makes way "
 "for the list and the buttons"
@@ -278,7 +278,7 @@ msgstr ""
 "W wąskim lub niskim oknie wszystko jest mniejsze, a duża ikona ustępuje "
 "miejsca liście i przyciskom"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:143
+#: data/me.bojanowski.Beam.metainfo.xml.in:154
 msgid ""
 "In a low and wide window, the list of devices is next to the buttons, so you "
 "can always see them"
@@ -286,15 +286,15 @@ msgstr ""
 "W niskim i szerokim oknie lista urządzeń jest obok przycisków, więc zawsze "
 "je widać"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:144
+#: data/me.bojanowski.Beam.metainfo.xml.in:155
 msgid "When the buttons are one below another, the main one is on top"
 msgstr "Gdy przyciski są jeden pod drugim, główny jest na górze"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:150
+#: data/me.bojanowski.Beam.metainfo.xml.in:161
 msgid "Sending to several devices at once."
 msgstr "Wysyłanie do kilku urządzeń naraz."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:152
+#: data/me.bojanowski.Beam.metainfo.xml.in:163
 msgid ""
 "Press “Choose Several” in the list of devices to send the same files or text "
 "to more than one"
@@ -302,7 +302,7 @@ msgstr ""
 "„Wybierz kilka” na liście urządzeń wysyła te same pliki lub tekst do więcej "
 "niż jednego"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:153
+#: data/me.bojanowski.Beam.metainfo.xml.in:164
 msgid ""
 "Every device has its own progress bar and cancel button, and none of them "
 "waits for another"
@@ -310,17 +310,17 @@ msgstr ""
 "Każde urządzenie ma własny pasek postępu i przycisk anulowania, i żadne nie "
 "czeka na inne"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:154
+#: data/me.bojanowski.Beam.metainfo.xml.in:165
 msgid "If sending to some devices fails, “Try Again” sends only to those"
 msgstr ""
 "Jeśli wysyłanie do niektórych urządzeń się nie uda, „Spróbuj ponownie” "
 "wysyła tylko do nich"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:160
+#: data/me.bojanowski.Beam.metainfo.xml.in:171
 msgid "A faster history and small fixes."
 msgstr "Szybsza historia i drobne poprawki."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:162
+#: data/me.bojanowski.Beam.metainfo.xml.in:173
 msgid ""
 "The history now shows the 20 most recent entries, with a “Show All” button "
 "for the rest, so the window opens more smoothly"
@@ -328,7 +328,7 @@ msgstr ""
 "Historia pokazuje teraz 20 najnowszych wpisów, a resztę po naciśnięciu "
 "„Pokaż wszystkie”, więc okno otwiera się płynniej"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:163
+#: data/me.bojanowski.Beam.metainfo.xml.in:174
 msgid ""
 "Notifications and the “Open Folder” button now tell you if a received file "
 "or folder has been moved or deleted"
@@ -336,7 +336,7 @@ msgstr ""
 "Powiadomienia i przycisk „Otwórz folder” informują teraz, gdy odebrany plik "
 "lub folder został przeniesiony lub usunięty"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:164
+#: data/me.bojanowski.Beam.metainfo.xml.in:175
 msgid ""
 "Long folder names are shortened, and hidden characters that could disguise a "
 "folder or device name are removed"
@@ -344,20 +344,20 @@ msgstr ""
 "Długie nazwy folderów są skracane, a ukryte znaki, które mogłyby zafałszować "
 "nazwę folderu lub urządzenia, są usuwane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:170
+#: data/me.bojanowski.Beam.metainfo.xml.in:181
 msgid "Finding devices more easily, and restarting after an update."
 msgstr ""
 "Łatwiejsze znajdowanie urządzeń i ponowne uruchamianie po aktualizacji."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:172
+#: data/me.bojanowski.Beam.metainfo.xml.in:183
 msgid "Enter a device’s IP address if it doesn’t show up in the list"
 msgstr "Można wpisać adres IP urządzenia, którego nie ma na liście"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:173
+#: data/me.bojanowski.Beam.metainfo.xml.in:184
 msgid "Favorites are at the top of the list of devices"
 msgstr "Ulubione są na górze listy urządzeń"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:174
+#: data/me.bojanowski.Beam.metainfo.xml.in:185
 msgid ""
 "If Beam is running in the background during an update, it switches to the "
 "new version by itself once its window is closed and nothing is being "
@@ -366,11 +366,11 @@ msgstr ""
 "Jeśli podczas aktualizacji Beam działa w tle, sam uruchomi się w nowej "
 "wersji, gdy okno będzie zamknięte i nic nie będzie przesyłane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:180
+#: data/me.bojanowski.Beam.metainfo.xml.in:191
 msgid "Sounds for notifications."
 msgstr "Dźwięki powiadomień."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:182
+#: data/me.bojanowski.Beam.metainfo.xml.in:193
 msgid ""
 "A short sound when files are offered and another one when something has "
 "arrived, if you turn on “Notification Sounds” in Preferences"
@@ -378,12 +378,12 @@ msgstr ""
 "Krótki dźwięk, gdy ktoś chce wysłać pliki, i inny, gdy coś zostanie "
 "odebrane, jeśli włączysz „Dźwięki powiadomień” w Preferencjach"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:183
+#: data/me.bojanowski.Beam.metainfo.xml.in:194
 msgid "Beam now has access to sound, which it only uses for playback"
 msgstr ""
 "Beam ma teraz dostęp do dźwięku, z którego korzysta tylko do odtwarzania"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:189
+#: data/me.bojanowski.Beam.metainfo.xml.in:200
 msgid ""
 "Favorite devices, a history of received files, and sending straight from "
 "Files."
@@ -391,11 +391,11 @@ msgstr ""
 "Ulubione urządzenia, historia odebranych plików i wysyłanie prosto "
 "z aplikacji Pliki."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:191
+#: data/me.bojanowski.Beam.metainfo.xml.in:202
 msgid "Mark devices as favorites with a star"
 msgstr "Oznaczanie ulubionych urządzeń gwiazdką"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:192
+#: data/me.bojanowski.Beam.metainfo.xml.in:203
 msgid ""
 "Accept files without asking, from favorites or from everyone, if you turn it "
 "on in Preferences"
@@ -403,7 +403,7 @@ msgstr ""
 "Przyjmowanie plików bez pytania, od ulubionych albo od wszystkich, po "
 "włączeniu w Preferencjach"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:193
+#: data/me.bojanowski.Beam.metainfo.xml.in:204
 msgid ""
 "A history of received files: open them, show them in their folder, or clear "
 "the list"
@@ -411,62 +411,62 @@ msgstr ""
 "Historia odebranych plików: można je otworzyć, pokazać w folderze albo "
 "wyczyścić listę"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:194
+#: data/me.bojanowski.Beam.metainfo.xml.in:205
 msgid "Send files from Files with “Open With”"
 msgstr "Wysyłanie z aplikacji Pliki przez „Otwórz za pomocą”"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:195
+#: data/me.bojanowski.Beam.metainfo.xml.in:206
 msgid "Copy received text from its notification, and open a link in it"
 msgstr "Kopiowanie odebranego tekstu z powiadomienia i otwieranie linku"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:196
+#: data/me.bojanowski.Beam.metainfo.xml.in:207
 msgid "The notification of a received photo shows the photo"
 msgstr "Powiadomienie o odebranym zdjęciu pokazuje to zdjęcie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:197
+#: data/me.bojanowski.Beam.metainfo.xml.in:208
 msgid "Try again with the same files after sending has failed"
 msgstr "Ponowna próba z tymi samymi plikami po nieudanym wysłaniu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:198
+#: data/me.bojanowski.Beam.metainfo.xml.in:209
 msgid "When someone sends a single file, Beam shows its name before you accept"
 msgstr "Gdy ktoś wysyła jeden plik, Beam pokazuje jego nazwę przed przyjęciem"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:204
+#: data/me.bojanowski.Beam.metainfo.xml.in:215
 msgid "Fixes for receiving files."
 msgstr "Poprawki odbierania plików."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:206
+#: data/me.bojanowski.Beam.metainfo.xml.in:217
 msgid ""
 "A device that connects and then sends nothing can no longer block receiving"
 msgstr ""
 "Urządzenie, które się połączy i nic nie wysyła, nie zablokuje już odbierania"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:207
+#: data/me.bojanowski.Beam.metainfo.xml.in:218
 msgid "Memory used for a long list of files is freed right after the transfer"
 msgstr ""
 "Pamięć zajęta przez długą listę plików jest zwalniana zaraz po przesłaniu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:208
+#: data/me.bojanowski.Beam.metainfo.xml.in:219
 msgid "Very long names and models of devices are shortened on the screen"
 msgstr "Bardzo długie nazwy i modele urządzeń są skracane na ekranie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:214
+#: data/me.bojanowski.Beam.metainfo.xml.in:225
 msgid "PIN-protected devices, original file dates and much less memory."
 msgstr "Urządzenia z kodem PIN, oryginalne daty plików i dużo mniej pamięci."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:216
+#: data/me.bojanowski.Beam.metainfo.xml.in:227
 msgid "Send files to phones and computers that require a PIN"
 msgstr "Wysyłanie plików do telefonów i komputerów, które wymagają kodu PIN"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:217
+#: data/me.bojanowski.Beam.metainfo.xml.in:228
 msgid "Files keep their original dates, both received and sent"
 msgstr "Pliki zachowują oryginalne daty — zarówno odebrane, jak i wysłane"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:218
+#: data/me.bojanowski.Beam.metainfo.xml.in:229
 msgid "The open window uses much less memory"
 msgstr "Otwarte okno zajmuje dużo mniej pamięci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:219
+#: data/me.bojanowski.Beam.metainfo.xml.in:230
 msgid ""
 "Files still arriving end in “.part”, so an interrupted transfer never looks "
 "complete"
@@ -474,7 +474,7 @@ msgstr ""
 "Plik, który jeszcze dociera, ma na końcu nazwy „.part”, więc przerwane "
 "przesyłanie nigdy nie wygląda na zakończone"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:220
+#: data/me.bojanowski.Beam.metainfo.xml.in:231
 msgid ""
 "Names with accented letters from iPhones and Macs no longer create look-"
 "alike duplicates"
@@ -482,15 +482,15 @@ msgstr ""
 "Nazwy z literami ze znakami diakrytycznymi z iPhone’ów i Maców nie tworzą "
 "już podobnie wyglądających duplikatów"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:221
+#: data/me.bojanowski.Beam.metainfo.xml.in:232
 msgid "Beam starts even if its certificate is damaged"
 msgstr "Beam uruchamia się nawet z uszkodzonym certyfikatem"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:227
+#: data/me.bojanowski.Beam.metainfo.xml.in:238
 msgid "More reliable finding of devices, and clearer messages."
 msgstr "Pewniejsze wykrywanie urządzeń i jaśniejsze komunikaty."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:229
+#: data/me.bojanowski.Beam.metainfo.xml.in:240
 msgid ""
 "Devices are found in all networks of the computer at once, also after "
 "switching between a cable and Wi-Fi"
@@ -498,7 +498,7 @@ msgstr ""
 "Urządzenia są wykrywane we wszystkich sieciach komputera naraz, także po "
 "przełączeniu między kablem a Wi-Fi"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:230
+#: data/me.bojanowski.Beam.metainfo.xml.in:241
 msgid ""
 "Choosing a device searches again, and devices that are gone disappear from "
 "the list"
@@ -506,17 +506,17 @@ msgstr ""
 "Przy wyborze urządzenia Beam szuka ponownie, a urządzenia, których już nie "
 "ma, znikają z listy"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:231
+#: data/me.bojanowski.Beam.metainfo.xml.in:242
 msgid "A key pressed while typing can no longer accept files"
 msgstr "Klawisz naciśnięty w trakcie pisania nie może już przyjąć plików"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:232
+#: data/me.bojanowski.Beam.metainfo.xml.in:243
 msgid "When a transfer fails, Beam says why, for example that the disk is full"
 msgstr ""
 "Gdy przesyłanie się nie uda, Beam podaje powód, na przykład brak miejsca na "
 "dysku"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:233
+#: data/me.bojanowski.Beam.metainfo.xml.in:244
 msgid ""
 "Beam asks before closing it would interrupt a transfer, and tells the other "
 "device"
@@ -524,27 +524,27 @@ msgstr ""
 "Beam pyta, zanim zamknięcie okna przerwie przesyłanie, i informuje o tym "
 "drugie urządzenie"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:234
+#: data/me.bojanowski.Beam.metainfo.xml.in:245
 msgid "A notification when sending ends without the window"
 msgstr "Powiadomienie, gdy wysyłanie skończy się bez otwartego okna"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:235
+#: data/me.bojanowski.Beam.metainfo.xml.in:246
 msgid "Keyboard shortcuts, and names of text fields for screen readers"
 msgstr "Skróty klawiszowe i nazwy pól tekstowych dla czytników ekranu"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:241
+#: data/me.bojanowski.Beam.metainfo.xml.in:252
 msgid "The first release."
 msgstr "Pierwsze wydanie."
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:243
+#: data/me.bojanowski.Beam.metainfo.xml.in:254
 msgid "Sending files, folders and text to devices on the same network"
 msgstr "Wysyłanie plików, folderów i tekstu do urządzeń w tej samej sieci"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:244
+#: data/me.bojanowski.Beam.metainfo.xml.in:255
 msgid "Receiving them after a question, with folders kept as folders"
 msgstr "Odbieranie po zapytaniu, z zachowaniem folderów"
 
-#: data/me.bojanowski.Beam.metainfo.xml.in:245
+#: data/me.bojanowski.Beam.metainfo.xml.in:256
 msgid "Running in the background, with notifications"
 msgstr "Działanie w tle, z powiadomieniami"
 
@@ -555,6 +555,12 @@ msgstr "Beam odbiera pliki także po zamknięciu okna"
 #: src/server/files.rs:54
 msgid "file"
 msgstr "plik"
+
+#. / The system does not name the Downloads folder if there is none. It is made when files arrive, if
+#. / Beam has access to the home directory. Otherwise its name tells the user what is missing.
+#: src/settings.rs:129
+msgid "Downloads"
+msgstr "Pobrane"
 
 #: src/ui/help.rs:24
 msgid "Same Network"
@@ -575,7 +581,7 @@ msgid ""
 "On an iPhone, turn on Local Network for LocalSend. On Android, allow Nearby "
 "devices"
 msgstr ""
-"Włącz dla LocalSend „Sieć lokalna” na iPhonie lub „Urządzenia w pobliżu” na "
+"Włącz dla LocalSend „Sieć lokalna” na iPhonie lub „Urządzenia w pobliżu” na "
 "Androidzie"
 
 #: src/ui/help.rs:36
@@ -602,7 +608,7 @@ msgstr ""
 "Port 53317 (TCP i UDP) musi być otwarty. W systemie Fedora Workstation już "
 "jest. W innych systemach z firewalld użyj polecenia:"
 
-#: src/ui/help.rs:70 src/ui/send.rs:1023
+#: src/ui/help.rs:70 src/ui/send.rs:1024
 msgid "Don’t See Your Devices?"
 msgstr "Nie widać urządzeń?"
 
@@ -618,7 +624,7 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:78
+#: src/ui/mod.rs:82
 msgid ""
 "Beam cannot save its certificate. After a restart, other devices will see it "
 "as a new device"
@@ -626,26 +632,26 @@ msgstr ""
 "Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
 "urządzenia zobaczą go jako nowe urządzenie"
 
-#: src/ui/mod.rs:243
+#: src/ui/mod.rs:276
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:255
+#: src/ui/mod.rs:288
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:258
+#: src/ui/mod.rs:291
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:374
+#: src/ui/mod.rs:407
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
-#: src/ui/mod.rs:392
+#: src/ui/mod.rs:425
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -656,55 +662,55 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:399
+#: src/ui/mod.rs:432
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:409 src/ui/receive.rs:759 src/ui/settings.rs:30
+#: src/ui/mod.rs:442 src/ui/receive.rs:765 src/ui/settings.rs:30
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:410
+#: src/ui/mod.rs:443
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:411
+#: src/ui/mod.rs:444
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:412
+#: src/ui/mod.rs:445
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:576
+#: src/ui/mod.rs:609
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:578
+#: src/ui/mod.rs:611
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:584
+#: src/ui/mod.rs:617
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:585
+#: src/ui/mod.rs:618
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:640
+#: src/ui/mod.rs:685
 msgid "Remove From Favorites"
 msgstr "Usuń z ulubionych"
 
-#: src/ui/mod.rs:642
+#: src/ui/mod.rs:687
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:685 src/ui/send_many.rs:367
+#: src/ui/mod.rs:730 src/ui/send_many.rs:367
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:721
+#: src/ui/mod.rs:766
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -712,7 +718,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:725
+#: src/ui/mod.rs:770
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"
@@ -720,45 +726,45 @@ msgstr[0] "{n} plik"
 msgstr[1] "{n} pliki"
 msgstr[2] "{n} plików"
 
-#: src/ui/notifications.rs:22 src/ui/receive.rs:175
+#: src/ui/notifications.rs:22 src/ui/receive.rs:180
 msgid "Receive Files?"
 msgstr "Czy odebrać pliki?"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:167
+#: src/ui/notifications.rs:27 src/ui/receive.rs:172
 msgid "Decline"
 msgstr "Odrzuć"
 
-#: src/ui/notifications.rs:27 src/ui/receive.rs:166
+#: src/ui/notifications.rs:27 src/ui/receive.rs:171
 msgid "Accept"
 msgstr "Przyjmij"
 
-#: src/ui/notifications.rs:57 src/ui/receive.rs:611
+#: src/ui/notifications.rs:57 src/ui/receive.rs:616
 msgid "Show in Folder"
 msgstr "Pokaż w folderze"
 
-#: src/ui/notifications.rs:58 src/ui/receive.rs:753
+#: src/ui/notifications.rs:58 src/ui/receive.rs:759
 msgid "Open Folder"
 msgstr "Otwórz folder"
 
 #. / The text can be copied only by the window: Wayland lets only a window with the focus do it.
-#: src/ui/notifications.rs:70 src/ui/receive.rs:747
+#: src/ui/notifications.rs:70 src/ui/receive.rs:753
 msgid "Text Received"
 msgstr "Odebrano tekst"
 
-#: src/ui/notifications.rs:72 src/ui/receive.rs:748
+#: src/ui/notifications.rs:72 src/ui/receive.rs:754
 #, rust-format
 msgid "From: {device}"
 msgstr "Od: {device}"
 
-#: src/ui/notifications.rs:76 src/ui/receive.rs:729
+#: src/ui/notifications.rs:76 src/ui/receive.rs:735
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/notifications.rs:79 src/ui/receive.rs:739
+#: src/ui/notifications.rs:79 src/ui/receive.rs:745
 msgid "Open"
 msgstr "Otwórz"
 
-#: src/ui/pages.rs:79 src/ui/send.rs:195 src/ui/send.rs:988
+#: src/ui/pages.rs:79 src/ui/send.rs:195 src/ui/send.rs:989
 #: src/ui/send_many.rs:238
 msgid "Cancel"
 msgstr "Anuluj"
@@ -775,24 +781,27 @@ msgstr[2] "Odebrano {n} plików"
 msgid "Receiving Interrupted"
 msgstr "Przerwano odbieranie"
 
-#: src/ui/receive.rs:85
-msgid "Cannot Save Files"
-msgstr "Nie można zapisać plików"
+#: src/ui/receive.rs:86
+msgid "Cannot Save File"
+msgid_plural "Cannot Save Files"
+msgstr[0] "Nie można zapisać pliku"
+msgstr[1] "Nie można zapisać plików"
+msgstr[2] "Nie można zapisać plików"
 
-#: src/ui/receive.rs:87 src/ui/send.rs:1073
+#: src/ui/receive.rs:92 src/ui/send.rs:1074
 msgid "Transfer Interrupted"
 msgstr "Przerwano przesyłanie"
 
-#: src/ui/receive.rs:98
+#: src/ui/receive.rs:103
 msgid "No files were received"
 msgstr "Nie odebrano żadnego pliku"
 
-#: src/ui/receive.rs:101
+#: src/ui/receive.rs:106
 #, rust-format
 msgid "Received {saved} of {n} files"
 msgstr "Odebrano {saved} z {n} plików"
 
-#: src/ui/receive.rs:107
+#: src/ui/receive.rs:112
 #, rust-format
 msgid "{n} file was not received"
 msgid_plural "{n} files were not received"
@@ -800,22 +809,22 @@ msgstr[0] "{n} plik nie został odebrany"
 msgstr[1] "{n} pliki nie zostały odebrane"
 msgstr[2] "{n} plików nie zostało odebranych"
 
-#: src/ui/receive.rs:117
+#: src/ui/receive.rs:122
 msgid "There is not enough space on the disk"
 msgstr "Zabrakło miejsca na dysku"
 
-#: src/ui/receive.rs:119
+#: src/ui/receive.rs:124
 #, rust-format
 msgid "Files cannot be saved in {path}"
 msgstr "Nie można zapisywać w folderze {path}"
 
-#: src/ui/receive.rs:124
+#: src/ui/receive.rs:129
 #, rust-format
 msgid ""
 "Beam has no access to {path}. Choose a destination folder in Preferences"
-msgstr "Beam nie ma dostępu do {path}. Wybierz folder zapisu w Preferencjach"
+msgstr "Beam nie ma dostępu do {path}. Wybierz folder zapisu w Preferencjach"
 
-#: src/ui/receive.rs:136
+#: src/ui/receive.rs:141
 #, rust-format
 msgid "{n} file was saved in {path}"
 msgid_plural "{n} files were saved in {path}"
@@ -823,77 +832,77 @@ msgstr[0] "Odebrano {n} plik i zapisano w {path}"
 msgstr[1] "Odebrano {n} pliki i zapisano w {path}"
 msgstr[2] "Odebrano {n} plików i zapisano w {path}"
 
-#: src/ui/receive.rs:142
+#: src/ui/receive.rs:147
 #, rust-format
 msgid "Saved in {path}"
 msgstr "Zapisano w {path}"
 
-#: src/ui/receive.rs:228
+#: src/ui/receive.rs:233
 msgid "Clear"
 msgstr "Wyczyść"
 
-#: src/ui/receive.rs:233
+#: src/ui/receive.rs:238
 msgid "Received Files"
 msgstr "Odebrane pliki"
 
-#: src/ui/receive.rs:240
+#: src/ui/receive.rs:245
 msgid "Show All"
 msgstr "Pokaż wszystkie"
 
-#: src/ui/receive.rs:246
+#: src/ui/receive.rs:251
 msgid "Ready to Receive"
 msgstr "Gotowy do odbioru"
 
-#: src/ui/receive.rs:250 src/ui/window.rs:51
+#: src/ui/receive.rs:255 src/ui/window.rs:51
 msgid "Receive"
 msgstr "Odbierz"
 
-#: src/ui/receive.rs:260
+#: src/ui/receive.rs:265
 msgid "Text copied"
 msgstr "Skopiowano tekst"
 
-#: src/ui/receive.rs:292
+#: src/ui/receive.rs:297
 msgid "Cannot clear the history"
 msgstr "Nie można wyczyścić historii"
 
-#: src/ui/receive.rs:304 src/ui/send.rs:621 src/ui/settings.rs:49
+#: src/ui/receive.rs:309 src/ui/send.rs:621 src/ui/settings.rs:49
 #: src/ui/settings.rs:140
 msgid "Cannot save the preferences"
 msgstr "Nie można zapisać preferencji"
 
 #. / How other devices see us.
-#: src/ui/receive.rs:338
+#: src/ui/receive.rs:343
 #, rust-format
 msgid "Visible as “{name}”"
 msgstr "Widoczny jako „{name}”"
 
-#: src/ui/receive.rs:382
+#: src/ui/receive.rs:387
 #, rust-format
 msgid "“{file}”"
 msgstr "„{file}”"
 
-#: src/ui/receive.rs:396
+#: src/ui/receive.rs:401
 msgid "Receiving…"
 msgstr "Odbieranie…"
 
 #. Translators: {what} is “3 files”.
-#: src/ui/receive.rs:398
+#: src/ui/receive.rs:403
 #, rust-format
 msgid "{what} from: {device}"
 msgstr "{what} od: {device}"
 
 #. Translators: {what} is ““contract.pdf””, “3 files” or “3 files in the folder “Holidays””.
-#: src/ui/receive.rs:657
+#: src/ui/receive.rs:662
 #, rust-format
 msgid "{device} wants to send {what} ({size})"
 msgstr "{device} chce wysłać {what} ({size})"
 
 #. / Shows a page over the visible one.
-#: src/ui/receive.rs:713 src/ui/send.rs:151 src/ui/send_many.rs:74
+#: src/ui/receive.rs:719 src/ui/send.rs:151 src/ui/send_many.rs:74
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/receive.rs:725
+#: src/ui/receive.rs:731
 msgid "Received Text"
 msgstr "Odebrany tekst"
 
@@ -925,7 +934,7 @@ msgstr "Wyślij pliki"
 msgid "Drag files or folders here, or choose them"
 msgstr "Przeciągnij pliki lub foldery tutaj albo wybierz je"
 
-#: src/ui/send.rs:183 src/ui/send.rs:431 src/ui/send.rs:581 src/ui/send.rs:968
+#: src/ui/send.rs:183 src/ui/send.rs:431 src/ui/send.rs:581 src/ui/send.rs:969
 #: src/ui/window.rs:45
 msgid "Send"
 msgstr "Wyślij"
@@ -1014,7 +1023,7 @@ msgstr "Czekanie na akceptację…"
 msgid "Sending…"
 msgstr "Wysyłanie…"
 
-#: src/ui/send.rs:847 src/ui/send.rs:1110 src/ui/send_many.rs:331
+#: src/ui/send.rs:847 src/ui/send.rs:1113 src/ui/send_many.rs:331
 msgid "Sending canceled"
 msgstr "Anulowano wysyłanie"
 
@@ -1022,7 +1031,7 @@ msgstr "Anulowano wysyłanie"
 msgid "Sent"
 msgstr "Wysłano"
 
-#: src/ui/send.rs:882 src/ui/send.rs:1097 src/ui/send.rs:1106
+#: src/ui/send.rs:882 src/ui/send.rs:1103 src/ui/send.rs:1109
 #: src/ui/send_many.rs:190
 msgid "Sending Failed"
 msgstr "Nie udało się wysłać"
@@ -1039,19 +1048,19 @@ msgstr[2] "Wysłano {saved} z {n} plików"
 msgid "The connection to the device was lost"
 msgstr "Połączenie z urządzeniem zostało przerwane"
 
-#: src/ui/send.rs:960
+#: src/ui/send.rs:961
 msgid "PIN"
 msgstr "Kod PIN"
 
-#: src/ui/send.rs:962
+#: src/ui/send.rs:963
 msgid "Wrong PIN"
 msgstr "Błędny kod PIN"
 
-#: src/ui/send.rs:964
+#: src/ui/send.rs:965
 msgid "Enter the PIN"
 msgstr "Wpisz kod PIN"
 
-#: src/ui/send.rs:1019
+#: src/ui/send.rs:1020
 #, rust-format
 msgid "{device} accepts files only with the PIN set in its LocalSend settings"
 msgstr ""
@@ -1060,33 +1069,33 @@ msgstr ""
 
 #. / "3 files to: iPhone".
 #. Translators: {what} is “Text” or “3 files”.
-#: src/ui/send.rs:1038
+#: src/ui/send.rs:1039
 #, rust-format
 msgid "{what} to: {device}"
 msgstr "{what} do: {device}"
 
-#: src/ui/send.rs:1047
+#: src/ui/send.rs:1048
 msgid "Declined"
 msgstr "Odrzucono"
 
-#: src/ui/send.rs:1048
+#: src/ui/send.rs:1049
 #, rust-format
 msgid "{device} didn’t accept the transfer"
 msgstr "Urządzenie {device} odrzuciło przesyłkę"
 
-#: src/ui/send.rs:1051
+#: src/ui/send.rs:1052
 msgid "Device Is Busy"
 msgstr "Urządzenie jest zajęte"
 
-#: src/ui/send.rs:1052
+#: src/ui/send.rs:1053
 msgid "Another transfer is in progress there. Try again in a moment"
 msgstr "Trwa na nim inne przesyłanie. Spróbuj ponownie za chwilę"
 
-#: src/ui/send.rs:1058
+#: src/ui/send.rs:1059
 msgid "Too Many Attempts"
 msgstr "Zbyt wiele prób"
 
-#: src/ui/send.rs:1060
+#: src/ui/send.rs:1061
 #, rust-format
 msgid ""
 "The wrong PIN was entered too many times. Restart LocalSend on {device} and "
@@ -1095,11 +1104,11 @@ msgstr ""
 "Zbyt wiele razy wpisano błędny kod PIN. Uruchom ponownie LocalSend na "
 "urządzeniu {device} i spróbuj jeszcze raz"
 
-#: src/ui/send.rs:1064
+#: src/ui/send.rs:1065
 msgid "Text Not Accepted"
 msgstr "Tekst nie został przyjęty"
 
-#: src/ui/send.rs:1066
+#: src/ui/send.rs:1067
 #, rust-format
 msgid ""
 "Close any unread texts on {device}. If the wrong PIN was entered too many "
@@ -1109,64 +1118,58 @@ msgstr ""
 "wpisano błędny kod PIN, uruchom tam ponownie aplikację"
 
 #. Asked for before it comes to this.
-#: src/ui/send.rs:1071
+#: src/ui/send.rs:1072
 msgid "PIN Required"
 msgstr "Wymagany kod PIN"
 
-#: src/ui/send.rs:1074
+#: src/ui/send.rs:1075
 #, rust-format
 msgid "{device} canceled the transfer"
 msgstr "Urządzenie {device} anulowało przesyłanie"
 
-#: src/ui/send.rs:1077
+#: src/ui/send.rs:1078
 msgid "This Is Not the Right Device"
 msgstr "To nie jest właściwe urządzenie"
 
-#: src/ui/send.rs:1079
+#: src/ui/send.rs:1080
 #, rust-format
 msgid "The certificate does not match {device}, so nothing was sent"
 msgstr ""
 "Certyfikat nie zgadza się z urządzeniem {device}, więc nic nie zostało "
 "wysłane"
 
-#: src/ui/send.rs:1083
+#: src/ui/send.rs:1084
 msgid "This Is Your Computer"
 msgstr "To jest ten komputer"
 
-#: src/ui/send.rs:1084
+#: src/ui/send.rs:1085
 msgid "Enter the address of the other device"
 msgstr "Wpisz adres drugiego urządzenia"
 
-#: src/ui/send.rs:1088
+#: src/ui/send.rs:1089
 #, rust-format
 msgid "“{file}” does not exist any more"
 msgstr "Plik „{file}” już nie istnieje"
 
-#: src/ui/send.rs:1089
+#: src/ui/send.rs:1090
 #, rust-format
 msgid "“{file}” cannot be read"
 msgstr "Nie można odczytać pliku „{file}”"
 
-#: src/ui/send.rs:1092
+#: src/ui/send.rs:1093
 msgid "Cannot Read the File"
 msgstr "Nie można odczytać pliku"
 
-#: src/ui/send.rs:1099
-#, rust-format
-msgid "{device} couldn’t save the files. It may be out of space"
-msgstr ""
-"Urządzenie {device} nie mogło zapisać plików. Może na nim brakować miejsca"
-
-#: src/ui/send.rs:1103
+#: src/ui/send.rs:1106
 #, rust-format
 msgid "{device} responded with the error {code}"
 msgstr "Urządzenie {device} zwróciło błąd {code}"
 
-#: src/ui/send.rs:1112
+#: src/ui/send.rs:1115
 msgid "Cannot Connect"
 msgstr "Nie można się połączyć"
 
-#: src/ui/send.rs:1114
+#: src/ui/send.rs:1117
 #, rust-format
 msgid ""
 "Check that {device} is on the same network, has LocalSend open, and has "
@@ -1175,23 +1178,34 @@ msgstr ""
 "Sprawdź, czy {device} jest w tej samej sieci, ma otwartą aplikację LocalSend "
 "i włączone „Szyfrowanie” w jej ustawieniach"
 
-#: src/ui/send.rs:1137
+#: src/ui/send.rs:1126
+#, rust-format
+msgid "{device} couldn’t save the file. It may be out of space"
+msgid_plural "{device} couldn’t save the files. It may be out of space"
+msgstr[0] ""
+"Urządzenie {device} nie mogło zapisać pliku. Może na nim brakować miejsca"
+msgstr[1] ""
+"Urządzenie {device} nie mogło zapisać plików. Może na nim brakować miejsca"
+msgstr[2] ""
+"Urządzenie {device} nie mogło zapisać plików. Może na nim brakować miejsca"
+
+#: src/ui/send.rs:1150
 msgid "Mobile device"
 msgstr "Urządzenie mobilne"
 
-#: src/ui/send.rs:1138
+#: src/ui/send.rs:1151
 msgid "Computer"
 msgstr "Komputer"
 
-#: src/ui/send.rs:1139
+#: src/ui/send.rs:1152
 msgid "Web browser"
 msgstr "Przeglądarka"
 
-#: src/ui/send.rs:1140
+#: src/ui/send.rs:1153
 msgid "Terminal"
 msgstr "Terminal"
 
-#: src/ui/send.rs:1141
+#: src/ui/send.rs:1154
 msgid "Server"
 msgstr "Serwer"
 
@@ -1269,26 +1283,26 @@ msgstr "Uruchamiaj przy logowaniu"
 msgid "The system did not allow this change"
 msgstr "System nie pozwolił na tę zmianę"
 
-#: src/ui/window.rs:210
+#: src/ui/window.rs:215
 msgid "_Preferences"
 msgstr "_Preferencje"
 
-#: src/ui/window.rs:211
+#: src/ui/window.rs:216
 msgid "_Keyboard Shortcuts"
 msgstr "_Skróty klawiszowe"
 
-#: src/ui/window.rs:212
+#: src/ui/window.rs:217
 msgid "_About Beam"
 msgstr "_O programie"
 
-#: src/ui/window.rs:213
+#: src/ui/window.rs:218
 msgid "_Quit"
 msgstr "_Zakończ"
 
-#: src/ui/window.rs:216
+#: src/ui/window.rs:221
 msgid "Main Menu"
 msgstr "Menu główne"
 
-#: src/ui/window.rs:226
+#: src/ui/window.rs:231
 msgid "Back"
 msgstr "Wstecz"
