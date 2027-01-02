@@ -222,13 +222,46 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 - **Bez uprawnienia `dri`** (2027-01-02): Cairo nie używa karty graficznej. Okno, wysyłanie, odbieranie i miniatury
   działają bez niego w Waylandzie i w X11.
 
-### Na później (zapisane 2027-01-02)
+### Wydanie 0.6.8
 
-- Gdy folder Pobrane nie istnieje, komunikat o braku dostępu pokazuje `~` zamiast nazwy folderu.
-- W polskim komunikacie „Wybierz folder zapisu w Preferencjach” dać twardą spację po „w”, żeby nie zostawało na
-  końcu wiersza. Przejrzeć przy okazji podobne miejsca.
-- Pamięć rośnie przy zasypywaniu prośbami: w tle o ok. 45 MiB po 1270 prośbach, a 3 s później jeszcze nie spadła.
-  Sprawdzić, czy wraca do normy, i rozważyć limit.
+- **Pamięć przy wielu prośbach** (2027-01-02): każde utworzone i zamknięte okno zostawia ok. 30 KiB, bo `AdwBreakpointBin`
+  w libadwaita 1.9.0–1.9.4 i 1.10.0 nie zwalnia swoich `AdwBreakpoint`. Ktoś w tej samej sieci mógł więc prośbami zwiększać
+  pamięć Beama działającego w tle o 0,3–0,5 GB na minutę. Teraz okno znika dopiero 5 s po ostatniej prośbie
+  (`Ui::release_window_later`), więc wszystkie dzielą jedno. Pilnuje tego `build-aux/pomiar-wzrostu.py`.
+  Gdy Beam nie ma dostępu do folderu, komunikat o tym pokazuje najwyżej raz na sekundę, bo jego strona też zostawia 2,5 KiB.
+  Po 30 s próśb w tle 0.6.7 ma 151–156 MiB własnej pamięci, a 0.6.8 8–10 MiB (Flatpak, także bez dostępu do folderu).
+  Przy otwartym oknie obie zatrzymują się na ok. 13 MiB. Rzadsze prośby dalej mają osobne okna: 100 próśb co 6 s to
+  4 MiB w obu wersjach, a 200 otwarć okna 9 MiB. To zniknie dopiero z poprawioną libadwaita.
+- **Poprawka w libadwaita** to `f2e30ed1` na gałęzi głównej i `ade7df25` w `libadwaita-1-10`, obie z 2026-10-20. Nie ma jej
+  jeszcze żadne wydanie (ostatnie to 1.10.0). Na próbie z nią Beam 0.6.7 zostawia 0,5 KiB na prośbę, a na całej gałęzi 1.10
+  nic (jest tam też poprawka `AdwViewStack`, `26d00ac5`), także przy zwykłym otwieraniu okna.
+- **Pomoc, adres IP i PIN** (2027-01-02): każde otwarcie zostawiało 210–440 KiB, bo `choose_future` z libadwaita-rs 0.9.2
+  gubi referencję do okna dialogowego. Zamiast niej jest `ui::choose`.
+- **Zamykanie w trakcie odbioru:** po prośbie, na którą nikt nie odpowiedział, Beam zamykał się w trakcie następnego odbioru
+  przyjętego bez pytania, nie pytając o przerwanie, a plik przepadał. Znalazł to przegląd kodu.
+- **Plik, którego nie da się doczytać przy wysyłaniu** (np. z wyjętego pendrive'a), nie udaje już zerwanego połączenia i nie
+  zatrzymuje pozostałych. Plik, który w trakcie się skrócił, nadal wygląda jak zerwane połączenie (rzadkie, zostaje).
+- **Limity dla innych urządzeń:** treść prośby musi przyjść w 60 s, a przedstawienie się urządzenia ma najwyżej 64 KiB, jak
+  w LocalSend. Bez tego ktoś w tej samej sieci mógł zająć dużo pamięci bez niczyjej zgody.
+- **Bardzo długie nazwy podfolderów** są skracane tak jak nazwy plików, zamiast kończyć się błędem zapisu.
+- **Folder Pobrane, którego nie ma,** ma w komunikacie i w Preferencjach swoją nazwę zamiast `~`.
+- **Jeden niezapisany plik** ma w komunikatach liczbę pojedynczą, także gdy nie zapisało go drugie urządzenie.
+- **Twarde spacje** po jednoliterowych słowach w polskich tekstach; pilnuje ich `tests/translations.sh`.
+- **Miniatura w powiadomieniu na X11** działa (sprawdzone, bez zmian w kodzie).
+- **Pomiar przy wydaniu** (2027-01-02, `build-aux/porownanie-pamieci.sh`): Beam 0.6.8 i LocalSend 1.19.1, każda aplikacja
+  sama, 2 przebiegi po 5 minut, PSS. W tle: Beam 41,0 i 40,5 MiB, 0 wybudzeń, 6 wątków; LocalSend 176,1 i 175,9 MiB, 15 i 14
+  wybudzeń, 64 i 65 wątków. Z oknem: Beam 50,3 i 50,4 MiB, 1 i 1 wybudzenie; LocalSend 186,2 i 182,9 MiB, 14 i 15.
+  Po zamknięciu okna: Beam 49,2 i 49,2 MiB, 0 wybudzeń; LocalSend 184,7 i 185,1 MiB, 14 i 13. Obie aplikacje miały własną
+  kopię środowiska, bo obok działał zainstalowany Beam, a wspólna pamięć zaniża PSS. Na stronie i w README: 41 i 176 MiB
+  w tle, 50 i 185 MiB z oknem, 49 i 185 MiB po zamknięciu, 0 i 14 wybudzeń, „4 razy lżejszy”.
+
+### Na później
+
+- **Przy każdej nowej wersji GNOME** sprawdzić, czy jej libadwaita ma `ade7df25` (powinna być w 1.10.1). Wtedy można usunąć
+  `release_window_later` i zmniejszyć w `pomiar-wzrostu.py` limit na otwarcie okna. Odłożona próba jednego okna na cały czas
+  działania jest w `notatki/jedno-okno.patch`; z poprawioną biblioteką jest niepotrzebna.
+- **Przy nowej wersji libadwaita-rs** sprawdzić `AlertDialogExtManual::choose`. Gdy przestanie gubić referencję, `ui::choose`
+  można zastąpić przez `choose_future`.
 
 ### Dystrybucja (po ustabilizowaniu 0.2)
 
@@ -259,6 +292,8 @@ Po przeglądzie kodu (2026-12-22), zrobione:
 
 ## Zasady
 
+- **Wydania** (od 2027-01-02): drobne poprawki zbieramy i wydajemy razem, najwyżej raz na kilka tygodni. Od razu wydajemy
+  tylko luki bezpieczeństwa, utratę plików i błędy, przez które program nie działa.
 - Nie używamy nazwy „LocalSend” w nazwie aplikacji; w opisie „zgodne z protokołem LocalSend”.
 - Beam ma być lekki dla systemu — działa w tle cały czas, więc w spoczynku nie budzi procesora bez
   potrzeby i trzyma mało pamięci.
@@ -299,6 +334,7 @@ Wersja 0.6.4 (błędy zapisu odebranych plików) jest opublikowana 2026-12-29.
 Wersja 0.6.5 (poprawka bezpieczeństwa: zbus 6.11.0) jest opublikowana 2026-12-29.
 Wersja 0.6.6 (zbus 6.12.0 i zamykanie Beama) jest opublikowana 2027-01-01.
 Wersja 0.6.7 (brak dostępu do folderu zapisu, bez uprawnienia `dri`) jest opublikowana 2027-01-02.
+Wersja 0.6.8 (wycieki pamięci i poprawki z przeglądu kodu) jest przygotowana.
 
 ### Wykrywanie i tożsamość urządzeń
 
@@ -356,11 +392,11 @@ Tam, gdzie specyfikacja milczy:
 - Przy działaniu w tle zamknięcie okna zwalnia je razem z widżetami, oprócz ok. 0,04 MiB, których nie
   zwalnia libadwaita 1.10.0 (naprawione w jej gałęzi 1.10). Zostaje też to, co musi przetrwać:
   znalezione urządzenia oraz teksty i wyniki, których użytkownik jeszcze nie zamknął. Okno powstaje
-  od nowa przy otwarciu albo gdy przychodzi prośba o odbiór.
+  od nowa przy otwarciu albo gdy przychodzi prośba o odbiór, a po prośbie znika po 5 s.
 - Pliki płyną strumieniem, w obie strony. W pamięci są tylko bufory (do 512 KiB).
 - Pomiar: `build-aux/pomiar-lekkosci.py [SEKUNDY] [PID]` na uruchomionym Beam (300 s domyślnie).
-- Przed wydaniem także `build-aux/sesja.sh python3 -I build-aux/pomiar-wzrostu.py PROGRAM`: 40 otwarć okna,
-  najwyżej 0,1 MiB wzrostu na otwarcie.
+- Przed wydaniem także `build-aux/sesja.sh python3 -I "$PWD"/build-aux/pomiar-wzrostu.py PROGRAM` (pełna ścieżka): 1000 próśb
+  w tle, najwyżej 0,005 MiB wzrostu na prośbę, i 40 otwarć okna, najwyżej 0,1 MiB na otwarcie.
 
 Wersja wydawnicza, 2026-12-20, GNOME 51, spoczynek przez 5 minut w osobnej sesji bez innych urządzeń:
 
@@ -476,8 +512,9 @@ Mierzona była wersja zbudowana lokalnie; we Flatpaku nie udało się przejść 
   „Nie przeszkadzać” i zostawia na ekranie.
 - **Niewyjaśnione: okno raz nie otworzyło się z tła** (2027-01-01). W sesji testowej Beam działał w tle, a drugie
   uruchomienie nie pokazało okna przez 25 s. W logach nie ma błędu, ale próba nie zapisała, czy prośba o okno dotarła do
-  Beama. W kodzie okno jest pokazywane zawsze. 165 następnych otwarć się udało, także przy wyczerpanym limicie inotify
-  i przy startach innych sesji obok. Jeśli to się powtórzy, trzeba od razu zapisać stos Beama (`gdb -batch -ex bt`).
+  Beama. W kodzie okno jest pokazywane zawsze. 565 następnych otwarć się udało (w tym 400 w pomiarach 0.6.7 i 0.6.8), także
+  przy wyczerpanym limicie inotify i przy startach innych sesji obok. Jeśli to się powtórzy, trzeba od razu zapisać
+  stos Beama (`gdb -batch -ex bt`).
 
 ### Testy a sesja użytkownika
 

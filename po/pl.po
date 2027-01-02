@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: beam\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 00:24+0100\n"
+"POT-Creation-Date: 2027-01-02 02:37+0100\n"
 "PO-Revision-Date: 2026-12-20 13:00+0100\n"
 "Last-Translator: Tomasz Bojanowski <tomasz@bojanowski.me>\n"
 "Language-Team: \n"
@@ -109,6 +109,42 @@ msgstr "Beam pyta, czy odebrać pliki"
 #: data/me.bojanowski.Beam.metainfo.xml.in:60
 msgid "Received files stay in the history"
 msgstr "Odebrane pliki zostają w historii"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:73
+msgid "Fixes for receiving and sending files, and for some memory leaks."
+msgstr "Poprawki odbierania i wysyłania plików oraz kilku wycieków pamięci."
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:75
+msgid ""
+"Beam could close without asking while it was receiving a file, and the file "
+"was lost. Now it asks first"
+msgstr ""
+"Beam mógł zamknąć się bez pytania w trakcie odbierania pliku i plik "
+"przepadał. Teraz najpierw pyta"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:76
+msgid ""
+"If a file can’t be read while it’s being sent, Beam tells you which one and "
+"still sends the rest"
+msgstr ""
+"Gdy w trakcie wysyłania nie da się odczytać pliku, Beam mówi, którego, "
+"i wysyła pozostałe"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:77
+msgid ""
+"Memory use no longer climbs when another device sends many requests in quick "
+"succession, or each time you open the help"
+msgstr ""
+"Zużycie pamięci nie rośnie już, gdy inne urządzenie szybko wysyła wiele "
+"próśb, ani przy każdym otwarciu pomocy"
+
+#: data/me.bojanowski.Beam.metainfo.xml.in:78
+msgid ""
+"Messages about files that couldn’t be saved are clearer, also when you don’t "
+"have a Downloads folder"
+msgstr ""
+"Komunikaty o plikach, których nie udało się zapisać, są jaśniejsze, także "
+"gdy nie ma folderu Pobrane"
 
 #: data/me.bojanowski.Beam.metainfo.xml.in:84
 msgid "A fix for receiving files, and one permission fewer."
@@ -624,7 +660,7 @@ msgstr "Zamknij"
 msgid "Command copied"
 msgstr "Skopiowano polecenie"
 
-#: src/ui/mod.rs:82
+#: src/ui/mod.rs:86
 msgid ""
 "Beam cannot save its certificate. After a restart, other devices will see it "
 "as a new device"
@@ -632,26 +668,26 @@ msgstr ""
 "Beam nie może zapisać swojego certyfikatu. Po ponownym uruchomieniu inne "
 "urządzenia zobaczą go jako nowe urządzenie"
 
-#: src/ui/mod.rs:276
+#: src/ui/mod.rs:281
 msgid "No network connection"
 msgstr "Brak połączenia z siecią"
 
-#: src/ui/mod.rs:288
+#: src/ui/mod.rs:293
 msgid ""
 "Port 53317 is in use. Close the other LocalSend app and start Beam again"
 msgstr ""
 "Port 53317 jest zajęty. Zamknij inną aplikację LocalSend i uruchom Beam "
 "ponownie"
 
-#: src/ui/mod.rs:291
+#: src/ui/mod.rs:296
 msgid "The network does not work. Start Beam again"
 msgstr "Sieć nie działa. Uruchom Beam ponownie"
 
-#: src/ui/mod.rs:407
+#: src/ui/mod.rs:413
 msgid "It is no longer where it was"
 msgstr "Nie ma go już tam, gdzie był"
 
-#: src/ui/mod.rs:425
+#: src/ui/mod.rs:431
 msgid ""
 "Send files and text between devices on the same network. Beam is an "
 "independent app compatible with the LocalSend protocol. It is not affiliated "
@@ -662,55 +698,55 @@ msgstr ""
 "z projektem LocalSend ani przez niego popierana."
 
 #. Translators: your name and email, one translator per line.
-#: src/ui/mod.rs:432
+#: src/ui/mod.rs:438
 msgid "translator-credits"
 msgstr "Tomasz Bojanowski <tomasz@bojanowski.me>"
 
-#: src/ui/mod.rs:442 src/ui/receive.rs:765 src/ui/settings.rs:30
+#: src/ui/mod.rs:448 src/ui/receive.rs:765 src/ui/settings.rs:30
 msgid "Preferences"
 msgstr "Preferencje"
 
-#: src/ui/mod.rs:443
+#: src/ui/mod.rs:449
 msgid "Keyboard Shortcuts"
 msgstr "Skróty klawiszowe"
 
-#: src/ui/mod.rs:444
+#: src/ui/mod.rs:450
 msgid "Close Window"
 msgstr "Zamknięcie okna"
 
-#: src/ui/mod.rs:445
+#: src/ui/mod.rs:451
 msgid "Quit"
 msgstr "Zakończenie działania"
 
-#: src/ui/mod.rs:609
+#: src/ui/mod.rs:615
 msgid "Interrupt the Transfer?"
 msgstr "Czy przerwać przesyłanie?"
 
-#: src/ui/mod.rs:611
+#: src/ui/mod.rs:617
 msgid "Beam will close, and the remaining files will not be transferred"
 msgstr "Beam zostanie zamknięty, a pozostałe pliki nie zostaną przesłane"
 
-#: src/ui/mod.rs:617
+#: src/ui/mod.rs:623
 msgid "Continue Transfer"
 msgstr "Kontynuuj przesyłanie"
 
-#: src/ui/mod.rs:618
+#: src/ui/mod.rs:624
 msgid "Interrupt"
 msgstr "Przerwij"
 
-#: src/ui/mod.rs:685
+#: src/ui/mod.rs:692
 msgid "Remove From Favorites"
 msgstr "Usuń z ulubionych"
 
-#: src/ui/mod.rs:687
+#: src/ui/mod.rs:694
 msgid "Add to Favorites"
 msgstr "Dodaj do ulubionych"
 
-#: src/ui/mod.rs:730 src/ui/send_many.rs:367
+#: src/ui/mod.rs:737 src/ui/send_many.rs:367
 msgid "Progress"
 msgstr "Postęp"
 
-#: src/ui/mod.rs:766
+#: src/ui/mod.rs:773
 #, rust-format
 msgid "{n} file in the folder “{folder}”"
 msgid_plural "{n} files in the folder “{folder}”"
@@ -718,7 +754,7 @@ msgstr[0] "{n} plik w folderze „{folder}”"
 msgstr[1] "{n} pliki w folderze „{folder}”"
 msgstr[2] "{n} plików w folderze „{folder}”"
 
-#: src/ui/mod.rs:770
+#: src/ui/mod.rs:777
 #, rust-format
 msgid "{n} file"
 msgid_plural "{n} files"

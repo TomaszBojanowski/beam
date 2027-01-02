@@ -68,6 +68,17 @@
   <content_rating type="oars-1.1"/>
   <!-- The date of a release is the day of its tag. -->
   <releases>
+    <release version="0.6.8" date="2027-01-02">
+      <description>
+        <p>Fixes for receiving and sending files, and for some memory leaks.</p>
+        <ul>
+          <li>Beam could close without asking while it was receiving a file, and the file was lost. Now it asks first</li>
+          <li>If a file can’t be read while it’s being sent, Beam tells you which one and still sends the rest</li>
+          <li>Memory use no longer climbs when another device sends many requests in quick succession, or each time you open the help</li>
+          <li>Messages about files that couldn’t be saved are clearer, also when you don’t have a Downloads folder</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.6.7" date="2027-01-02">
       <description>
         <p>A fix for receiving files, and one permission fewer.</p>
