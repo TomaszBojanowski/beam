@@ -59,7 +59,8 @@ impl Destination {
             Some(top) => self.create_top(top)?,
             None => self.root.clone(),
         };
-        parent.extend(folders);
+        parent
+            .extend(folders.map(|name| name[..name.floor_char_boundary(MAX_NAME_LEN)].to_owned()));
         // The top folder is new, so there are no links inside that could lead somewhere else.
         let file = fs::create_dir_all(&parent).and_then(|()| create_file(&parent, &name));
         if file.is_err() {
@@ -490,6 +491,16 @@ mod tests {
         );
         assert_eq!(long, ["ż".repeat(120), format!("{} (1)", "ż".repeat(120))]);
         assert_eq!(link, "link (1)");
+    }
+
+    #[test]
+    fn long_names_of_folders_are_cut_short() {
+        let root = Root::new();
+        let long = "漢".repeat(100);
+        let name = format!("{long}/{long}/a.txt");
+        receive(&root.destination(&[&name]), &name);
+        let short = "漢".repeat(80);
+        assert!(root.list().contains(&format!("{short}/{short}/a.txt")));
     }
 
     #[test]
