@@ -673,6 +673,7 @@ impl Receive {
             () = reply.closed() => false,
         };
         if self.transfer.get() == transfer {
+            self.answer.take();
             notifications::withdraw_request(&self.app);
         }
         accepted
