@@ -19,7 +19,7 @@ use gtk::{gio, glib, glib::clone};
 use tokio_util::sync::CancellationToken;
 
 use super::{
-    Devices, Ui, button_row, describe_files, help,
+    Devices, Ui, button_row, choose, describe_files, help,
     layout::{Below, fit, fit_low, when_small},
     notifications,
     pages::{Pages, TransferPage},
@@ -1002,7 +1002,7 @@ async fn ask(
             focus.grab_focus();
         }
     ));
-    let response = dialog.choose_future(Some(parent)).await;
+    let response = choose(dialog, parent).await;
     (response == "done").then(|| entry.text().trim().to_owned())
 }
 

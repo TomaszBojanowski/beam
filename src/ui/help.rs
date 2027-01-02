@@ -5,7 +5,7 @@
 use adw::prelude::*;
 use gettextrs::gettext;
 
-use super::add_quit_shortcut;
+use super::{add_quit_shortcut, choose};
 
 /// Split into lines, as it is too long for the dialog.
 const FIREWALL_COMMAND: &str = r"sudo firewall-cmd --permanent \
@@ -78,7 +78,7 @@ pub async fn show(parent: &impl IsA<gtk::Widget>, toasts: &adw::ToastOverlay) {
         ("close", &gettext("Close")),
     ]);
     add_quit_shortcut(&dialog);
-    if dialog.choose_future(Some(parent)).await == "copy" {
+    if choose(dialog, parent).await == "copy" {
         parent.clipboard().set_text(FIREWALL_COMMAND);
         toasts.add_toast(adw::Toast::new(&gettext("Command copied")));
     }

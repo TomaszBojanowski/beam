@@ -619,7 +619,20 @@ async fn ask_to_interrupt(window: &adw::ApplicationWindow) -> bool {
         ("interrupt", &gettext("Interrupt")),
     ]);
     dialog.set_response_appearance("interrupt", adw::ResponseAppearance::Destructive);
-    dialog.choose_future(Some(window)).await == "interrupt"
+    choose(dialog, window).await == "interrupt"
+}
+
+/// Shows the dialog and waits for the answer. `choose_future` from libadwaita-rs 0.9.2 would keep
+/// each dialog in memory for good.
+async fn choose(dialog: adw::AlertDialog, parent: &impl IsA<gtk::Widget>) -> String {
+    let (sender, answer) = async_channel::bounded(1);
+    dialog.connect_response(None, move |_, answer| {
+        let _ = sender.try_send(answer.to_owned());
+    });
+    dialog.present(Some(parent));
+    // The window has it now. If they both disappear, there is no answer.
+    drop(dialog);
+    answer.recv().await.unwrap_or_default()
 }
 
 fn open_link(app: &adw::Application, link: &str) {
