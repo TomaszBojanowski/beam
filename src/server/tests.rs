@@ -455,6 +455,33 @@ async fn the_sender_knows_that_a_file_could_not_be_saved() {
 }
 
 #[tokio::test]
+async fn a_file_that_cannot_be_read_does_not_stop_the_others() {
+    let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
+    let events = receiver.serve();
+    // A folder can be opened like a file, but not read, like a file on a disk that is gone.
+    let broken = sender.dir.join("film.mov");
+    fs::create_dir(&broken).unwrap();
+    // An empty one may have the size 0, so there would be nothing to read.
+    fs::write(broken.join("a"), "").unwrap();
+    let whole = sender.file("photo.jpg", 1000);
+    let (sending, _) = sender.send(
+        receiver.device(),
+        &[broken, whole],
+        CancellationToken::new(),
+    );
+    accept(request(&events).await);
+
+    let sent = finished(sending).await.unwrap();
+    assert_eq!(sent.saved, 1);
+    assert!(
+        matches!(&sent.problem, Some(Error::File { name, .. }) if name == "film.mov"),
+        "{:?}",
+        sent.problem
+    );
+    assert_eq!(receiver.received_files(), ["photo.jpg"]);
+}
+
+#[tokio::test]
 async fn files_are_turned_away_without_access_to_the_folder() {
     let (sender, receiver) = (Side::new("Sender"), Side::new("Receiver"));
     let events = receiver.serve();

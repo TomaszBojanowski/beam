@@ -124,6 +124,14 @@ fn find_tls_error<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'
     find_tls_error(cause)
 }
 
+/// Why our file could not be read, if that has ended the upload, and not the network.
+fn find_read_error<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'a io::Error> {
+    match error.downcast_ref::<reqwest::Error>() {
+        Some(body) if body.is_body() => std::error::Error::source(body)?.downcast_ref(),
+        _ => find_read_error(error.source()?),
+    }
+}
+
 impl Client {
     /// Finds the device at `address`, when looking for devices in the network does not work.
     pub async fn find(&self, address: SocketAddr) -> Result<Device, Error> {
@@ -298,7 +306,7 @@ impl<'a> Offer<'a> {
             let (size, preview, metadata) = match &file.content {
                 Content::Path(path) => {
                     let metadata = tokio::fs::metadata(path).await;
-                    let metadata = metadata.map_err(unreadable(&file.name))?;
+                    let metadata = metadata.map_err(|e| unreadable(&file.name, &e))?;
                     (metadata.len(), None, dates(&metadata))
                 }
                 // The receiver shows a short text without downloading anything.
@@ -365,7 +373,11 @@ async fn upload(
                 .header(CONTENT_LENGTH, info.size)
                 .body(body)
                 .send()
-                .await?;
+                .await
+                .map_err(|e| match find_read_error(&e) {
+                    Some(cause) => unreadable(&info.file_name, cause),
+                    None => e.into(),
+                })?;
             match response.status() {
                 StatusCode::OK => Ok(()),
                 StatusCode::INTERNAL_SERVER_ERROR => Err(Error::NotSaved),
@@ -415,10 +427,10 @@ fn rfc3339(time: SystemTime) -> Option<String> {
     Some(format!("{seconds}{fraction}Z"))
 }
 
-fn unreadable(name: &str) -> impl FnOnce(io::Error) -> Error {
-    move |e| Error::File {
+fn unreadable(name: &str, error: &io::Error) -> Error {
+    Error::File {
         name: name.to_owned(),
-        kind: e.kind(),
+        kind: error.kind(),
     }
 }
 
@@ -436,7 +448,7 @@ async fn body(
         }
     };
     let file = tokio::fs::File::open(path).await;
-    let file = file.map_err(unreadable(&info.file_name))?;
+    let file = file.map_err(|e| unreadable(&info.file_name, &e))?;
     // The file may have grown since we announced its size.
     let chunks = ReaderStream::with_capacity(file.take(info.size), READ_BUFFER)
         .inspect(move |chunk| {
